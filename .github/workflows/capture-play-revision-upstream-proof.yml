@@ -9,6 +9,8 @@ permissions:
   actions: read
 jobs:
   verify-exploration:
+    # This exact-SHA proof is specific to C3; do not constrain future unrelated pins.
+    if: github.head_ref == 'work/capture-play-world-revisions-20261129'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:

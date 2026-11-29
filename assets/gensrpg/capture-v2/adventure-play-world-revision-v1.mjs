@@ -4,7 +4,7 @@
 // resolveScopedPlayWorldV1 and readPlayCandidates.
 import {assertOfficialAdventureWorldIdV1} from './adventure-world-choice-v1.mjs';
 export async function resolveCaptureSoloPlayWorldV1({
- session,selectedWorldId=null,universeId=null,storage,access,resolveNative
+ session,selectedWorldId=null,universeId=null,storage,legacyStorage=null,access,resolveNative
 }={}){
  if(!session?.sessionId||!session.world||!['configured','playing'].includes(session.status)||
     typeof resolveNative!=='function'||!storage?.getItem)
@@ -25,7 +25,7 @@ export async function resolveCaptureSoloPlayWorldV1({
   compatibility=await access.readDraft();
   worldId=assertOfficialAdventureWorldIdV1(compatibility?.id);
  }
- const document=await resolveNative({storage,universeId,sessionId:session.sessionId,
+ const document=await resolveNative({storage,legacyStorage,universeId,sessionId:session.sessionId,
   worldId,mode:session.status==='playing'?'resume':'new',
   loadCandidates:async id=>{
    if(compatibility&&compatibility.id===id)return [compatibility];

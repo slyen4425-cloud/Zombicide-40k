@@ -106,7 +106,8 @@ test('all Adventure author draft consumers await the same native reader with no 
  assert.doesNotMatch(app,/readWorldAssemblerDraft\(/);
  assert.equal([...app.matchAll(/worldAccess\.readDraft\(\)/g)].length,1);
  assert.equal([...app.matchAll(/await readOfficialActiveWorld\(\)/g)].length,4);
- assert.match(app,/let world=await readOfficialActiveWorld\(\);\s*if\(launchEpoch!==journeyLaunchEpoch\)return/);
+ assert.match(app,/if\(!activeCaptureRoom\)\{[\s\S]*?resolveCaptureSoloPlayWorldV1\(\{[\s\S]*?\}\);[\s\S]*?\}else\{\s*world=await readOfficialActiveWorld\(\);\s*if\(launchEpoch!==journeyLaunchEpoch\)return/);
+ assert.match(app,/if\(activeCaptureRoom&&worldLibrary&&selectedWorldId\)\{\s*const activated=await activateSelectedAdventureWorldV1/);
  assert.match(app,/const draft=await readOfficialActiveWorld\(\);\s*if\(launchEpoch!==journeyLaunchEpoch\)return/);
  assert.match(app,/const activeDraft=await readOfficialActiveWorld\(\);\s*if\(activeCaptureRoom!==connection\)throw/);
 });

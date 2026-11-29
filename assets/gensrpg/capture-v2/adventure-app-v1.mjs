@@ -25,6 +25,7 @@ import {connectAdventureCombatHostV1} from './adventure-combat-host-v1.mjs';
 import {readScopedAdventureCombatVisibilityV1,readScopedAdventureZoneLoadingV1} from './adventure-combat-visibility-v1.mjs';
 import {projectAdventureCombatAwardV1} from './adventure-result-presentation-v1.mjs';
 import {startAdventureExplorationV1} from './adventure-play-bridge-v1.mjs';
+import {resolveCaptureSoloPlayWorldV1} from './adventure-play-world-revision-v1.mjs';
 import {createAdventureRulesDraftStoreV1,projectAdventureMerchantDraftV1,reconcileAuthoredMerchantForSessionV1} from './adventure-rules-draft-v1.mjs';
 import {adventurePlaySheetSnapshotV1} from './adventure-play-sheet-v1.mjs';
 import {adventureOwnedCollectionV1} from './adventure-collection-v1.mjs';
@@ -1080,15 +1081,24 @@ async function refreshWorldChoices(saved=null){
  const epoch=++worldChoiceEpoch;
  const library=worldLibrary;
  const picker=$('adventure-world-select'),notice=$('adventure-world-status');
+ const boundId=!activeCaptureRoom&&saved?.status==='playing'?saved.world?.mapRef:null;
+ const showBoundOnly=message=>{
+  if(!boundId)return false;
+  picker.replaceChildren(option('','Aucun monde local disponible'),option(boundId,boundId+' · partie enregistrée'));
+  picker.value=boundId;picker.disabled=false;
+  text(notice,message+' · La version de la partie sera vérifiée à la reprise.');
+  return true;
+ };
  // The native World Builder owns the document and recovery. Read its
  // existing draft for presentation only; never manufacture a fallback map.
  let localWorld=null;
  try{localWorld=await readOfficialActiveWorld();}
- catch(error){if(epoch===worldChoiceEpoch){picker.disabled=true;text(notice,'Lecture du monde actif impossible : '+error.message);}return false;}
+ catch(error){if(epoch===worldChoiceEpoch&&!showBoundOnly('Lecture du monde actif impossible : '+error.message)){picker.disabled=true;text(notice,'Lecture du monde actif impossible : '+error.message);}return false;}
  if(epoch!==worldChoiceEpoch||library!==worldLibrary)return false;
  const localPlayable=typeof localWorld?.id==='string'&&!!localWorld.id&&
   Array.isArray(localWorld.areas)&&localWorld.areas.length>0;
  if(!worldLibrary){
+  if(showBoundOnly('Bibliothèque auteur indisponible'))return true;
   picker.disabled=true;
   text(notice,localPlayable
    ?'Bibliothèque officielle Exploration momentanément indisponible. Le monde local actuel reste disponible.'
@@ -1097,16 +1107,18 @@ async function refreshWorldChoices(saved=null){
  }
  let worlds;
  try{worlds=await library.list();}catch(error){
-  if(epoch===worldChoiceEpoch){picker.disabled=true;text(notice,'Bibliothèque Exploration indisponible : '+error.message);}
+  if(epoch===worldChoiceEpoch&&!showBoundOnly('Bibliothèque Exploration indisponible : '+error.message)){picker.disabled=true;text(notice,'Bibliothèque Exploration indisponible : '+error.message);}
   return false;
  }
  if(epoch!==worldChoiceEpoch||library!==worldLibrary)return false;
  const previous=picker.value;
  picker.replaceChildren(option('',localPlayable
    ?'Monde local actuel (compatibilité)':'Aucun monde local disponible'),
-  ...worlds.map(w=>option(w.id,w.id+' · '+w.areaCount+' zone(s)')));
+  ...worlds.map(w=>option(w.id,w.id+' · '+w.areaCount+' zone(s)')),
+  ...(boundId&&!worlds.some(w=>w.id===boundId)?[option(boundId,boundId+' · partie enregistrée')]:[]));
  picker.disabled=false;
- if(saved?.world?.mapRef&&worlds.some(w=>w.id===saved.world.mapRef))
+ if(boundId)picker.value=boundId;
+ else if(saved?.world?.mapRef&&worlds.some(w=>w.id===saved.world.mapRef))
   picker.value=saved.world.mapRef;
  else if(worlds.some(w=>w.id===previous))picker.value=previous;
  text(notice,worlds.length
@@ -2396,8 +2408,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
     !captureGuestSessionMatchesHostSetupV1({
      session:store?.load(),setup:captureSharedRoomSetup,room:lastCaptureRoomState
     }))throw new Error('Cette sauvegarde ne suit pas les règles de l’hôte. Prépare ton héros dans le salon avant d’entrer.');
- let world=await readOfficialActiveWorld();
- if(launchEpoch!==journeyLaunchEpoch)return;
+ let world=null;
  let beforeWorldSession=store.load();
  // The preparation controls must apply to the next actual play entry even
  // when the player didn't reopen the creator's advanced settings.
@@ -2412,6 +2423,19 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    store.save(beforeWorldSession);
   }
  }
+ // Solo games no longer select or activate the mutable authoring draft.
+ // Keep the existing multiplayer world selection and preflight protocol.
+ if(!activeCaptureRoom){
+  const {resolveScopedPlayWorldV1}=await import('../../../vendor/exploration-lab/src/play/exploration-play-world-resolution-v1.js');
+  if(launchEpoch!==journeyLaunchEpoch)return;
+  world=await resolveCaptureSoloPlayWorldV1({session:beforeWorldSession,
+   selectedWorldId:beforeWorldSession?.status==='playing'?beforeWorldSession.world.mapRef:selectedWorldId,
+   storage:universeWorldStorage,legacyStorage:window.localStorage,universeId:selectedUniverseId,
+   access:worldAccess,resolveNative:resolveScopedPlayWorldV1});
+  if(launchEpoch!==journeyLaunchEpoch)return;
+ }else{
+ world=await readOfficialActiveWorld();
+ if(launchEpoch!==journeyLaunchEpoch)return;
  if(worldLibrary&&selectedWorldId){
   world=await resolveSelectedAdventureWorldV1({
    session:beforeWorldSession,worldLibrary,selectedWorldId
@@ -2429,6 +2453,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   throw new Error('Cette partie exige son WorldDocument '+beforeWorldSession.world.mapRef+
    '. Charge le monde officiel avant de reprendre la partie.');
  }
+ }
  const savedHeroId=store.load()?.hero?.definitionId??null;
  const heroRecord=savedHeroId?await (await officialHeroStore()).get(savedHeroId):null;
  if(launchEpoch!==journeyLaunchEpoch)return; // Closed during asynchronous HeroDefinition lookup.
@@ -2442,7 +2467,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   sessionId:store.load()?.sessionId
  });
  if(launchEpoch!==journeyLaunchEpoch)return;
- if(worldLibrary&&selectedWorldId){
+ if(activeCaptureRoom&&worldLibrary&&selectedWorldId){
   const activated=await activateSelectedAdventureWorldV1({
    worldLibrary,selectedWorldId
   });
@@ -2450,10 +2475,10 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   if(playWorldFingerprint(activated)!==playWorldFingerprint(world))
    throw new Error('Le monde archivé a changé avant son activation : partie conservée.');
  }
- if(selectedWorldId&&beforeWorldSession?.world?.mapRef===null){
-  store.save(withSelectedAdventureWorldV1(beforeWorldSession,selectedWorldId));
+ if(world?.id&&beforeWorldSession?.world?.mapRef===null){
+  store.save(withSelectedAdventureWorldV1(beforeWorldSession,world.id));
  }
- if(selectedUniverseId!==null&&beforeWorldSession)
+ if(activeCaptureRoom&&selectedUniverseId!==null&&beforeWorldSession)
   adoptLegacyUniversePlayCheckpointV1(universeWorldStorage,window.localStorage,world,beforeWorldSession.sessionId);
  const result=startAdventureExplorationV1({
   store,storage:universeWorldStorage,world,

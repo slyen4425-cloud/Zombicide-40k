@@ -23,7 +23,8 @@ export async function resolveCaptureSoloPlayWorldV1({
  if(worldId===null){
   if(!access?.readDraft)throw Error('Bibliothèque Exploration indisponible');
   compatibility=await access.readDraft();
-  worldId=assertOfficialAdventureWorldIdV1(compatibility?.id);
+  if(!compatibility)throw Error('Aucun monde jouable : ouvre le World Builder officiel, crée ou importe une carte, puis sauvegarde-la.');
+  worldId=assertOfficialAdventureWorldIdV1(compatibility.id);
  }
  const document=await resolveNative({storage,legacyStorage,universeId,sessionId:session.sessionId,
   worldId,mode:session.status==='playing'?'resume':'new',

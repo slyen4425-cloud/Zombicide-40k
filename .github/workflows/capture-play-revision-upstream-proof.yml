@@ -1,0 +1,31 @@
+name: Capture upstream exact-main certification
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/capture-play-revision-upstream-proof.yml'
+      - 'assets/gensrpg/capture-v2/source-pins-v1.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify-exploration:
+    # This exact-SHA proof is specific to C3; do not constrain future unrelated pins.
+    if: github.head_ref == 'work/capture-play-world-revisions-20261129'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: slyen4425-cloud/laboratoire_dynamique_exploration-
+      EXPECTED_SHA: 4204f51ec89053607bd54ddd5c5c323aeafc12e9
+    steps:
+      - name: Read exact official upstream CI and Pages status
+        shell: bash
+        run: |
+          set -euo pipefail
+          official=$(gh api "repos/$REPO/git/ref/heads/main" --jq .object.sha)
+          test "$official" = "$EXPECTED_SHA"
+          run=$(gh api "repos/$REPO/actions/runs?branch=main&head_sha=$EXPECTED_SHA&per_page=100" | jq -ce --arg sha "$EXPECTED_SHA" '[.workflow_runs[] | select(.name=="Exploration CI" and .head_branch=="main" and .head_sha==$sha and .status=="completed" and .conclusion=="success")] | first // error("No successful exact main CI") | {id,name,head_branch,head_sha,status,conclusion,html_url}')
+          status=$(gh api "repos/$REPO/commits/$EXPECTED_SHA/status" | jq -ce '[.statuses[] | select(.context=="pages/exploration-main-live" and .state=="success")] | first // error("Pages status not successful") | {context,state,target_url}')
+          printf 'CERTIFIED_EXPLORATION_MAIN %s\n' "$run"
+          printf 'CERTIFIED_EXPLORATION_PAGES %s\n' "$status"
+          printf '### Exact Exploration main certification\n\n`%s`\n\nCI: %s\n\nPages: %s\n' "$EXPECTED_SHA" "$run" "$status" >> "$GITHUB_STEP_SUMMARY"

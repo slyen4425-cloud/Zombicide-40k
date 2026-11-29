@@ -627,6 +627,18 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   },stored.sessionId);
   assert.equal(afterTitle?.sessionId,stored.sessionId,
     'native Exploration must persist the same scoped checkpoint before exit');
+  const progressionBefore=await page.evaluate(id=>JSON.parse(localStorage.getItem('gensrpg.capture.v2.adventure.slot.v1:'+id)),stored.sessionId);
+  const editedAuthor=await page.evaluate(async()=>{
+    const {openWorldDocumentReleaseAccessV1}=await import('./vendor/exploration-lab/src/storage/world-document-release-access-v1.js');
+    const {serializeWorldBuilderDraft}=await import('./vendor/exploration-lab/src/builder/world-builder-draft.js');
+    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+    const original=await access.readDraft();
+    const changed={...original,areas:original.areas.map(a=>({...a,label:'Nouvelle version '+a.label}))};
+    await access.archive(changed,{replace:true});
+    await access.saveDraft(changed,original);
+    return serializeWorldBuilderDraft(await access.readDraft());
+  });
+  assert.notEqual(editedAuthor,authored,'author world must really change after the save');
   await page.locator('#gensCaptureV2Root [data-capture-v2-view="adventure"]').tap();
   await resumed.locator('body[data-adventure-start-view="choice"]').waitFor({timeout:20000});
   await resumed.locator('#adventure-start-load').tap();
@@ -650,13 +662,16 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   },stored.sessionId);
   assert.equal(scopedAfter.worldId,scopedBefore.worldId);
   assert.equal(scopedAfter.sessionId,stored.sessionId);
+  assert.equal(scopedAfter.worldFingerprint,afterTitle.worldFingerprint,'saved world version must not change');
+  const actorAfter=await resumed.locator('#adventure-play-frame').evaluate(frame=>frame.contentWindow.__sculptPlayProbe().actor);
+  assert.ok(Math.abs(actorAfter.x-afterTitle.x)<.01&&Math.abs(actorAfter.y-afterTitle.y)<.01,'exact saved position after world edit');
   assert.equal(await page.evaluate(async()=>{
     const {openWorldDocumentReleaseAccessV1}=await import('./vendor/exploration-lab/src/storage/world-document-release-access-v1.js');
     const {serializeWorldBuilderDraft}=await import('./vendor/exploration-lab/src/builder/world-builder-draft.js');
     const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
     return serializeWorldBuilderDraft(await access.readDraft());
-  }),authored,
-    'native game cannot mutate the World Builder authored document');
+  }),editedAuthor,
+    'native game cannot mutate the newly edited World Builder authored document');
   const playingSave=await page.evaluate(id=>{
     const raw=localStorage.getItem('gensrpg.capture.v2.adventure.slot.v1:'+id);
     return raw?JSON.parse(raw):null;
@@ -664,6 +679,8 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(playingSave?.status,'playing');
   assert.equal(playingSave?.world?.mapRef,'gen-ci-capture-world');
   assert.equal(playingSave?.world?.position,null,'Exploration alone owns coordinates');
+  for(const field of ['party','inventory','hero','rules','lastAward'])
+   assert.deepEqual(playingSave[field],progressionBefore[field],'Resume must preserve '+field);
 
   // Exercise the live same-origin port with a normalized test envelope in
   // the real durable Exploration journal. Real Combat is tested separately.

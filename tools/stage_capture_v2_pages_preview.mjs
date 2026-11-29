@@ -126,8 +126,9 @@ const certifiedPatrolSha='98f76585c6109e46558d364e6ac697ed4319963e';
 const certifiedGreenHeroSha='3ed0c06e0ffdc798a011ecfcafe9037712864d9c';
 const certifiedGraphicIndexedDbSha='10165c5a895e4714a180fab52325d30fc09e092c';
 const certifiedRoadWaterSha='26a0f15f97db0d39d91dca13999d537b8f8af7dc';
-const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha].includes(sha);
-const modernRoadWater=sourcePin.exploration.sha===certifiedRoadWaterSha;
+const certifiedPlayRevisionSha='4204f51ec89053607bd54ddd5c5c323aeafc12e9';
+const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha].includes(sha);
+const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
  eau_bleue_profonde:195611,eau_turquoise:257780,eau_riviere:171319,eau_marais:179173,lave:269455
 });
@@ -470,7 +471,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=sourcePin.exploration.sha===certifiedPlayRevisionSha?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

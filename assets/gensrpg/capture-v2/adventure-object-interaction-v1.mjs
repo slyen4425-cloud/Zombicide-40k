@@ -46,6 +46,11 @@ export function installAdventureObjectInteractionV1({window,frame,context,store,
     if(hasPendingCombat(active.sessionId))throw Error('Combat en cours');
     const result=commitAdventureObjectInteractionV1({store:current,world:active.world,navigation:readNavigation(active),areaId:data.areaId,objectId:data.objectId,sampleLevel,sessionId:active.sessionId,now:new Date().toISOString()});
     send({ok:true,...result});
+    // Future quests subscribe to the official owner after confirmed Core
+    // persistence, not to a speculative click or a Tester simulation.
+    if(result.committed)try{
+     window.dispatchEvent(new window.CustomEvent('gensrpg.capture.v2.object-interaction.committed.v1',{detail:Object.freeze({sessionId:active.sessionId,worldId:active.world.id,...result.receipt})}));
+    }catch(error){console.error('Notification interaction enregistrée',error);}
     if(result.applied)try{afterSave?.();}catch(error){console.error('Actualisation après interaction',error);}
    });
   }catch(error){send({ok:false,error:String(error.message).slice(0,240)});}

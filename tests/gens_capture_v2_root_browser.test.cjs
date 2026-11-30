@@ -415,20 +415,35 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   },null,{timeout:15000});
   assert.match(await resumed.locator('#adventure-status').textContent(),/World Builder|monde jouable/i);
   assert.equal(await resumed.locator('#adventure-play').isVisible(),true);
-  const authored=await resumed.locator('#adventure-play').evaluate(async()=>{
+  // The owner is staged before the certified Exploration main repin. On
+  // the combined delivery, the presence of the native module makes the
+  // full real click/reward/resume gate mandatory (no mocked postMessage).
+  const interactionPinned=await fs.access(path.join(vendor,'vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js')).then(()=>true,()=>false);
+  const rewardItem=stored.rules.loot.items[0]?.id??null;
+  const authored=await resumed.locator('#adventure-play').evaluate(async(_button,fixture)=>{
     // The genuine World Builder model/serializer owns the data. This is not
     // a parallel test terrain or a fabricated runtime world.
     const [{createBlankWorldBuilderDraft,serializeWorldBuilderDraft},{openWorldDocumentReleaseAccessV1}]=await Promise.all([
       import('../../../vendor/exploration-lab/src/builder/world-builder-draft.js'),
       import('../../../vendor/exploration-lab/src/storage/world-document-release-access-v1.js')
     ]);
-    const world=createBlankWorldBuilderDraft({id:'gen-ci-capture-world',width:36*28,height:24*21});
+    let world=createBlankWorldBuilderDraft({id:'gen-ci-capture-world',width:36*28,height:24*21});
+    if(fixture.enabled){
+     const {createWorldBuilderDraft}=await import('../../../vendor/exploration-lab/src/builder/world-builder-draft.js');
+     const {appendSculptPreviewObject,updateSculptPreviewObject}=await import('../../../vendor/exploration-lab/src/world/sculpt-scene-preview.js');
+     const area=world.areas[0],spawn=area.spawns[0];
+     const objects=appendSculptPreviewObject([],{definitionId:'objectdef.decor.genesis.chest_iron.01',x:spawn.x+65,y:spawn.y,scale:.6});
+     if(objects.length!==1)throw Error('Canonical chest placement missing');
+     const edited=updateSculptPreviewObject(objects,objects[0].id,{interaction:{enabled:true,action:'reward',label:'Fouiller',message:'Trésor CI découvert !',radius:90,once:true,currency:37,items:fixture.itemId?[{itemId:fixture.itemId,quantity:2}]:[]}});
+     if(!edited[0]?.overrides?.interaction)throw Error('Canonical interaction lost');
+     world=createWorldBuilderDraft({...world,areas:[{...area,objects:edited}]});
+    }
     const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
     if(!access.durable)throw Error('Durable owner required');
     await access.archive(world);
     await access.activate(world.id);
     return serializeWorldBuilderDraft(await access.readDraft());
-  });
+  },{enabled:interactionPinned,itemId:rewardItem});
   assert.ok(authored&&authored.includes('gen-ci-capture-world'),'canonical WorldDocument was not saved');
   await resumed.locator('#adventure-play').tap();
   // Preserve the real-world assertion; if it fails, log the native iframe
@@ -608,6 +623,21 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await page.evaluate(()=>localStorage.getItem('gensrpg.exploration.play.navigation.v1')),null,
     'GenSRPG must not reuse the standalone native checkpoint');
   const playFrame=resumed.frameLocator('#adventure-play-frame');
+  if(interactionPinned){
+   const action=playFrame.locator('#object-interact');
+   await action.waitFor({state:'visible',timeout:15000});
+   assert.match(await action.textContent(),/Fouiller/);
+   const before=await page.evaluate(id=>JSON.parse(localStorage.getItem('gensrpg.capture.v2.adventure.slot.v1:'+id)),stored.sessionId);
+   await action.tap();
+   await playFrame.locator('#object-interact-notice').waitFor({state:'visible',timeout:15000});
+   assert.match(await playFrame.locator('#object-interact-notice').textContent(),/Trésor CI découvert/);
+   await action.waitFor({state:'hidden',timeout:15000});
+   const after=await page.evaluate(id=>JSON.parse(localStorage.getItem('gensrpg.capture.v2.adventure.slot.v1:'+id)),stored.sessionId);
+   assert.equal(after.inventory.currency,before.inventory.currency+37);
+   if(rewardItem)assert.equal(after.inventory.items[rewardItem],(before.inventory.items[rewardItem]??0)+2);
+   assert.equal(after.objectInteractions.length,1);
+   console.log('GREEN real native object tap committed currency, official item if present, and consumed receipt',JSON.stringify(after.objectInteractions));
+  }else console.log('OI native end-to-end pending certified Exploration pin; owner-only release gate');
   // The native Explorer menu requests the ONE Capture-owned menu. Its actual
   // return action commits the official Exploration checkpoint before title.
   await playFrame.locator('#play-menu-button').tap();
@@ -656,6 +686,15 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await page.waitForFunction(()=>{
     try{return document.querySelector('#gensCaptureV2Root iframe')?.contentDocument?.querySelector('#adventure-play-frame')?.contentWindow?.__sculptPlayProbe?.().active;}catch{return false;}
   },null,{timeout:15000});
+  if(interactionPinned){
+   await page.waitForFunction(()=>{
+    const f=document.querySelector('#gensCaptureV2Root iframe')?.contentDocument?.querySelector('#adventure-play-frame');
+    const s=f?.contentWindow?.__sculptObjectsProbe?.().interactionState;
+    return s?.ready&&s.consumed===1;
+   },null,{timeout:15000});
+   assert.equal(await playFrame.locator('#object-interact').isVisible(),false,'Fouiller must stay consumed on resume');
+   console.log('GREEN native object consumed after actual title/resume');
+  }
   const scopedAfter=await page.evaluate(id=>{
     const raw=localStorage.getItem('gensrpg.exploration.play.navigation.v1:'+id);
     return raw?JSON.parse(raw):null;
@@ -679,7 +718,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(playingSave?.status,'playing');
   assert.equal(playingSave?.world?.mapRef,'gen-ci-capture-world');
   assert.equal(playingSave?.world?.position,null,'Exploration alone owns coordinates');
-  for(const field of ['party','inventory','hero','rules','lastAward'])
+  for(const field of ['party','inventory','hero','rules','lastAward','objectInteractions'])
    assert.deepEqual(playingSave[field],progressionBefore[field],'Resume must preserve '+field);
 
   // Exercise the live same-origin port with a normalized test envelope in

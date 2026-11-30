@@ -62,7 +62,10 @@ const required={
  exploration:[
   'index.html','builder.html','world-assembler.html','sculpt-lab.html','hero-editor.html','play.html',
   'src/play/exploration-play-session.js','src/play/exploration-play-entry.js',
-  'src/main.js','src/sculpt-lab-main.js'
+  'src/main.js','src/sculpt-lab-main.js',
+  'src/play/sculpt-object-interaction-runtime-v1.js',
+  'src/ui/sculpt-object-interaction-controls-v1.js',
+  'src/world/world-object-interaction-v1.js'
  ]
 };
 const transport=[];

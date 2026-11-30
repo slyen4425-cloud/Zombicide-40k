@@ -171,3 +171,19 @@ test('placed object rewards and consumption are one durable Adventure transactio
  assert.throws(()=>commitAdventureObjectInteractionV1({...args,world:failedWorld,objectId:'fresh',store:{load:()=>saved,save:()=>{throw Error('disk');}}}),/disk/);
  assert.equal(saved.objectInteractions.some(x=>x.objectId==='fresh'),false);
 });
+
+test('official item reward survives Core Storage reload without duplicate currency or item',()=>{
+ const rules=normalizeAdventureRulesV1({...DEFAULT_ADVENTURE_RULES_V1,
+  loot:{...DEFAULT_ADVENTURE_RULES_V1.loot,items:[{id:'plume',name:'Plume',saleValue:7}],drops:[]}});
+ const base=newGame('crea_nat_1',rules),state={...base,status:'playing',world:{...base.world,mapRef:'world-test'}};
+ const data=new Map(),storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};
+ const open=()=>createAdventureStoreV1({storage,coreStorage:storageCore});
+ open().create(state);
+ const placement={id:'object-1',transform:{x:40,y:40},overrides:{interaction:{enabled:true,action:'reward',label:'Fouiller',message:'Trouvé',radius:70,once:true,currency:12,items:[{itemId:'plume',quantity:3}]}}};
+ const world={id:'world-test',areas:[{id:'zone',objects:[placement]}]};
+ const args={world,navigation:{sessionId:state.sessionId,worldId:world.id,currentAreaId:'zone',x:50,y:40},areaId:'zone',objectId:placement.id,sessionId:state.sessionId,sampleLevel:()=>1,now:time()};
+ assert.equal(commitAdventureObjectInteractionV1({...args,store:open()}).committed,true);
+ assert.deepEqual(open().load().inventory,{currency:12,items:{plume:3}});
+ assert.equal(commitAdventureObjectInteractionV1({...args,store:open()}).applied,false);
+ assert.deepEqual(open().load().inventory,{currency:12,items:{plume:3}});
+});

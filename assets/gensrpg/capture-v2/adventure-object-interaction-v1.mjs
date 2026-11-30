@@ -23,7 +23,7 @@ export function commitAdventureObjectInteractionV1({store,world,navigation,areaI
  const stored=store.load();
  if(stored?.sessionId!==sessionId||placement.overrides.interaction.once&&!stored.objectInteractions?.some(e=>e.areaId===areaId&&e.objectId===objectId))
   throw Error('Enregistrement non confirmé');
- return Object.freeze({applied:result.applied,receipt:result.receipt,
+ return Object.freeze({applied:result.applied,committed:result.applied&&placement.overrides.interaction.once,receipt:result.receipt,currencyLabel:stored.rules.economy?.currency.plural??'pièces',
   message:result.applied?result.message:'Objet déjà utilisé.',
   reward:result.applied?result.reward:null,consumed:stored.objectInteractions??[]});
 }

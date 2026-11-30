@@ -280,7 +280,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and in-game 200% dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e',
+ assert.equal(source.exploration.sha,'340ab8810ab7066a4f78eee984e36091c365b254',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -347,12 +347,12 @@ const certifiedWorldQuotaSha='c3dd13358b1f4f3c8a2e8b29e40a1b5134061901'; // #560
 const certifiedLivingWaterSha='98f76585c6109e46558d364e6ac697ed4319963e';
 const certifiedGreenHeroSha='3ed0c06e0ffdc798a011ecfcafe9037712864d9c';
 const certifiedGraphicIndexedDbSha='26a0f15f97db0d39d91dca13999d537b8f8af7dc'; // certified roads/water main.
-const certifiedPlayRevisionSha='98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e'; // C11, P4d and navigation #598, exact main CI 46389963387.
+const certifiedPlayRevisionSha='340ab8810ab7066a4f78eee984e36091c365b254'; // Organic shoreline #599 merged main; publication gated by exact source certification.
 const certifiedErgonomieSha='7dd03a1aa718e6e71ecfb95519db430a002e0bff'; // #563 renderer byte-identical; CI 45826547569 / Pages 45826547034 SUCCESS, exact HTTPS verified.
 const certifiedTesterDoorsSha='e17fc0f9cd17c67755024653691fe4653048d305'; // #554: CI 45624477145, Pages 45624477116 and 45640176867 SUCCESS, identical renderer blob.
  // The stair fix changes navigation and sprite presentation only. Its
  // canonical south terrain renderer remains byte-identical to recoveredWorld.
- const expectedOfficialRendererBlob=explorationSha===certifiedPlayRevisionSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':explorationSha===certifiedGraphicIndexedDbSha?'0ad5f4d95840eed5204063eb76cff073c591ffee':[certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)?'f9dc12bd8979625828347b51f0805853da44f3f4':[certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)?'82e230a2095bceecfdc7e566d3bddaf63f3c2dbc': [certifiedUniversePlaySha,certifiedWildEncounterSha,certifiedWildBehaviorSha,certifiedHudSha,certifiedDirectMerchantSha,certifiedFinalMerchantSha,certifiedTesterDoorsSha,certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)
+ const expectedOfficialRendererBlob=explorationSha===certifiedPlayRevisionSha?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':explorationSha===certifiedGraphicIndexedDbSha?'0ad5f4d95840eed5204063eb76cff073c591ffee':[certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)?'f9dc12bd8979625828347b51f0805853da44f3f4':[certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)?'82e230a2095bceecfdc7e566d3bddaf63f3c2dbc': [certifiedUniversePlaySha,certifiedWildEncounterSha,certifiedWildBehaviorSha,certifiedHudSha,certifiedDirectMerchantSha,certifiedFinalMerchantSha,certifiedTesterDoorsSha,certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha].includes(explorationSha)
    ?'19b0c9822048381793cd705f7cfcb2d4cdc207fa'
    :[certifiedNov23NavigationAllowSha,certifiedNov23StairsAuthoringSha,certifiedMerchantDialogSha].includes(explorationSha)
    ?'98c70979a719b2bad48a35df972bb880b6a62f5e'
@@ -846,7 +846,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
   const base=html.match(/<select id="material">([\s\S]*?)<\/select>/)?.[1]??'';
   const rows=[["grass.forest.tall","texture.grass.forest.tall.01","terrain_haute_herbe_01.webp","forest","9a127bde4f600d1fbb77fc8cb1a03f7bc05d569576805e98ad461bb59627a49b"],["grass.forest.flowers","texture.grass.forest.flowers.01","terrain_herbe_fleurie_01.webp","forest","6cef9ed6c7e12b67f1e9d2cb1ab2ba7d3f13908ef6e111a32797462ae92bfff0"],["ground.snow.rocky","texture.ground.snow.rocky.01","terrain_neige_rocheuse_01.webp","snow","2e336b9446c335b0cf5f1913b45dbae5a137cb691ab77bd2ff7dbc57337cda35"],["ground.dirt.textured","texture.ground.dirt.textured.01","terrain_sol_terre_01.webp","plain","e3d1958b076497b6b56b29a582792ad583a42d94cff7d2206efae5af691f1440"],["ground.volcanic.rocky","texture.ground.volcanic.rocky.01","terrain_sol_volcanique_01.webp","volcano","d14a157801e96c4a0e7121cb044799c1bfe17ea15125aa9e63029f417faf2cbc"]];
   const provenance=json(trial,'release-provenance.v1.json');
-  assert.equal(provenance.exploration.sha,'98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e');
+  assert.equal(provenance.exploration.sha,'340ab8810ab7066a4f78eee984e36091c365b254');
   for(const [materialId,assetId,filename,family,hash] of rows){
     const rel=owner+'assets/exploration/materials/forest/surfaces/'+filename;
     required(trial,rel);
@@ -875,7 +875,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pinned.combat.sha,'3e2082ebcc396414c1fbe0c54ac24e0382ddd3b5');
- assert.equal(pinned.exploration.sha,'98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e');
+ assert.equal(pinned.exploration.sha,'340ab8810ab7066a4f78eee984e36091c365b254');
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
  assert.match(explanation,/if\(d\.salvo\)/,'auto description must show configured salvo count');
@@ -973,7 +973,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
  assert.equal(pins.combat.sha,'3e2082ebcc396414c1fbe0c54ac24e0382ddd3b5');
- assert.equal(pins.exploration.sha,'98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e');
+ assert.equal(pins.exploration.sha,'340ab8810ab7066a4f78eee984e36091c365b254');
 });
 
 test('both owners explain missing merchant links in the assembled PWA',()=>{
@@ -1152,7 +1152,7 @@ test('World Builder quota fix ships exact native storage owners',()=>{
 
 // Mandatory physical gate for this certified release.
 test('approved water/lava atlases travel once through the canonical Exploration owner',()=>{
- assert.equal(explorationSha,'98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e');
+ assert.equal(explorationSha,'340ab8810ab7066a4f78eee984e36091c365b254');
  const owner='vendor/exploration-lab/';
  const dir='assets/exploration/materials/forest/water/animated/';
  const sizes={eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934};
@@ -1260,7 +1260,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","d56074d33759d8dac7c8ebdf4ed486fc686a1bd6"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","85affa0e7c73bc47c30ff7c433b26f85c48d36f4"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }

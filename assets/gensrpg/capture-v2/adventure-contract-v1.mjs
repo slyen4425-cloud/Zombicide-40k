@@ -549,6 +549,40 @@ export function normalizeAdventureTrainerRewardV1(raw){
  });
  return Object.freeze({currency,items:Object.freeze(items)});
 }
+export function normalizeAdventureObjectInteractionsV1(raw){
+ if(!Array.isArray(raw))throw TypeError('Invalid object interaction history');
+ const seen=new Set();
+ return Object.freeze(raw.map(entry=>{
+  const record=exact(entry,['areaId','objectId'],'object interaction');
+  const areaId=label(record.areaId,'interaction area'),objectId=label(record.objectId,'interaction object');
+  const key=JSON.stringify([areaId,objectId]);if(seen.has(key))throw RangeError('Duplicate object interaction');
+  seen.add(key);return Object.freeze({areaId,objectId});
+ }));
+}
+// Only the official bridge supplies an authorized authored placement.
+// The player cannot supply rewards; history and inventory commit together.
+export function applyAdventureObjectInteractionV1({session,areaId,placement,now}={}){
+ const state=assertSession(session);
+ if(state.status!=='playing')throw Error('Partie inactive');
+ const objectId=label(placement?.id,'interaction object'),area=label(areaId,'interaction area');
+ const i=placement?.overrides?.interaction;
+ if(i?.enabled!==true||!['message','reward'].includes(i.action)||typeof i.once!=='boolean')throw Error('Interaction indisponible');
+ if(i.action==='reward'&&!i.once)throw Error('Récompense répétable interdite');
+ const history=normalizeAdventureObjectInteractionsV1(state.objectInteractions??[]);
+ const receipt={areaId:area,objectId};
+ if(i.once&&history.some(e=>e.areaId===area&&e.objectId===objectId))return {applied:false,session:state,receipt};
+ const reward=i.action==='reward'?normalizeAdventureTrainerRewardV1({currency:i.currency,items:i.items}):{currency:0,items:[]};
+ const items={...state.inventory.items},known=new Set(state.rules.loot.items.map(x=>x.id));
+ for(const entry of reward.items){
+  if(!known.has(entry.itemId))throw Error('Récompense indisponible dans le catalogue de cette partie');
+  items[entry.itemId]=integer((items[entry.itemId]??0)+entry.quantity,'inventory quantity',1);
+ }
+ if(!i.once)return {applied:true,session:state,receipt,reward,message:i.message};
+ const updated=freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),
+  inventory:{currency:integer(state.inventory.currency+reward.currency,'inventory currency'),items},
+  objectInteractions:[...history,receipt]});
+ assertSession(updated);return {applied:true,session:updated,receipt,reward,message:i.message};
+}
 function assertSession(session){
  const v=object(session,'AdventureSession');
  if(v.schema!==ADVENTURE_SAVE_SCHEMA_V1||v.version!==1)
@@ -667,6 +701,7 @@ function assertSession(session){
  v.processedEncounterKeys.forEach(x=>identity(x,'processedEncounterKey'));
  if(Object.hasOwn(v,'trainerVictories'))normalizeAdventureTrainerVictoriesV1(v.trainerVictories);
  if(Object.hasOwn(v,'wildVictories'))normalizeAdventureWildVictoriesV1(v.wildVictories);
+ if(Object.hasOwn(v,'objectInteractions'))normalizeAdventureObjectInteractionsV1(v.objectInteractions);
  return v;
 }
 // Invert the ONE Core Progression contract, rather than maintaining a

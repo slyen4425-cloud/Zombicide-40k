@@ -144,3 +144,30 @@ test('the existing injected Core Storage persists the saved adventure and refuse
  data.set(store.key,'{broken');
  assert.throws(()=>store.load(),/invalide|corrompue|invalid/i);
 });
+
+import {applyAdventureObjectInteractionV1} from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
+import {commitAdventureObjectInteractionV1,resolveAdventureObjectInteractionV1} from '../assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs';
+test('placed object rewards and consumption are one durable Adventure transaction',()=>{
+ let saved={...newGame(),status:'playing',world:{...newGame().world,mapRef:'world-test'}},writes=0;
+ const store={load:()=>saved,save:next=>{writes++;saved=next;}};
+ const placement={id:'sculpt-object-1',transform:{x:40,y:40},overrides:{interaction:{enabled:true,action:'reward',label:'Fouiller',message:'Trouvé !',radius:64,once:true,currency:25,items:[]}}};
+ const world={id:'world-test',areas:[{id:'zone-a',objects:[placement]},{id:'zone-b',objects:[placement]}]};
+ const navigation={worldId:world.id,sessionId:saved.sessionId,currentAreaId:'zone-a',x:50,y:40};
+ const args={store,world,navigation,areaId:'zone-a',objectId:placement.id,sessionId:saved.sessionId,sampleLevel:()=>2,now:time()};
+ const first=commitAdventureObjectInteractionV1(args);
+ assert.equal(first.applied,true);assert.equal(saved.inventory.currency,25);assert.equal(writes,1);
+ assert.deepEqual(saved.objectInteractions,[{areaId:'zone-a',objectId:placement.id}]);
+ assert.equal(commitAdventureObjectInteractionV1(args).applied,false);assert.equal(writes,1);
+ assert.throws(()=>commitAdventureObjectInteractionV1({...args,areaId:'zone-b'}),/Zone/);
+ assert.throws(()=>commitAdventureObjectInteractionV1({...args,navigation:{...navigation,x:200}}),/éloigné/);
+ assert.throws(()=>commitAdventureObjectInteractionV1({...args,sampleLevel:(a,x)=>x===40?3:2}),/niveau/);
+ assert.equal(commitAdventureObjectInteractionV1({...args,areaId:'zone-b',navigation:{...navigation,currentAreaId:'zone-b'}}).applied,true);
+ assert.equal(saved.inventory.currency,50);assert.equal(writes,2);
+ const bad={...placement,id:'new',overrides:{interaction:{...placement.overrides.interaction,items:[{itemId:'missing-official-item',quantity:1}]}}};
+ assert.throws(()=>applyAdventureObjectInteractionV1({session:saved,areaId:'zone-a',placement:bad,now:time()}),/catalogue/);
+ assert.equal(saved.inventory.currency,50);
+ const fresh={...placement,id:'fresh'};
+ const failedWorld={...world,areas:[{id:'zone-a',objects:[fresh]}]};
+ assert.throws(()=>commitAdventureObjectInteractionV1({...args,world:failedWorld,objectId:'fresh',store:{load:()=>saved,save:()=>{throw Error('disk');}}}),/disk/);
+ assert.equal(saved.objectInteractions.some(x=>x.objectId==='fresh'),false);
+});

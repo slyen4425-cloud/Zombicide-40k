@@ -128,8 +128,9 @@ const certifiedGraphicIndexedDbSha='10165c5a895e4714a180fab52325d30fc09e092c';
 const certifiedRoadWaterSha='26a0f15f97db0d39d91dca13999d537b8f8af7dc';
 const certifiedPlayRevisionSha='4204f51ec89053607bd54ddd5c5c323aeafc12e9';
 const certifiedOrganicPlaySha='1dcbb7c7304ed7e286dac06412a07fdf33fba944';
-const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sha);
-const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha);
+const certifiedNavigationBrushSha='98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e';
+const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha].includes(sha);
+const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
  eau_bleue_profonde:195611,eau_turquoise:257780,eau_riviere:171319,eau_marais:179173,lave:269455
 });
@@ -472,7 +473,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

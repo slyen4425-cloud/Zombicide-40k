@@ -419,6 +419,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // the combined delivery, the presence of the native module makes the
   // full real click/reward/resume gate mandatory (no mocked postMessage).
   const interactionPinned=await fs.access(path.join(vendor,'vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js')).then(()=>true,()=>false);
+   assert.equal(interactionPinned,true,'Certified Exploration must include the native object interaction module; no owner-only release accepted');
   const rewardItem=stored.rules.loot.items[0]?.id??null;
   const authored=await resumed.locator('#adventure-play').evaluate(async(_button,fixture)=>{
     // The genuine World Builder model/serializer owns the data. This is not

@@ -132,8 +132,10 @@ const certifiedNavigationBrushSha='98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e';
 const certifiedOrganicWaterSha='340ab8810ab7066a4f78eee984e36091c365b254';
 // #573: same organic water renderer, certified Exploration main CI 46441163098 and Pages 46441163206.
 const certifiedObjectInteractionSha='aaf3fa58f1d6406c2dfa5c4d89432bf1aa47380f';
-const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sha);
-const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha);
+// #600/#601: exact main CI 46538578151 and public HTTPS 46538578210.
+const certifiedCityAssetsSha='4726c7b3134bd8bee7ca785750cae608a85e3f4b';
+const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedCityAssetsSha].includes(sha);
+const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedCityAssetsSha].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
  eau_bleue_profonde:195611,eau_turquoise:257780,eau_riviere:171319,eau_marais:179173,lave:269455
 });
@@ -159,6 +161,20 @@ if(modernRoadWater){
  execFileSync('python3',[path.join(exploration,'scripts/import-road-borders-v1.py'),'--install'],{stdio:'inherit',timeout:180000});
  let total=0;for(const rel of roadBorderFiles)total+=bytes(exploration,roadBorderDir+'/'+rel).length;
  if(total!==415644)throw Error('Certified road borders byte budget mismatch');
+}
+// Materialize city assets with their single upstream author-owned builder.
+const cityRelease=sourcePin.exploration.sha===certifiedCityAssetsSha;
+let cityAssets=[];
+if(cityRelease){
+ const manifest=JSON.parse(bytes(exploration,'scripts/city-assets-20261130.json'));
+ cityAssets=manifest.files;
+ if(cityAssets.length!==116||new Set(cityAssets.map(e=>e.dest)).size!==116||
+    cityAssets.filter(e=>e.preparation).length!==6||
+    cityAssets.some(e=>!/^assets\/exploration\/(objects\/city\/|materials\/(city\/|road-borders\/bandes\/))[^\\]+\.(png|webp)$/.test(e.dest)||e.dest.split('/').includes('..')))
+   throw Error('Unexpected certified city manifest');
+ execFileSync('python3',[path.join(exploration,'scripts/import-city-assets-20261130.py')],{stdio:'inherit',timeout:180000});
+ const total=cityAssets.reduce((n,e)=>n+bytes(exploration,e.dest).length,0);
+ if(total!==8930198)throw Error('Certified city asset byte budget mismatch: '+total);
 }
 const exploreDest=path.join(trial,'vendor/exploration-lab');
 fs.mkdirSync(exploreDest,{recursive:true});
@@ -195,6 +211,16 @@ if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
 if(modernRoadWater){
  for(const rel of roadBorderFiles){const file=roadBorderDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Road border transport drift: '+rel);}
  if(fs.existsSync(path.join(exploreDest,'Genesis_Bordures_Routes_v1.zip')))throw Error('Road border source ZIP must remain outside PWA');
+}
+if(cityRelease){
+ for(const e of cityAssets){
+   if(!bytes(exploreDest,e.dest).equals(bytes(exploration,e.dest)))throw Error('City asset transport drift: '+e.dest);
+   if(e.preparation&&fs.existsSync(path.join(exploreDest,e.dest.replace('.repeat-v1.png','.webp'))))
+     throw Error('Duplicate city texture: '+e.dest);
+ }
+ for(const name of ['Genesis_Ville_95_Alpha_Verifie_PNG.zip','Genesis_Textures_Bordures_Validees.zip','artifacts'])
+   if(fs.existsSync(path.join(exploreDest,name)))throw Error('City source or test artifact in PWA: '+name);
+ console.log('Certified city transport: '+cityAssets.length+' assets, 8930198 bytes, no source archives');
 }
 if(excludedSourceArchives.length!==6)
   throw Error('Unexpected official Exploration author ZIP count: '+excludedSourceArchives.length);
@@ -476,7 +502,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=[certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedCityAssetsSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

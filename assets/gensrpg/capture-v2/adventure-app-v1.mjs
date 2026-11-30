@@ -78,7 +78,8 @@ import {normalizeCaptureItemTemplatesV1,materializeCaptureItemTemplatesV1,
 import {installAdventureEconomyEditorV1} from './adventure-economy-editor-v1.mjs';
 import {installAdventureMerchantPlayV1} from './adventure-merchant-play-v1.mjs';
 import {installAdventureObjectInteractionV1} from './adventure-object-interaction-v1.mjs';
-import {sculptWorldAreaScene} from '../../../vendor/exploration-lab/src/builder/sculpt-world-area-link.js';
+import {SCULPT_WORLD_TILE} from '../../../vendor/exploration-lab/src/builder/sculpt-world-area-link.js';
+import {createSculptTerrain,importSculptTerrain} from '../../../vendor/exploration-lab/src/world/sculpt-height-model.js';
 import {sculptNavigationSample} from '../../../vendor/exploration-lab/src/core/sculpt-navigation-collision.js';
 import {createAdventureLoadingArtLibraryV1,captureLoadingArtSequenceV1} from './adventure-loading-art-v1.mjs';
 import {captureOfficialLoadingArtUrlsV1} from './shell-official-art-v1.mjs';
@@ -2000,16 +2001,18 @@ for(const button of document.querySelectorAll('[data-adventure-sheet-tab]')){
 
 // Native Explorer supplies only proximity and the chosen merchant reference.
  // Every purchase/sale is committed under the original Adventure Core lock.
-const interactionScenes=new WeakMap();
+const interactionTerrains=new WeakMap();
 installAdventureObjectInteractionV1({
  window,frame:$('adventure-play-frame'),
  context:()=>!activeCaptureRoom&&!isMerchantPreview&&document.body.dataset.adventurePlaying==='true'?activePlayingSheet:null,
  store:()=>store,
  readNavigation:active=>readExplorationPlay(universeWorldStorage,active.world,{sessionId:active.sessionId}),
  sampleLevel:(area,x,y)=>{
-  let scene=interactionScenes.get(area);
-  if(!scene){scene=sculptWorldAreaScene(area);interactionScenes.set(area,scene);}
-  return sculptNavigationSample(scene.terrain,x,y,{cellWidth:28,cellHeight:21})?.level;
+  // Terrain is the only input needed for elevation; do not re-resolve
+  // personal visual assets through a different catalogue in the parent.
+  let terrain=interactionTerrains.get(area);
+  if(!terrain){terrain=area.sculptTerrain?importSculptTerrain(area.sculptTerrain):createSculptTerrain({width:area.width/SCULPT_WORLD_TILE.width,height:area.height/SCULPT_WORLD_TILE.height});interactionTerrains.set(area,terrain);}
+  return sculptNavigationSample(terrain,x,y,{cellWidth:SCULPT_WORLD_TILE.width,cellHeight:SCULPT_WORLD_TILE.height})?.level;
  },
  hasPendingCombat:id=>Boolean(readCombatHandoff(window.localStorage,{sessionId:id})),
  afterSave:()=>{showSave();renderPlayingSheet();}

@@ -1,0 +1,55 @@
+import {applyAdventureObjectInteractionV1} from './adventure-contract-v1.mjs';
+// Only the authenticated frame supplies placement identity. The parent uses
+// the frozen revision and its already-committed native navigation checkpoint.
+export function resolveAdventureObjectInteractionV1({world,navigation,areaId,objectId,sampleLevel}={}){
+ if(!world||navigation?.worldId!==world.id||navigation.currentAreaId!==areaId)
+  throw Error('Zone de partie incompatible');
+ const area=world.areas.find(a=>a.id===areaId),placement=area?.objects?.find(o=>o.id===objectId);
+ const i=placement?.overrides?.interaction,t=placement?.transform;
+ if(!i?.enabled||!t||!Number.isFinite(i.radius)||i.radius<16||i.radius>240)throw Error('Objet non activable');
+ if(!Number.isFinite(navigation.x)||!Number.isFinite(navigation.y)||Math.hypot(t.x-navigation.x,t.y-navigation.y)>i.radius)
+  throw Error('Objet trop éloigné');
+ const level=sampleLevel(area,navigation.x,navigation.y);
+ if(!Number.isFinite(level)||sampleLevel(area,t.x,t.y)!==level)throw Error('Objet sur un autre niveau');
+ return placement;
+}
+export function commitAdventureObjectInteractionV1({store,world,navigation,areaId,objectId,sampleLevel,sessionId,now}={}){
+ const state=store.load();
+ if(state?.sessionId!==sessionId||state.status!=='playing'||state.world.mapRef!==world?.id||navigation?.sessionId!==sessionId)
+  throw Error('Partie incompatible');
+ const placement=resolveAdventureObjectInteractionV1({world,navigation,areaId,objectId,sampleLevel});
+ const result=applyAdventureObjectInteractionV1({session:state,areaId,placement,now});
+ if(result.session!==state)store.save(result.session);
+ const stored=store.load();
+ if(stored?.sessionId!==sessionId||placement.overrides.interaction.once&&!stored.objectInteractions?.some(e=>e.areaId===areaId&&e.objectId===objectId))
+  throw Error('Enregistrement non confirmé');
+ return Object.freeze({applied:result.applied,receipt:result.receipt,
+  message:result.applied?result.message:'Objet déjà utilisé.',
+  reward:result.applied?result.reward:null,consumed:stored.objectInteractions??[]});
+}
+export function installAdventureObjectInteractionV1({window,frame,context,store,readNavigation,sampleLevel,hasPendingCombat,afterSave}){
+ const request='gensrpg.exploration.object-interaction.request.v1',stateRequest='gensrpg.exploration.object-interaction.state.request.v1';
+ const reply='gensrpg.capture.v2.object-interaction.response.v1';
+ const onMessage=async event=>{
+  const data=event.data,active=context();
+  if(event.origin!==window.location.origin||event.source!==frame.contentWindow||frame.hidden||!active||
+     ![request,stateRequest].includes(data?.schema)||data.sessionId!==active.sessionId||
+     typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))return;
+  const send=payload=>{if(context()===active&&!frame.hidden)frame.contentWindow?.postMessage({schema:reply,requestId:data.requestId,sessionId:active.sessionId,...payload},window.location.origin);};
+  try{
+   if(!window.navigator.locks?.request)throw Error('Verrou de sauvegarde indisponible');
+   await window.navigator.locks.request('gensrpg.capture.v2.adventure-combat:'+active.sessionId,()=>{
+    if(context()!==active||frame.hidden)throw Error('Partie modifiée');
+    const current=store();const saved=current.load();
+    if(saved?.sessionId!==active.sessionId||saved.status!=='playing')throw Error('Partie inactive');
+    if(data.schema===stateRequest){send({ok:true,consumed:saved.objectInteractions??[]});return;}
+    if(hasPendingCombat(active.sessionId))throw Error('Combat en cours');
+    const result=commitAdventureObjectInteractionV1({store:current,world:active.world,navigation:readNavigation(active),areaId:data.areaId,objectId:data.objectId,sampleLevel,sessionId:active.sessionId,now:new Date().toISOString()});
+    send({ok:true,...result});
+    if(result.applied)try{afterSave?.();}catch(error){console.error('Actualisation après interaction',error);}
+   });
+  }catch(error){send({ok:false,error:String(error.message).slice(0,240)});}
+ };
+ window.addEventListener('message',onMessage);
+ return Object.freeze({dispose:()=>window.removeEventListener('message',onMessage)});
+}

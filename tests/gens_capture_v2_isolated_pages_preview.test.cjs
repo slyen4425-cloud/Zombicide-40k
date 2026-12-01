@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='fed351254e30ec2cbff3146783132db81086762f';
+const certifiedEncouragerExplorationSha='c8b3940f21cace10d8d1b16c38716803ddc7cbb6';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and in-game 200% dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'fed351254e30ec2cbff3146783132db81086762f',
+ assert.equal(source.exploration.sha,'c8b3940f21cace10d8d1b16c38716803ddc7cbb6',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1261,7 +1261,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","e73a224ac22c64d5eb44ae6feb97d049a7969fe6"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","a0c7a77495ca7b857fbe22f4b7a06343f7d82d0d"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }
@@ -1271,13 +1271,13 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'2130571859b633cb36f605f1de34b4f2f1e76437');
+ assert.equal(provenance.source.commit,'f3cc8242481ce1e1d4fe463eb76b83696b48c445');
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,46616187298);
+ assert.equal(pins.exploration.certifiedCiRun,46667007746);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','4fb05dcec01a6ce1b45e9dcc2eb0d577d06b05cb'],
+  ['vendor/exploration-lab/sculpt-lab.html','74f1db1ad1bc3d08d0b8fbdb6a9c6cf9a5ae1acf'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
@@ -1288,4 +1288,19 @@ test('PWA transports exact native object interaction owners and transaction rece
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
  }
+});
+
+test('PWA ships the certified wet object and native city module owners without copying artwork',()=>{
+ for(const [file,expected] of [
+  ['src/world/sculpt-scene-preview.js','23cbbb46e3a46b97be20026271770a25c99c7a0d'],
+  ['src/render/sculpt-object-picking.js','6aee8cf0ec80ba599cc6d2fb3e9f5da0fd1f21f7'],
+  ['src/materials/road-border-catalog-v1.js','652d1e2097e38f2a4a93a16cf15944bb21891686'],
+  ['src/render/road-border-renderer-v1.js','fda9193636815d56bbdc3f5d90fe9fc0babd264f']
+ ]){
+  const b=read(trial,'vendor/exploration-lab/'+file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
+ }
+ const catalog=read(trial,'vendor/exploration-lab/src/materials/road-border-catalog-v1.js').toString('utf8');
+ assert.match(catalog,/road-border\.bordure_ville_module_droit/);
+ assert.ok(read(trial,'vendor/exploration-lab/assets/exploration/objects/city/bordures_modules/bordure_droite_horizontale.webp').length>0);
 });

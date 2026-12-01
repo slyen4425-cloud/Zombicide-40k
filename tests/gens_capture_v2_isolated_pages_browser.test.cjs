@@ -748,7 +748,7 @@ test('real Exploration 2.5D Tester encounter tap opens native Combat instead of 
 });
 
 
-test('real HTTPS Jouer on mobile landscape saves creator cap 250, 33 stat points, optional hero 350 and MJ choice', 
+test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager and MJ settings',
  {timeout:150000},async()=>{
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser,context;
@@ -773,6 +773,18 @@ test('real HTTPS Jouer on mobile landscape saves creator cap 250, 33 stat points
    await page.locator('#adventure-create:not([disabled])').waitFor({timeout:45000});
    await page.locator('#adventure-advanced-panel > summary').tap();
    await page.locator('#adventure-rules-panel > summary').tap();
+   const encourage = page.locator('#adventure-encourage-enabled');
+   const encourageHp = page.locator('#adventure-encourage-hp');
+   const encourageRisk = page.locator('#adventure-encourage-risk');
+   const encourageXp = page.locator('#adventure-encourage-xp');
+   assert.equal(await encourage.isChecked(),false);
+   assert.equal(await encourageHp.inputValue(),'50');
+   assert.equal(await encourageRisk.inputValue(),'10');
+   assert.equal(await encourageXp.inputValue(),'50');
+   await encourage.check();
+   await encourageHp.fill('100');
+   await encourageRisk.fill('20');
+   await encourageXp.fill('75');
    await page.locator('#adventure-level-max').fill('250');
    await page.locator('#adventure-level-max').press('Tab');
    assert.equal(await page.locator('[data-xp-band-to]').last().inputValue(),'250',
@@ -792,6 +804,9 @@ test('real HTTPS Jouer on mobile landscape saves creator cap 250, 33 stat points
    assert.equal(saved.rules.progression.maxLevel,250);
    assert.equal(saved.rules.progression.statPointsPerLevel,33);
    assert.equal(saved.rules.combat.hpMultiplier,0.4,'creator controls HP through the game rule');
+   assert.deepEqual(saved.rules.encourage,{
+    enabled:true,reviveHpPercent:100,lossRiskPerUsePercent:20,xpStoneSharePercent:75
+   });
    assert.equal(saved.rules.progression.xpBands.at(-1).throughLevel,250);
    assert.equal(saved.rules.heroProgression.maxLevel,350);
    assert.equal(saved.rules.heroProgression.enabled,true);
@@ -811,6 +826,10 @@ test('real HTTPS Jouer on mobile landscape saves creator cap 250, 33 stat points
    assert.equal(await page.locator('#adventure-stat-points-per-level').inputValue(),'33');
    assert.equal(await page.locator('#adventure-combat-hp-percent').inputValue(),'40',
     'loading a save preserves its HP policy');
+   assert.equal(await encourage.isChecked(),true);
+   assert.equal(await encourageHp.inputValue(),'100');
+   assert.equal(await encourageRisk.inputValue(),'20');
+   assert.equal(await encourageXp.inputValue(),'75');
    assert.equal(await page.locator('#adventure-hero-max-level').inputValue(),'350');
    assert.equal(await page.locator('#adventure-gm-enabled').isChecked(),true);
    assert.equal(await page.locator('#adventure-join-enabled').isChecked(),true);
@@ -820,6 +839,10 @@ test('real HTTPS Jouer on mobile landscape saves creator cap 250, 33 stat points
     'a new game must not inherit the last loaded saved level cap');
    assert.equal(await page.locator('#adventure-stat-points-per-level').inputValue(),'20');
    assert.equal(await page.locator('#adventure-combat-hp-percent').inputValue(),'25');
+   assert.equal(await encourage.isChecked(),false);
+   assert.equal(await encourageHp.inputValue(),'50');
+   assert.equal(await encourageRisk.inputValue(),'10');
+   assert.equal(await encourageXp.inputValue(),'50');
    assert.equal(await page.locator('#adventure-session-panel').isVisible(),false,
     'the previous session may not appear in Nouvelle partie');
    assert.equal(await page.locator('#adventure-save-load-panel').isVisible(),false,

@@ -205,3 +205,24 @@ test('the Adventure host acknowledges the terminal result after the saved roster
   assert.match((await send('ready')).error,/partie ou le monde/);
  }finally{host.dispose();}
 });
+
+// The saved game rule is additive; historical navigation stays byte-compatible.
+test('maximum zoom-out is per-party, round trips, and old navigation remains valid',()=>{
+ const old=normalizeAdventureRulesV1(DEFAULT_ADVENTURE_RULES_V1);
+ assert.deepEqual(old.navigation,{moveSpeed:90});
+ for(const limit of [100,150,200,250,300]){
+  const rules=normalizeAdventureRulesV1({...old,navigation:{moveSpeed:90,maxDezoomPercent:limit}});
+  assert.equal(normalizeAdventureRulesV1(JSON.parse(JSON.stringify(rules))).navigation.maxDezoomPercent,limit);
+  const state=createAdventureSessionV1({bestiaryCards:cards,starterId:'starter',ids:{sessionId:'adventure',instanceId:'owned-starter'},now,rules});
+  assert.equal(state.rules.navigation.maxDezoomPercent,limit);
+ }
+ for(const invalid of [90,310,155,NaN,'200'])assert.throws(()=>normalizeAdventureRulesV1({...old,navigation:{moveSpeed:90,maxDezoomPercent:invalid}}),/maxDezoomPercent/);
+});
+test('Encourager has a separate advanced accordion and the native launch carries the saved limit',()=>{
+ const html=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure.html',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-app-v1.mjs',import.meta.url),'utf8');
+ const panel=html.slice(html.indexOf('id="adventure-encourage-panel"'),html.indexOf('id="adventure-rules-panel"'));
+ for(const id of ['enabled','hp','risk','xp'])assert.ok(panel.includes('id="adventure-encourage-'+id+'"'));
+ assert.ok(html.includes('id="adventure-camera-max-dezoom"'));
+ assert.ok(app.includes("url.searchParams.set('cameraMaxDezoom',String(result.session.rules.navigation?.maxDezoomPercent??200))"));
+});

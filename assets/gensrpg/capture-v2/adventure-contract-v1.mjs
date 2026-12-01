@@ -143,12 +143,16 @@ export function normalizeAdventureRulesV1(input){
  const {heroProgression:heroRaw,combat:combatRaw,navigation:navigationRaw,
   fragmentRecruitment:fragmentRaw,economy:economyRaw,starterSelection:starterRaw,
   encourage:encourageRaw,...legacy}=object(input,'AdventureRules');
- const navigation=navigationRaw===undefined?null:
-  exact(navigationRaw,['moveSpeed'],'navigation');
+ const navigation=navigationRaw===undefined?null:object(navigationRaw,'navigation');
+ if(navigation)exact(navigation,Object.hasOwn(navigation,'maxDezoomPercent')?['moveSpeed','maxDezoomPercent']:['moveSpeed'],'navigation');
  if(navigation){
   integer(navigation.moveSpeed,'navigation.moveSpeed',90,360);
   if((navigation.moveSpeed-90)%10!==0)
    throw new RangeError('navigation.moveSpeed must follow official Exploration 10-unit steps');
+  if(Object.hasOwn(navigation,'maxDezoomPercent')){
+   integer(navigation.maxDezoomPercent,'navigation.maxDezoomPercent',100,300);
+   if(navigation.maxDezoomPercent%10!==0)throw new RangeError('navigation.maxDezoomPercent must follow 10-percent steps');
+  }
  }
  // Old saves were authored without this policy: never quarter their HP on load.
  // Old saves keep their HP policy; absent defeat policy means recovery, not game over.
@@ -285,7 +289,8 @@ export function normalizeAdventureRulesV1(input){
     ...(starter.startLevel===undefined?{}:{startLevel:starter.startLevel})}}:{}),
   combat:{hpMultiplier:combat.hpMultiplier,defeatPolicy},
   ...(encourage?{encourage:{...encourage}}:{}),
-  ...(navigation?{navigation:{moveSpeed:navigation.moveSpeed}}:{}),
+  ...(navigation?{navigation:{moveSpeed:navigation.moveSpeed,
+   ...(Object.hasOwn(navigation,'maxDezoomPercent')?{maxDezoomPercent:navigation.maxDezoomPercent}: {})}}:{}),
   heroProgression:{enabled:hero.enabled,xpGainPercent:hero.xpGainPercent,
    xpPerLevel:hero.xpPerLevel,maxLevel:hero.maxLevel,
    talentPointsPerLevel:hero.talentPointsPerLevel},

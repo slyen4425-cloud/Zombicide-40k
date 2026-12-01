@@ -132,7 +132,7 @@
      <summary>Caméra de départ</summary>
     <fieldset class="adventure-camera-start">
      <legend>Caméra avant de jouer</legend>
-     <p class="hint">Cadre initial plus près du sol et plus zoomé. Le zoom restera libre pendant le jeu.</p>
+     <p class="hint">Cadre initial plus près du sol et plus zoomé. Le joueur pourra zoomer librement dans la limite de dézoom choisie.</p>
      <label for="adventure-creator-camera-angle">Inclinaison de la caméra
       <select id="adventure-creator-camera-angle" aria-label="Angle de caméra au début de la partie">
        <option value="35">35° — très bas</option>
@@ -153,8 +153,30 @@
       <input id="adventure-creator-camera-zoom" type="range" min="100" max="240" step="5" value="205">
       <output id="adventure-creator-camera-zoom-value" for="adventure-creator-camera-zoom">205 %</output>
      </label>
+     <label for="adventure-camera-max-dezoom">Dézoom maximal autorisé en jeu (%)
+      <input id="adventure-camera-max-dezoom" type="range" min="100" max="300" step="10" value="200">
+      <output id="adventure-camera-max-dezoom-value" for="adventure-camera-max-dezoom">200 %</output>
+     </label>
+     <p class="hint">100 % = échelle native ; 200 % = carte à demi-échelle ; 300 % = carte au tiers. Ne change pas la caméra de l’éditeur.</p>
     </fieldset>
     </details>
+  <details id="adventure-encourage-panel" class="adventure-options">
+   <summary>Encourager — réanimation et risque de perte</summary>
+   <fieldset id="adventure-encourage-settings">
+    <legend>Encourager une créature K.-O.</legend>
+    <label><input type="checkbox" id="adventure-encourage-enabled"> Autoriser Encourager</label>
+    <label>PV max rendus à chaque retour (%)
+     <input type="number" id="adventure-encourage-hp" min="1" max="100" step="1" value="50">
+    </label>
+    <label>Risque de perte ajouté par utilisation en cas de défaite (points de %)
+     <input type="number" id="adventure-encourage-risk" min="0" max="100" step="1" value="10">
+    </label>
+    <label>Part de l’XP totale récupérée dans la pierre (%)
+     <input type="number" id="adventure-encourage-xp" min="0" max="100" step="1" value="50">
+    </label>
+    <p class="hint">Seul ton héros peut encourager sa créature. Le risque se cumule pendant le combat et le compteur repart à zéro au suivant. Avec cette règle, la partie se termine si tu ne possèdes plus aucune créature, stockage compris.</p>
+   </fieldset>
+  </details>
   <details id="adventure-rules-panel" class="adventure-options">
    <summary id="adventure-rules-heading">Progression</summary>
    <div class="fields">
@@ -198,20 +220,7 @@
      </select>
     </label>
    </div>
-   <fieldset id="adventure-encourage-settings">
-    <legend>Encourager une créature K.-O.</legend>
-    <label><input type="checkbox" id="adventure-encourage-enabled"> Autoriser Encourager</label>
-    <label>PV max rendus à chaque retour (%)
-     <input type="number" id="adventure-encourage-hp" min="1" max="100" step="1" value="50">
-    </label>
-    <label>Risque de perte ajouté par utilisation en cas de défaite (points de %)
-     <input type="number" id="adventure-encourage-risk" min="0" max="100" step="1" value="10">
-    </label>
-    <label>Part de l’XP totale récupérée dans la pierre (%)
-     <input type="number" id="adventure-encourage-xp" min="0" max="100" step="1" value="50">
-    </label>
-    <p class="hint">Seul ton héros peut encourager sa créature. Le risque se cumule pendant le combat et le compteur repart à zéro au suivant. Avec cette règle, la partie se termine si tu ne possèdes plus aucune créature, stockage compris.</p>
-   </fieldset>
+
    <div id="adventure-xp-bands-panel" class="xp-bands-panel">
     <h3>XP nécessaires selon le niveau</h3>
     <p class="hint">Exemple : jusqu'au niveau 20, 2 000 XP par niveau ; de 21 à 40, 4 000 XP. Modifie simplement les bornes et les coûts.</p>

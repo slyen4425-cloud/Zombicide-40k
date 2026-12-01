@@ -382,6 +382,8 @@ function setFields(value){
  economyEditor?.sync(value);
  $(idField.moveSpeed).value=value.navigation?.moveSpeed??90;
  $('adventure-move-speed-value').textContent=$(idField.moveSpeed).value;
+ $('adventure-camera-max-dezoom').value=String(value.navigation?.maxDezoomPercent??200);
+ $('adventure-camera-max-dezoom-value').textContent=$('adventure-camera-max-dezoom').value+' %';
  $('adventure-defeat-policy').value=value.combat.defeatPolicy??'restore';
  renderXpBandRows(value.progression.xpBands??SHOWCASE_ADVENTURE_RULES_V1.progression.xpBands);
  toggleXpMode();
@@ -407,6 +409,7 @@ function setFields(value){
 }
 function syncEncourageDefeatPolicy(){
  const enabled=$(encourageFields.enabled).checked;
+ for(const id of [encourageFields.reviveHpPercent,encourageFields.lossRiskPerUsePercent,encourageFields.xpStoneSharePercent])$(id).disabled=!enabled;
  const policy=$('adventure-defeat-policy');
  policy.querySelector('option[value="game-over"]').disabled=enabled;
  if(enabled&&policy.value==='game-over')policy.value='keep-ko';
@@ -437,7 +440,9 @@ function fromFields(){
    lossRiskPerUsePercent:numberFrom(encourageFields.lossRiskPerUsePercent),
    xpStoneSharePercent:numberFrom(encourageFields.xpStoneSharePercent)
   },
-  navigation:{moveSpeed:numberFrom(idField.moveSpeed)},
+  navigation:{moveSpeed:numberFrom(idField.moveSpeed),
+   ...(rules.navigation?.maxDezoomPercent!==undefined||numberFrom('adventure-camera-max-dezoom')!==200
+    ?{maxDezoomPercent:numberFrom('adventure-camera-max-dezoom')}: {})},
   heroProgression:{...rules.heroProgression,
    enabled:$(idField.heroEnabled).checked,
    xpGainPercent:numberFrom(idField.heroShare),
@@ -2149,6 +2154,10 @@ $('adventure-xp-band-add').addEventListener('click',guarded(()=>{
 $('adventure-creator-camera-zoom').addEventListener('input',()=>{
  $('adventure-creator-camera-zoom-value').textContent=$('adventure-creator-camera-zoom').value+' %';
 });
+$('adventure-camera-max-dezoom').addEventListener('input',()=>{
+ $('adventure-camera-max-dezoom-value').textContent=$('adventure-camera-max-dezoom').value+' %';
+ updatePreview();
+});
 $('adventure-enemy').addEventListener('change',updatePreview);
 starterPicker.install();
 $('adventure-starter-all-rarities').addEventListener('change',guarded(()=>{
@@ -2605,6 +2614,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  url.searchParams.set('adventureSession',sessionId);
  url.searchParams.set('cameraAngle',String(result.session.cameraPolicy?.angleDeg??55));
  url.searchParams.set('cameraZoom',String(result.session.cameraPolicy?.zoomPercent??175));
+ url.searchParams.set('cameraMaxDezoom',String(result.session.rules.navigation?.maxDezoomPercent??200));
  url.searchParams.set('moveSpeed',String(result.session.rules.navigation?.moveSpeed??90));
  // Diagnostic only. Exploration's existing Combat host logs click-to-ready
  // when Capture is opened with ?gensPerf=1; normal play stays unchanged.

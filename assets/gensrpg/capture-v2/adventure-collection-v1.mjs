@@ -3,9 +3,10 @@
 import {publishedAdventureSpeciesV1} from './adventure-contract-v1.mjs';
 
 export function adventureOwnedCollectionV1({session,bestiaryCards}={}){
- if(!session||!session.party?.active)throw new TypeError('AdventureSession party required');
+ if(!session?.party||(!session.party.active&&session.status!=='finished'))
+  throw new TypeError('AdventureSession party required');
  const published=publishedAdventureSpeciesV1(bestiaryCards);
- const team=[session.party.active,...(session.party.reserve??[])];
+ const team=session.party.active?[session.party.active,...(session.party.reserve??[])]:[];
  const stored=session.storedCreatures??[];
  if(!Array.isArray(stored))throw new TypeError('Adventure storedCreatures must be an array');
  const bySpecies=new Map();

@@ -97,7 +97,7 @@ export function renderAdventureSheetViewV1({
  host,snapshot,tab,portraitUrl=null,heroVisual=null,collection=null,universeId=null,
  resolveSpeciesPortrait=null,onOpenOwnedCreature=null,onAllocate=null,
  onSelectCreature=null,onMoveCreature=null,onMakeActive=null,
- onSummonFragment=null,onUseFragmentXp=null,onUseItem=null,
+ onSummonFragment=null,onUseFragmentXp=null,onUseItem=null,onUseXpStone=null,
  resolveFragmentIcon=null,resolveItemIcon=null
 }={}){
  if(!host||!snapshot)throw new TypeError('A valid active Capture sheet and host are required');
@@ -214,6 +214,22 @@ export function renderAdventureSheetViewV1({
      if(!targets.length)controls.append(node('small','',
        revive?'Aucune créature KO.':'Aucune créature blessée disponible.'));
      row.append(controls);
+    }
+    if(item.xpStone&&onUseXpStone){
+     const stone=item.xpStone;
+     const controls=node('div','sheet-item-use');
+     const targetLabel=node('label','','Donner '+stone.xp+' XP à');
+     const select=node('select','sheet-item-target');
+     select.setAttribute('aria-label','Cible pour '+item.name);
+     for(const target of stone.targets){
+      const option=node('option','',target.label);
+      option.value=target.instanceId;select.append(option);
+     }
+     targetLabel.append(select);
+     const use=node('button','sheet-item-apply','Utiliser la pierre');
+     use.type='button';use.disabled=!stone.targets.length;
+     use.addEventListener('click',()=>onUseXpStone(stone.sourceInstanceId,select.value));
+     controls.append(targetLabel,use);row.append(controls);
     }
     if(item.fragment){
      const fragment=item.fragment;

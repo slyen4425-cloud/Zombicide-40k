@@ -223,7 +223,7 @@ export function tradeAdventureMerchantInventoryV1({
  const iso=now??state.updatedAt;
  if(typeof iso!=='string'||!Number.isFinite(Date.parse(iso)))
   throw new TypeError('Merchant transaction requires an ISO timestamp');
- const updated={...state,updatedAt:iso,inventory:{currency,items},
+ const updated={...state,updatedAt:iso,inventory:{...inventory,currency,items},
   ...(nextStocks===stocks?{}:{merchantStocks:nextStocks}),
   processedMerchantActions:[...previous,action]};
  const receipt=freeze({actionId:action,merchantId:merchant.id,itemId:target,

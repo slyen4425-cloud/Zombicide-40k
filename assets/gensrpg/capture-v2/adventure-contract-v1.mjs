@@ -368,9 +368,8 @@ function statWallet(actor,progression){
 }
 function partyMemberByInstanceV1(session,instanceId=null){
  const party=session.party;
- if(instanceId===null||instanceId===undefined)return party.active;
- const id=identity(instanceId,'instanceId');
- const member=[party.active,...(party.reserve??[])].find(actor=>actor.instanceId===id);
+ const id=instanceId==null?party.active?.instanceId:identity(instanceId,'instanceId');
+ const member=[party.active,...(party.reserve??[])].find(actor=>actor&&actor.instanceId===id);
  if(!member)throw new RangeError('Créature absente de ton équipe');
  return member;
 }
@@ -592,7 +591,7 @@ export function applyAdventureObjectInteractionV1({session,areaId,placement,now}
  }
  if(!i.once)return {applied:true,session:state,receipt,reward,message:i.message};
  const updated=freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),
-  inventory:{currency:integer(state.inventory.currency+reward.currency,'inventory currency'),items},
+  inventory:{...state.inventory,currency:integer(state.inventory.currency+reward.currency,'inventory currency'),items},
   objectInteractions:[...history,receipt]});
  assertSession(updated);return {applied:true,session:updated,receipt,reward,message:i.message};
 }
@@ -604,13 +603,18 @@ function assertSession(session){
  iso(v.createdAt,'createdAt');iso(v.updatedAt,'updatedAt');
  if(v.status!=='configured'&&v.status!=='playing'&&v.status!=='finished')
   throw new RangeError('Unknown Adventure save status');
- normalizeAdventureRulesV1(v.rules);
+ const rules=normalizeAdventureRulesV1(v.rules);
  if(Object.hasOwn(v,'cameraPolicy'))normalizeAdventureCameraPolicyV1(v.cameraPolicy);
  const party=object(v.party,'party');
- const actor=object(party.active,'party.active');
- const roster=[actor,...(party.reserve??[])];
- if(!Array.isArray(party.reserve??[])||roster.length<1||roster.length>6)
+ const reserve=party.reserve??[],stored=v.storedCreatures??[];
+ if(!Array.isArray(reserve)||reserve.length>5)
   throw new RangeError('Une équipe Aventure doit compter de 1 à 6 créatures.');
+ if(!Array.isArray(stored)||stored.length>100000)
+  throw new TypeError('Invalid Adventure creature storage');
+ const empty=party.active===null;
+ if(empty&&(v.status!=='finished'||reserve.length||stored.length))
+  throw new RangeError('Une équipe vide est réservée à une partie terminée sans aucune créature.');
+ const roster=empty?[]:[party.active,...reserve];
  const instances=new Set();
  for(const [index,entry] of roster.entries()){
   const field=index===0?'party.active':'party.reserve['+(index-1)+']';
@@ -620,14 +624,11 @@ function assertSession(session){
   identity(owned.speciesId,field+'.speciesId');
   integer(owned.level,field+'.level',1,v.rules.progression.maxLevel);
   integer(owned.xp,field+'.xp');
-  statWallet(owned,normalizeAdventureRulesV1(v.rules).progression);
+  statWallet(owned,rules.progression);
   if(owned.hp!==null)number(owned.hp,field+'.hp');
  }
  // Storage is separate from the battle bench (party.reserve).
  // Old Adventure saves have no storedCreatures and remain valid unchanged.
- const stored=v.storedCreatures??[];
- if(!Array.isArray(stored)||stored.length>100000)
-  throw new TypeError('Invalid Adventure creature storage');
  for(const [index,entry] of stored.entries()){
   const field='storedCreatures['+index+']',storedMember=object(entry,field);
   const id=identity(storedMember.instanceId,field+'.instanceId');
@@ -636,7 +637,7 @@ function assertSession(session){
   identity(storedMember.speciesId,field+'.speciesId');
   integer(storedMember.level,field+'.level',1,v.rules.progression.maxLevel);
   integer(storedMember.xp,field+'.xp');
-  statWallet(storedMember,normalizeAdventureRulesV1(v.rules).progression);
+  statWallet(storedMember,rules.progression);
   if(storedMember.hp!==null)number(storedMember.hp,field+'.hp');
  }
  if(Object.hasOwn(v,'processedFragmentActions')){
@@ -705,6 +706,18 @@ function assertSession(session){
  object(inventory.items,'inventory.items');
  for(const [id,count] of Object.entries(inventory.items)){
   identity(id,'inventory.itemId');integer(count,'inventory.quantity',1);
+ }
+ if(Object.hasOwn(inventory,'xpStones')){
+  if(!Array.isArray(inventory.xpStones))throw new TypeError('Inventaire de pierres d’XP invalide');
+  const sources=new Set();
+  for(const entry of inventory.xpStones){
+   const stone=exact(entry,['sourceInstanceId','sourceSpeciesId','xp'],'Pierre d’XP');
+   const id=identity(stone.sourceInstanceId,'xpStone.sourceInstanceId');
+   if(instances.has(id)||sources.has(id))throw new RangeError('Source de pierre d’XP déjà possédée ou dupliquée');
+   sources.add(id);
+   identity(stone.sourceSpeciesId,'xpStone.sourceSpeciesId');
+   integer(stone.xp,'xpStone.xp');
+  }
  }
  const world=object(v.world,'world');
  if(world.position!==null&&!Array.isArray(world.position))
@@ -828,6 +841,8 @@ export function applyAdventureCombatResultV1({
  const key=encounterId+':'+token;
  if(state.processedEncounterKeys.includes(key))
   return {applied:false,session:state,award:null};
+ if(state.status==='finished')throw new Error('La partie est déjà terminée.');
+ const rules=normalizeAdventureRulesV1(state.rules);
  if((Array.isArray(result.rewards)&&result.rewards.length)||
     result.capture!=null||(Array.isArray(result.worldEffects)&&result.worldEffects.length))
   throw new RangeError('Unrecognized authoritative Combat rewards/capture/world effects require an explicit versioned adapter');
@@ -879,7 +894,7 @@ export function applyAdventureCombatResultV1({
  const shares=new Map(recipients.map((member,index)=>
   [member.instanceId,part+(index<remainder?1:0)]));
  const progressionConfig=coreAdventureProgressionConfigV1(
-  normalizeAdventureRulesV1(state.rules).progression);
+  rules.progression);
  const progressed=new Map(originalMembers.map(member=>{
   const gain=shares.get(member.instanceId)??0;
   const totalXp=integer(member.xp+gain,'member accumulated XP');
@@ -953,7 +968,7 @@ export function applyAdventureCombatResultV1({
    const {encourageUses,...member}=object(raw,'native Combat member');
    const actor=exact(member,['instanceId','speciesId','hp'],'native Combat member');
    if(encourageUses!==undefined){
-    if(state.rules.encourage?.enabled!==true)
+    if(rules.encourage?.enabled!==true)
      throw new RangeError('Combat result used Encourager while the game rule was disabled');
     integer(encourageUses,'native Combat member encourageUses',1);
    }
@@ -977,7 +992,7 @@ export function applyAdventureCombatResultV1({
  // Hero progression is optional, independent of Creature XP and computed by
  // existing Core Progression. No new stats, hero skill definitions or battle
  // simulation are created. Legacy saves without a hero property stay intact.
- const heroConfig=normalizeAdventureRulesV1(state.rules).heroProgression;
+ const heroConfig=rules.heroProgression;
  let heroState=state.hero,heroXp=0;
  if(heroConfig.enabled){
   const previous=state.hero?.progression??{xp:0,level:1,talentPoints:0};
@@ -999,45 +1014,54 @@ export function applyAdventureCombatResultV1({
  }
 
  const timestamp=iso(now??state.updatedAt,'now');
+ const defeated=result.outcome==='defeat';
+ const {encourage}=rules;
+ const losses=[],newStones=[];
+ if(defeated&&encourage?.enabled&&nativeMembers){
+  for(const [index,fighter] of nativeMembers.entries()){
+   const risk=Math.min(100,(fighter.encourageUses??0)*encourage.lossRiskPerUsePercent);
+   if(risk===0||(risk<100&&roll(random)*100>=risk))continue;
+   const saved=originalMembers[index];
+   const xp=Number(BigInt(saved.xp)*BigInt(encourage.xpStoneSharePercent)/100n);
+   losses.push({instanceId:saved.instanceId,speciesId:saved.speciesId,riskPercent:risk,xp});
+   newStones.push({sourceInstanceId:saved.instanceId,sourceSpeciesId:saved.speciesId,xp});
+  }
+ }
  const award=freeze({
   encounterId,enemyId,outcome:result.outcome,xp:amount,
   levelBefore:before,levelAfter:level,currency,drops,heroXp,
   ...(rewardWarnings.length?{rewardWarnings}:{}),
+  ...(losses.length?{permanentLosses:losses}:{}),
   ...(state.rules.xp.distribution==='all'?{memberXp}:{})
  });
- // The creator chooses recovery or terminal game over in the save's rules.
- // Recovery uses Combat's own max HP for the next encounter (null snapshot).
- const defeatPolicy=normalizeAdventureRulesV1(state.rules).combat.defeatPolicy;
- // Only Combat's official TEAM-level "defeat" can end an adventure.
- // A single creature at 0 HP is not enough: no local roster defeat logic.
- const defeated=result.outcome==='defeat';
+ const {defeatPolicy}=rules.combat;
  const recover=defeated&&defeatPolicy==='restore';
- const gameOver=defeated&&defeatPolicy==='game-over';
- const updated=freeze({
-  ...state,
-  // A native defeat is a team result, never inferred from the first fighter.
-  status:gameOver&&(
-   nativeMembers!==null
-    ?nativeMembers.every(member=>member.hp===0)
-    :!(state.party.reserve??[]).some(member=>member.hp!==0))
-   ?'finished':state.status,
-  updatedAt:timestamp,
-  party:(()=>{
+ // Legacy parties still honor their creator's original defeat policy.
+ const terminalDefeat=defeated&&!encourage?.enabled&&defeatPolicy==='game-over';
+ let storedCreatures=state.storedCreatures;
+ const party=(()=>{
    if(nativeMembers!==null){
-    const [original,...reserves]=originalMembers
+    const lost=new Set(losses.map(loss=>loss.instanceId));
+    const [active,...reserves]=originalMembers
      .map((member,index)=>({...progressed.get(member.instanceId),
       // Null explicitly asks the official Combat HP projector for full scaled PV.
-      hp:recover?null:nativeMembers[index].hp}));
-    const replacement=original.hp===0?reserves.findIndex(member=>member.hp>0):-1;
+      hp:recover?null:nativeMembers[index].hp}))
+     .filter(member=>!lost.has(member.instanceId));
+    if(!active){
+     // Keep the first available living stored creature in play. A stored
+     // KO creature still counts as owned and can be treated after the fight.
+     const stored=storedCreatures??[];
+     const index=Math.max(0,stored.findIndex(member=>member.hp!==0));
+     const next=stored[index]??null;
+     if(next)storedCreatures=stored.filter((_,position)=>position!==index);
+     return {...state.party,active:next,reserve:[]};
+    }
+    const replacement=active.hp===0?reserves.findIndex(member=>member.hp!==0):-1;
     if(replacement>=0){
      const next=reserves.splice(replacement,1)[0];
-     return {...state.party,active:next,reserve:[original,...reserves]};
+     return {...state.party,active:next,reserve:[active,...reserves]};
     }
-    // After a genuine defeat with no remaining reserves, use only the
-    // creator's existing restore/KO policy. No auto-revive on flee or win.
-    return {...state.party,
-      active:original,
-      reserve:reserves};
+    return {...state.party,active,reserve:reserves};
    }
    // Historical 1v1 result path stays unchanged for saved old sessions.
    const available=(state.party.reserve??[]).map(member=>progressed.get(member.instanceId));
@@ -1047,16 +1071,24 @@ export function applyAdventureCombatResultV1({
     reserve:available.map(member=>({...member,hp:null}))};
    const replacement=defeated?available.findIndex(member=>member.hp!==0):-1;
    const knockedOut={...original,level,xp:total,
-    hp:replacement>=0?0:recover?null:gameOver?0:hp==null?state.party.active.hp:hp};
+    hp:replacement>=0||terminalDefeat?0:hp==null?state.party.active.hp:hp};
    if(replacement>=0){
     const reserve=available.slice(),next=reserve.splice(replacement,1)[0];
     return {...state.party,active:next,reserve:[knockedOut,...reserve]};
    }
    return {...state.party,active:knockedOut};
-  })(),
+  })();
+ const finished=party.active===null||terminalDefeat&&(
+  nativeMembers!==null||!(state.party.reserve??[]).some(member=>member.hp!==0));
+ const updated=freeze({
+  ...state,
+  status:finished?'finished':state.status,
+  updatedAt:timestamp,party,
+  ...(storedCreatures!==state.storedCreatures?{storedCreatures}:{}),
   ...(heroState===undefined?{}:{hero:heroState}),
-  inventory:{currency:integer(state.inventory.currency+currency,
-   'saved adventure currency',0),items:itemCounts},
+  inventory:{...state.inventory,currency:integer(state.inventory.currency+currency,
+   'saved adventure currency',0),items:itemCounts,
+   ...(newStones.length?{xpStones:[...(state.inventory.xpStones??[]),...newStones]}:{})},
   processedEncounterKeys:[...state.processedEncounterKeys,key],
   ...(trainer&&result.outcome==='victory'?{
    trainerVictories:[...(state.trainerVictories??[]),trainer]
@@ -1142,6 +1174,40 @@ export function useAdventureConsumableV1({
  return {applied:true,session:updated,
   receipt:freeze({actionId:eventId,itemId:item.id,instanceId:member.instanceId,
     beforeHp:hp,afterHp:nextHp,maxHp})};
+}
+export function useAdventureXpStoneV1({
+ session,sourceInstanceId,instanceId,actionId,now,progressionCore
+}={}){
+ const state=assertSession(session);
+ const eventId=identity(actionId,'item actionId');
+ if((state.processedItemActions??[]).includes(eventId))
+  return {applied:false,session:state,receipt:null};
+ if(state.status!=='playing')throw new Error('Partie active requise pour utiliser une pierre d’XP.');
+ const source=identity(sourceInstanceId,'xpStone.sourceInstanceId');
+ const stones=state.inventory.xpStones??[];
+ const stone=stones.find(entry=>entry.sourceInstanceId===source);
+ if(!stone)throw new RangeError('Pierre d’XP indisponible dans le Sac.');
+ const targetId=identity(instanceId,'instanceId');
+ const stored=state.storedCreatures??[];
+ const target=[state.party.active,...(state.party.reserve??[]),...stored]
+  .find(actor=>actor.instanceId===targetId);
+ if(!target)throw new RangeError('Créature absente de ton équipe et de ton stockage.');
+ if(typeof progressionCore?.levelFromXp!=='function')
+  throw new TypeError('Progression Core officielle requise pour utiliser une pierre d’XP.');
+ const xp=integer(target.xp+stone.xp,'member accumulated XP');
+ const progression=coreAdventureProgressionConfigV1(state.rules.progression);
+ const level=stone.xp===0?target.level:
+  integer(progressionCore.levelFromXp(xp,progression),'Core progression level',1,progression.maxLevel);
+ const update=actor=>actor.instanceId===targetId?{...actor,xp,level}:actor;
+ const updated=freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),
+  party:{...state.party,active:update(state.party.active),reserve:(state.party.reserve??[]).map(update)},
+  ...(state.storedCreatures?{storedCreatures:stored.map(update)}:{}),
+  inventory:{...state.inventory,xpStones:stones.filter(entry=>entry!==stone)},
+  processedItemActions:[...(state.processedItemActions??[]),eventId]});
+ assertSession(updated);
+ return {applied:true,session:updated,
+  receipt:freeze({actionId:eventId,sourceInstanceId:source,instanceId:targetId,xpGained:stone.xp,
+   levelBefore:target.level,levelAfter:level})};
 }
 // Fragments use the same AdventureSession and Core Progression authorities.
 export function awardAdventureSpeciesFragmentsV1({session,bestiaryCards,...event}={}){

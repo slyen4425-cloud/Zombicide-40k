@@ -85,8 +85,8 @@ export function createAdventurePortfolioStoreV1({storage,coreStorage,legacyStore
   return Object.freeze(items.map(state=>Object.freeze({
    sessionId:state.sessionId,createdAt:state.createdAt,
    updatedAt:state.updatedAt,status:state.status,
-   speciesId:state.party.active.speciesId,level:state.party.active.level,
-   partySize:1+(state.party.reserve?.length??0),
+   speciesId:state.party.active?.speciesId??null,level:state.party.active?.level??null,
+   partySize:state.party.active?1+(state.party.reserve?.length??0):0,
    // Read-only labels from Core. No change to the portfolio index or slot IDs.
    worldId:state.world?.mapRef??null,
    heroName:state.hero?.displayName??null,

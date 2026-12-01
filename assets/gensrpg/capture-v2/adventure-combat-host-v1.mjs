@@ -14,23 +14,26 @@ export function connectAdventureCombatHostV1({
      current.searchParams.get('play')!=='1'||current.searchParams.get('adventureSession')!==sessionId)
    throw new Error('La demande Combat ne correspond pas à cette partie.');
  }
- function assertActiveGame(){
+ function assertActiveGame({allowFinished=false}={}){
   if(!frame.isConnected)throw new Error('La partie Aventure est fermée.');
   assertPlayLocation(frame.contentWindow.location.href);
   const active=store.load();
-  if(active?.status!=='playing'||active.sessionId!==sessionId||active.world.mapRef!==worldId)
+  const allowed=active?.status==='playing'||allowFinished&&active?.status==='finished';
+  if(!allowed||active.sessionId!==sessionId||active.world.mapRef!==worldId)
    throw new Error('La partie ou le monde de la sauvegarde Aventure a changé.');
  }
  async function handle({kind,sessionId:requestedSession}){
   if(requestedSession!==sessionId)throw new Error('Le résultat vise une autre partie.');
-  assertActiveGame();
   if(typeof locks?.request!=='function')
    throw new Error('Le verrou de sauvegarde Aventure est indisponible.');
-  if(kind==='ready')return {ready:true};
+  if(kind==='ready'){
+   assertActiveGame();
+   return {ready:true};
+  }
   if(kind!=='commit')throw new Error('Demande Combat Aventure inconnue.');
 
   return locks.request('gensrpg.capture.v2.adventure-combat:'+sessionId,()=>{
-   assertActiveGame();
+   assertActiveGame({allowFinished:true}); // A persisted terminal result can still be acknowledged.
    const envelope=readPending();
    if(!envelope?.result)throw new Error('Aucun résultat de combat en attente pour cette partie.');
    assertPlayLocation(envelope.returnState.returnUrl);
@@ -40,7 +43,7 @@ export function connectAdventureCombatHostV1({
    if(session.status==='playing')refreshParty(session);
    const key=envelope.snapshot.encounterId+':'+envelope.snapshot.returnToken;
    return {receipt:{persisted:true,applied,session:{sessionId,processedEncounterKeys:[key]}},
-    gameOver:session.status==='finished',
+    gameOver:session.status==='finished',session,
     view:applied&&award?{session,award}:null};
   });
  }
@@ -59,7 +62,7 @@ export function connectAdventureCombatHostV1({
     // Only the official receipt is sent to Exploration; saved XP and drops
     // stay in the parent UI, with no parallel reward or storage owner.
     request.respond({receipt:response.receipt,gameOver:response.gameOver});
-    if(response.gameOver&&typeof onGameOver==='function')onGameOver();
+    if(response.gameOver&&typeof onGameOver==='function')onGameOver(response.session);
     if(response.view&&typeof onCombatResult==='function')onCombatResult(response.view);
    },
    error=>request.respond({error:error.message})

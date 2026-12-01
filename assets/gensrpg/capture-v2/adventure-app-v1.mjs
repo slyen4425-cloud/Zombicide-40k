@@ -57,12 +57,12 @@ import {attachCaptureExplorationPositionEventsV1
 import {attachCapturePeerFrameRelayV1
 } from './adventure-multiplayer-peer-frame-relay-v1.mjs';
 import {writeAdventurePublishedEncounterGrantV1} from './adventure-publication-grant-v1.mjs';
-import {writeAdventurePlayingPartyV1} from './adventure-playing-party-grant-v1.mjs';
+import {ADVENTURE_PLAYING_PARTY_SCHEMA_V1,writeAdventurePlayingPartyV1} from './adventure-playing-party-grant-v1.mjs';
 import {writeAdventureHeroSelectionGrantV1} from './adventure-hero-selection-grant-v1.mjs';
 import {
  DEFAULT_ADVENTURE_ENCOURAGE_V1, DEFAULT_ADVENTURE_RULES_V1,SHOWCASE_ADVENTURE_RULES_V1,
  summonAdventureCreatureWithFragmentsV1,grantAdventureCreatureFragmentXpV1,
- useAdventureConsumableV1,materializeAdventureMissingConsumablesV1,
+ useAdventureConsumableV1,useAdventureXpStoneV1,materializeAdventureMissingConsumablesV1,
  DEFAULT_ADVENTURE_GUEST_PERMISSIONS_V1,normalizeAdventureRulesV1,calculateAdventureXpV1,
  createAdventureSessionV1,createAdventureStoreV1,updateAdventureCameraPolicyV1,publishedAdventureSpeciesV1,
  coreAdventureProgressionConfigV1,
@@ -397,12 +397,19 @@ function setFields(value){
  $(encourageFields.reviveHpPercent).value=encourage.reviveHpPercent;
  $(encourageFields.lossRiskPerUsePercent).value=encourage.lossRiskPerUsePercent;
  $(encourageFields.xpStoneSharePercent).value=encourage.xpStoneSharePercent;
+ syncEncourageDefeatPolicy();
  const policy=value.fragmentRecruitment??DEFAULT_ADVENTURE_FRAGMENTS_V1;
  for(const [key,id] of Object.entries(fragmentFields)){
   if(key==='enabled')$(id).checked=value.fragmentRecruitment?.enabled??false;
   else if(key==='allowDuplicates')$(id).checked=policy.allowDuplicates;
   else $(id).value=String(policy[key]);
  }
+}
+function syncEncourageDefeatPolicy(){
+ const enabled=$(encourageFields.enabled).checked;
+ const policy=$('adventure-defeat-policy');
+ policy.querySelector('option[value="game-over"]').disabled=enabled;
+ if(enabled&&policy.value==='game-over')policy.value='keep-ko';
 }
 function fromFields(){
  const economy=economyEditor?.read();
@@ -1030,7 +1037,7 @@ function renderPortfolioOptions(){
   const note=document.createElement('small');
   const updated=Date.parse(entry.updatedAt);
   note.textContent=(entry.status==='playing'?'En cours':entry.status==='finished'?'Terminée':'Prête')+
-   ' · '+entry.partySize+' créature(s) · niv. '+entry.level+
+   (entry.partySize?' · '+entry.partySize+' créature(s) · niv. '+entry.level:' · Aucune créature')+
    (Number.isFinite(updated)?' · '+new Date(updated).toLocaleDateString('fr-FR'):'');
   content.append(title,note);row.append(content);
   row.addEventListener('click',()=>{
@@ -1173,8 +1180,8 @@ function renderPartyActiveChoices(){
  const select=$('adventure-active-creature');
  const current=store?.load();
  select.replaceChildren();
- if(!current){
-  select.append(option('','Crée une partie pour choisir une créature.'));
+ if(!current?.party.active){
+  select.append(option('',current?'Aucune créature possédée.':'Crée une partie pour choisir une créature.'));
   select.disabled=true;$('adventure-select-active').disabled=true;
   return;
  }
@@ -1201,7 +1208,7 @@ $('adventure-select-active').addEventListener('click',guarded(()=>{
 }));
 function renderSavedAdventureRosterV1(state){
  const host=$('adventure-saved-roster'),list=$('adventure-saved-roster-members');
- const members=state?[state.party.active,...(state.party.reserve??[])]:[];
+ const members=state?.party.active?[state.party.active,...(state.party.reserve??[])]:[];
  host.hidden=!members.length;
  list.replaceChildren(...members.map((member,index)=>{
   const name=published.find(card=>card.id===member.speciesId)?.name??member.speciesId;
@@ -1223,7 +1230,7 @@ function showSave(){
   $('adventure-session-panel').hidden=!showActiveSession;
   const mayHostVisibleSession=view!=='new'||newlyCreatedAdventureId===state?.sessionId;
   $('adventure-room-host').disabled=!!activeCaptureRoom||!state||state.status==='finished'||!mayHostVisibleSession;
-  text($('adventure-play-team-count'),String(state?1+(state.party.reserve?.length??0):0));
+  text($('adventure-play-team-count'),String(state?.party.active?1+(state.party.reserve?.length??0):0));
   renderSavedAdventureRosterV1(state); // Always reread the same persisted Core save.
   if(!state){
    $('adventure-hero-choice').disabled=false;
@@ -1242,16 +1249,15 @@ function showSave(){
   $('adventure-play').disabled=state.status==='finished';
   $('adventure-play').textContent=state.status==='finished'?'Partie terminée':
    state.status==='playing'?'Continuer la partie':'Entrer dans le monde';
-  const card=published.find(c=>c.id===state.party.active.speciesId);
   const a=state.party.active;
+  const card=published.find(c=>c.id===a?.speciesId);
   const reward=state.lastAward;
   text($('adventure-save-summary'),
    activeSaveTitle(state)+
-   ' · '+(card?.name??a.speciesId)+
-   ' · niveau '+a.level+' · '+(1+(state.party.reserve?.length??0))+
-   ' créature(s) · '+a.xp+' XP · '+state.inventory.currency+' '+
+   (a?' · '+(card?.name??a.speciesId)+' · niveau '+a.level+' · '+(1+(state.party.reserve?.length??0))+
+    ' créature(s) · '+a.xp+' XP':' · Aucune créature possédée')+' · '+state.inventory.currency+' '+
    (state.rules.economy?.currency.plural??'pièces')+
-   (a.hp===0?' · KO : 0 PV, soins ou réanimation nécessaires':'')+
+   (a?.hp===0?' · KO : 0 PV, soins ou réanimation nécessaires':'')+
    (state.rules.heroProgression?.enabled===true
     ?' · Héros niv. '+(state.hero?.progression?.level??1)+' · '+
       (state.hero?.progression?.xp??0)+' XP'
@@ -1267,6 +1273,7 @@ function showSave(){
 }
 function updatePreview(){
  try{
+  syncEncourageDefeatPolicy();
   const enemy=published.find(c=>c.id===$('adventure-enemy').value);
   if(!enemy){text($('adventure-xp-preview'),'Aucun ennemi publié sélectionné.');return;}
   const settings=fromFields();
@@ -1796,6 +1803,9 @@ function renderPlayingSheet(){
   },
   onUseItem:(itemId,instanceId)=>{
    void performPlayingItemUse(itemId,instanceId).catch(sheetActionError);
+  },
+  onUseXpStone:(sourceInstanceId,instanceId)=>{
+   void performPlayingItemUse(sourceInstanceId,instanceId,{xpStone:true}).catch(sheetActionError);
   }
  });
 }
@@ -1806,7 +1816,7 @@ function sheetActionError(error){
 // Single serialized transaction owner shared with combat, fragments and shop.
 // Neither the UI nor Exploration may mutate the saved creature's HP directly.
 let consumablePending=false;
-async function performPlayingItemUse(itemId,instanceId){
+async function performPlayingItemUse(itemId,instanceId,{xpStone=false}={}){
  const play=activePlayingSheet;
  if(!play||play.sessionId!==store?.load()?.sessionId)
   throw new Error('Aucune partie Aventure active pour utiliser cet objet');
@@ -1815,19 +1825,18 @@ async function performPlayingItemUse(itemId,instanceId){
  try{
   const locks=window.navigator.locks;
   if(typeof locks?.request!=='function')
-   throw new Error('Verrou de sauvegarde indisponible : potion conservée');
+   throw new Error('Verrou de sauvegarde indisponible : objet conservé');
   let receipt=null,refreshWarning=null;
   await locks.request('gensrpg.capture.v2.adventure-combat:'+play.sessionId,()=>{
    const state=store.load();
    if(state?.status!=='playing'||state.sessionId!==play.sessionId)
-    throw new Error('La partie a changé : aucune potion consommée');
+    throw new Error('La partie a changé : aucun objet consommé');
    if(readCombatHandoff(window.localStorage,{sessionId:play.sessionId}))
-    throw new Error('Les potions du Sac sont utilisables uniquement hors combat');
-   const applied=useAdventureConsumableV1({
-    session:state,itemId,instanceId,actionId:crypto.randomUUID(),
-    now:new Date().toISOString(),
-    projectCombatVitals:officialCombatVitalsProjector
-   });
+    throw new Error('Termine le combat avant d’utiliser un objet du Sac.');
+   const event={session:state,instanceId,actionId:crypto.randomUUID(),now:new Date().toISOString()};
+   const applied=xpStone?useAdventureXpStoneV1({
+    ...event,sourceInstanceId:itemId,progressionCore:window.GensProgressionV1
+   }):useAdventureConsumableV1({...event,itemId,projectCombatVitals:officialCombatVitalsProjector});
    if(!applied.applied)throw new Error('Action déjà prise en compte');
    store.save(applied.session); // The only Core Storage save.
    receipt=applied.receipt;
@@ -1837,8 +1846,10 @@ async function performPlayingItemUse(itemId,instanceId){
    catch(error){refreshWarning=String(error?.message??error);}
   });
   showSave();renderPlayingSheet();
-  text($('adventure-sheet-status'),'Objet utilisé · PV : '+
-   receipt.beforeHp+' → '+receipt.afterHp+' / '+receipt.maxHp+'.'+
+  const summary=xpStone?'Pierre utilisée · +'+receipt.xpGained+' XP · niveau '+
+   receipt.levelBefore+' → '+receipt.levelAfter+'.':'Objet utilisé · PV : '+
+   receipt.beforeHp+' → '+receipt.afterHp+' / '+receipt.maxHp+'.';
+  text($('adventure-sheet-status'),summary+
    (refreshWarning?' Sauvegardé, mais synchronisation Exploration à vérifier : '+refreshWarning:''));
   $('adventure-sheet-status').dataset.error=String(Boolean(refreshWarning));
  }finally{consumablePending=false;}
@@ -2607,10 +2618,11 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   readPending:()=>readCombatHandoff(window.localStorage,{sessionId}),
   refreshParty,bestiaryCards:published,progressionCore:window.GensProgressionV1,
   onCombatResult:showAdventureCombatResult,
-  onGameOver:()=>{
+  onGameOver:session=>{
    dismissJourneyLoading();
    activeCombatHost?.dispose();activeCombatHost=null;
    activePlayingSheet=null;
+   window.sessionStorage.removeItem(ADVENTURE_PLAYING_PARTY_SCHEMA_V1+':'+sessionId);
    resetAdventureCombatHud();
    activeCaptureExplorationEvents?.dispose();
    activeCaptureExplorationEvents=null;
@@ -2620,7 +2632,9 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    $('adventure-play-hud').hidden=true;
    document.querySelector('[data-adventure-app]').hidden=false;
    showSave();
-   stateMessage('Défaite : partie terminée selon la règle du créateur. Sélectionne ou crée une autre sauvegarde.');
+   stateMessage(session.party.active===null
+    ?'Partie terminée : tu ne possèdes plus aucune créature.'
+    :'Défaite : partie terminée selon la règle du créateur. Sélectionne ou crée une autre sauvegarde.');
   }
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.

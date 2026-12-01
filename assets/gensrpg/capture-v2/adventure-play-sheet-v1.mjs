@@ -38,7 +38,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
  const stored=session.storedCreatures??[];
  // A fragment is a canonical inventory entry, not an independently stored
  // entity. Presentation reads its official species and the authored policy.
- const items=frozen(Object.entries(session.inventory.items).map(([id,quantity])=>{
+ const items=Object.entries(session.inventory.items).map(([id,quantity])=>{
   const rule=catalog.get(id);
   const speciesId=id.startsWith('fragment:')?id.slice('fragment:'.length):null;
   const species=speciesId&&rules.fragmentRecruitment?.enabled
@@ -69,7 +69,20 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
     })))
    })
   });
- }));
+ });
+ if(session.inventory.xpStones?.length){
+  const speciesName=id=>published.find(card=>card.id===id)?.name??id;
+  const targets=frozen([...members,...stored].map(member=>frozen({
+   instanceId:member.instanceId,
+   label:speciesName(member.speciesId)+' · niv. '+member.level+
+    (member.hp===0?' · KO':'')+(stored.includes(member)?' · stockage':' · équipe')
+  })));
+  for(const stone of session.inventory.xpStones){
+   items.push(frozen({id:'xp-stone:'+stone.sourceInstanceId,quantity:1,saleValue:null,
+    name:'Pierre d’XP de '+speciesName(stone.sourceSpeciesId),
+    xpStone:frozen({sourceInstanceId:stone.sourceInstanceId,xp:stone.xp,targets})}));
+  }
+ }
  const creature=frozen({
   instanceId:selected.instanceId,speciesId:selected.speciesId,name:card.name,
   level:selected.level,xp:selected.xp,hp:vitals?vitals.currentHp:selected.hp,
@@ -106,6 +119,6 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
    return frozen({instanceId:member.instanceId,speciesId:member.speciesId,
     name:card?.name??member.speciesId,level:member.level,hp:member.hp});
   }))}),
-  inventory:frozen({currency:session.inventory.currency,items,
+  inventory:frozen({currency:session.inventory.currency,items:frozen(items),
    ...(rules.economy?{currencyLabel:rules.economy.currency.plural}:{})})});
 }

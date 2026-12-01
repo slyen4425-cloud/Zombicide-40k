@@ -13,7 +13,7 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
     !Array.isArray(saved.drops))
   throw new Error('Résultat de combat sauvegardé incomplet');
  const name=id=>bestiaryCards.find(card=>card.id===id)?.name??id;
- const member=name(session.party.active.speciesId);
+ const member=session.party.active?name(session.party.active.speciesId):null;
  // An old award contains one recipient. New team awards persist the exact
  // per-member allocation before any post-battle automatic active swap.
  const detailed=Array.isArray(saved.memberXp)?saved.memberXp:null;
@@ -28,7 +28,7 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
   ?[Object.freeze({label:'XP de l’équipe',value:'+'+saved.xp+' XP au total'}),
     ...detailed.map((m,index)=>Object.freeze({label:'Créature '+(index+1)+' · '+name(m.speciesId),
       value:'+'+m.xp+' XP · niv. '+m.levelBefore+' → '+m.levelAfter}))]
-  :[Object.freeze({label:'XP créature',value:'+'+saved.xp+' XP pour '+member}),
+  :[Object.freeze({label:'XP créature',value:'+'+saved.xp+' XP'+(member?' pour '+member:'')}),
     Object.freeze({label:'Progression',value:'Niveau '+saved.levelBefore+' → '+saved.levelAfter})];
  const itemName=id=>{
   const authored=session.rules.loot.items.find(item=>item.id===id);
@@ -41,7 +41,7 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
   return id;
  };
  const drops=saved.drops.map(item=>itemName(item.itemId)+' ×'+item.quantity);
- const title=saved.outcome==='victory'?'Victoire':
+ const title=session.party.active===null?'Partie terminée':saved.outcome==='victory'?'Victoire':
   saved.outcome==='defeat'?'Défaite':'Fuite';
  return Object.freeze({title,outcome:saved.outcome,
   rows:Object.freeze([
@@ -50,6 +50,10 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
    Object.freeze({label:'XP du héros',value:'+'+saved.heroXp+' XP'}),
    Object.freeze({label:'Monnaie',value:'+'+saved.currency}),
    Object.freeze({label:'Objets',value:drops.length?drops.join(', '):'Aucun objet'}),
+   ...(saved.permanentLosses??[]).map(loss=>Object.freeze({
+    label:'Perte définitive',
+    value:name(loss.speciesId)+' · pierre de '+loss.xp+' XP dans le Sac'
+   })),
    ...(saved.rewardWarnings?.length?[Object.freeze({
     label:'Récompense indisponible',value:saved.rewardWarnings.join(' · ')
    })]:[])

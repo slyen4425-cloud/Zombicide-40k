@@ -1,8 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
 import {
- DEFAULT_ADVENTURE_ENCOURAGE_V1, DEFAULT_ADVENTURE_RULES_V1, normalizeAdventureRulesV1
+ DEFAULT_ADVENTURE_ENCOURAGE_V1, DEFAULT_ADVENTURE_RULES_V1,
+ normalizeAdventureRulesV1,createAdventureSessionV1,createAdventureStoreV1,
+ applyAdventureCombatResultV1,useAdventureXpStoneV1
 } from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
+import {commitAdventureCombatResultV1} from '../assets/gensrpg/capture-v2/adventure-combat-commit-v1.mjs';
+import {ADVENTURE_COMBAT_REQUEST_V1,connectAdventureCombatHostV1} from '../assets/gensrpg/capture-v2/adventure-combat-host-v1.mjs';
+import {projectAdventureCombatAwardV1} from '../assets/gensrpg/capture-v2/adventure-result-presentation-v1.mjs';
+import {adventurePlaySheetSnapshotV1} from '../assets/gensrpg/capture-v2/adventure-play-sheet-v1.mjs';
 
 test('legacy rules retain their layout and Encourager starts disabled',()=>{
  const legacy=normalizeAdventureRulesV1(DEFAULT_ADVENTURE_RULES_V1);
@@ -29,4 +37,171 @@ test('Encourager accepts zero risk or XP and rejects invalid percentages',()=>{
  assert.throws(()=>normalize({lossRiskPerUsePercent:101}),/lossRiskPerUsePercent/);
  assert.throws(()=>normalize({xpStoneSharePercent:-1}),/xpStoneSharePercent/);
  assert.throws(()=>normalize({enabled:'true'}),/enabled/);
+});
+
+const core={};
+for(const name of ['progression','storage']){
+ runInNewContext(readFileSync(new URL('../assets/gensrpg/core/'+name+'-v1.js',import.meta.url),'utf8'),core);
+}
+const cards=[
+ {id:'starter',name:'Créature du héros',level:1,skills:[{state:'ready'}]},
+ {id:'wild',name:'Créature errante',level:1,skills:[{state:'ready'}]},
+ {id:'backup',name:'Autre créature',level:1,skills:[{state:'ready'}]}
+];
+const now='2026-12-01T08:00:00Z';
+const newGame=(policy={},defeatPolicy='restore')=>{
+ const session=createAdventureSessionV1({
+  bestiaryCards:cards,starterId:'starter',ids:{sessionId:'adventure',instanceId:'owned-starter'},now,
+  rules:{...DEFAULT_ADVENTURE_RULES_V1,
+   combat:{...DEFAULT_ADVENTURE_RULES_V1.combat,defeatPolicy},
+   encourage:{...DEFAULT_ADVENTURE_ENCOURAGE_V1,enabled:true,...policy}}
+ });
+ return {...session,status:'playing',party:{...session.party,active:{...session.party.active,xp:1537,level:2}}};
+};
+const backup=(id,hp=null)=>({instanceId:id,speciesId:'backup',level:1,xp:350,hp});
+const receipt=(state,{uses=2,outcome='defeat'}={})=>{
+ const ids={encounterId:'wild-encounter',returnToken:'native-return'};
+ return {version:1,
+  snapshot:{schema:'capture-encounter-snapshot-v1',version:1,...ids,source:'npc-wild',
+   context:{areaId:'woods',wildActorId:'wandering-actor'},
+   player:{partyRef:'adventure-party:'+state.sessionId},opponents:[{creatureId:'wild',level:2}]},
+  result:{schema:'capture-combat-result-v1',version:1,...ids,outcome,
+   partyState:{activeCreatureId:state.party.active.speciesId,
+    activeInstanceId:state.party.active.instanceId,hp:0,
+    members:[state.party.active,...state.party.reserve].map((member,index)=>({
+     instanceId:member.instanceId,speciesId:member.speciesId,hp:0,
+     ...(index===0&&uses?{encourageUses:uses}:{})
+    }))}}
+ };
+};
+const request={bestiaryCards:cards,progressionCore:core.GensProgressionV1,now};
+const resolve=(state,random=()=>0.19,envelope=receipt(state))=>applyAdventureCombatResultV1({
+ ...request,session:state,envelope,random
+});
+
+test('a hero against a wild creature may lose its own twice-encouraged creature at 20% on defeat',()=>{
+ const state=newGame();
+ const ledger=new Map();
+ const store=createAdventureStoreV1({coreStorage:core.GensStorageV1,storage:{
+  getItem:key=>ledger.get(key)??null,setItem:(key,value)=>ledger.set(key,value)
+ }});
+ store.create(state);
+ const envelope=receipt(state);
+ const lost=commitAdventureCombatResultV1({...request,store,envelope,random:()=>0.19});
+ assert.equal(lost.session.status,'finished');
+ assert.deepEqual(lost.session.party,{active:null,reserve:[]});
+ assert.deepEqual(lost.award.permanentLosses,[
+  {instanceId:'owned-starter',speciesId:'starter',riskPercent:20,xp:768}
+ ]);
+ assert.deepEqual(store.load().inventory.xpStones,[
+  {sourceInstanceId:'owned-starter',sourceSpeciesId:'starter',xp:768}
+ ]);
+ const view=projectAdventureCombatAwardV1({session:lost.session,award:lost.award,bestiaryCards:cards});
+ assert.equal(view.title,'Partie terminée');
+ assert.match(view.rows.find(row=>row.label==='Perte définitive').value,/768 XP/);
+ const retry=commitAdventureCombatResultV1({...request,store,envelope,random:()=>assert.fail('risk rerolled')});
+ assert.equal(retry.persisted,true);
+ assert.equal(retry.applied,false);
+ assert.equal(retry.session.inventory.xpStones.length,1);
+});
+
+test('defeat with surviving ownership stays playable, including when all survivors are KO',()=>{
+ const round=newGame({},'game-over');
+ const survived=resolve(round,()=>0.20);
+ assert.equal(survived.session.status,'playing');
+ assert.equal(survived.session.party.active.hp,0);
+ assert.equal(survived.session.inventory.xpStones,undefined);
+ const state={...round,party:{...round.party,reserve:[backup('owned-reserve')]},
+  storedCreatures:[backup('owned-stored')]};
+ const lost=resolve(state);
+ assert.equal(lost.session.status,'playing');
+ assert.equal(lost.session.party.active.instanceId,'owned-reserve');
+ assert.equal(lost.session.party.active.hp,0);
+ assert.equal(lost.session.storedCreatures[0].instanceId,'owned-stored');
+});
+
+test('ownership in storage prevents game over and rejoins an empty party without duplication',()=>{
+ const state={...newGame(),storedCreatures:[backup('stored-ko',0),backup('stored-ready')]};
+ const lost=resolve(state);
+ assert.equal(lost.session.status,'playing');
+ assert.equal(lost.session.party.active.instanceId,'stored-ready');
+ assert.deepEqual(lost.session.storedCreatures,[backup('stored-ko',0)]);
+ const onlyKo=resolve({...state,storedCreatures:[backup('stored-ko',0)]});
+ assert.equal(onlyKo.session.status,'playing');
+ assert.equal(onlyKo.session.party.active.instanceId,'stored-ko');
+ assert.equal(onlyKo.session.party.active.hp,0);
+ assert.deepEqual(onlyKo.session.storedCreatures,[]);
+});
+
+test('the Sac offers a stone to another owned instance and transfers its XP exactly once',()=>{
+ const initial=newGame();
+ const state={...initial,party:{...initial.party,reserve:[backup('owned-reserve')]},
+  storedCreatures:[backup('owned-stored')]};
+ const {session}=resolve(state);
+ const sheet=adventurePlaySheetSnapshotV1({session,bestiaryCards:cards,
+  statRegistry:{schema:'capture-stat-registry-v1',stats:[]}});
+ const stone=sheet.inventory.items.find(item=>item.xpStone);
+ assert.equal(stone.xpStone.xp,768);
+ assert.deepEqual(stone.xpStone.targets.map(target=>target.instanceId),['owned-reserve','owned-stored']);
+ const event={...request,session,sourceInstanceId:'owned-starter',
+  instanceId:'owned-stored',actionId:'consume-stone'};
+ assert.throws(()=>useAdventureXpStoneV1({...event,instanceId:'wild'}),/absente/);
+ assert.equal(session.inventory.xpStones.length,1);
+ const used=useAdventureXpStoneV1(event);
+ assert.equal(used.receipt.xpGained,768);
+ assert.equal(used.session.storedCreatures[0].xp,1118);
+ assert.equal(used.session.storedCreatures[0].level,2);
+ assert.equal(used.session.party.active.xp,350);
+ assert.deepEqual(used.session.inventory.xpStones,[]);
+ assert.equal(useAdventureXpStoneV1({...event,session:used.session}).applied,false);
+ assert.throws(()=>useAdventureXpStoneV1({...event,session:used.session,actionId:'reuse'}),/indisponible/);
+});
+
+test('only an owned combatant in an enabled game may report a use, and only defeat rolls risk',()=>{
+ const state=newGame();
+ const invalid=receipt(state);
+ invalid.result.partyState.members[0]={instanceId:'wild-actor',speciesId:'wild',hp:0,encourageUses:2};
+ assert.throws(()=>resolve(state,()=>assert.fail('unknown actor rolled'),invalid),/differs/);
+ assert.throws(()=>resolve(newGame({enabled:false})),/disabled/);
+ for(const outcome of ['victory','fled']){
+  const result=resolve(state,()=>assert.fail('non-defeat rolled'),receipt(state,{outcome}));
+  assert.equal(result.session.party.active.instanceId,'owned-starter');
+  assert.equal(result.award.permanentLosses,undefined);
+ }
+ const zeroRisk=newGame({lossRiskPerUsePercent:0});
+ assert.equal(resolve(zeroRisk,()=>assert.fail('zero risk rolled')).session.status,'playing');
+ const noUses=resolve(state,()=>assert.fail('unencouraged creature rolled'),receipt(state,{uses:0}));
+ assert.equal(noUses.session.party.active.instanceId,'owned-starter');
+});
+
+test('the Adventure host acknowledges the terminal result after the saved roster is empty',async()=>{
+ const original=newGame({lossRiskPerUsePercent:100});
+ const state={...original,world:{mapRef:'real-world',position:null}};
+ const playUrl='https://example.test/vendor/exploration-lab/sculpt-lab.html?play=1&adventureSession=adventure';
+ const pending={...receipt(state),returnState:{returnUrl:playUrl}};
+ const frame=Object.assign(new EventTarget(),{isConnected:true,contentWindow:{location:{href:playUrl}}});
+ let current=state,writes=0,ended=null;
+ const host=connectAdventureCombatHostV1({...request,frame,playUrl,sessionId:state.sessionId,
+  worldId:state.world.mapRef,store:{load:()=>current,save:next=>{writes++;current=next;}},
+  locks:{request:(_key,fn)=>fn()},readPending:()=>pending,
+  refreshParty:()=>assert.fail('an empty team must never receive a playing grant'),
+  onGameOver:session=>{ended=session;}
+ });
+ const send=kind=>new Promise(resolve=>{
+  const event=new Event(ADVENTURE_COMBAT_REQUEST_V1,{cancelable:true});
+  event.detail={kind,sessionId:state.sessionId,respond:resolve};
+  assert.equal(frame.dispatchEvent(event),false);
+ });
+ try{
+  assert.deepEqual(await send('ready'),{ready:true});
+  const finished=await send('commit');
+  assert.equal(finished.gameOver,true);
+  assert.equal(finished.receipt.persisted,true);
+  assert.deepEqual(finished.receipt.session.processedEncounterKeys,['wild-encounter:native-return']);
+  assert.equal(ended.party.active,null);
+  const retry=await send('commit');
+  assert.equal(retry.receipt.applied,false);
+  assert.equal(writes,1);
+  assert.match((await send('ready')).error,/partie ou le monde/);
+ }finally{host.dispose();}
 });

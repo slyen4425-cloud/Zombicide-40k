@@ -11,7 +11,9 @@ export function commitAdventureCombatResultV1({
  if(typeof store?.load!=='function'||typeof store?.save!=='function')
   throw new TypeError('Authoritative GenSRPG Adventure Core Storage required');
  const state=store.load();
- if(state?.schema!==ADVENTURE_SAVE_SCHEMA_V1||state.status!=='playing')
+ const key=envelope?.snapshot?.encounterId+':'+envelope?.snapshot?.returnToken;
+ const alreadyCommitted=state?.processedEncounterKeys?.includes(key);
+ if(state?.schema!==ADVENTURE_SAVE_SCHEMA_V1||(state.status!=='playing'&&!alreadyCommitted))
   throw new Error('Playing AdventureSession is required before committing CombatResult');
  // Never acknowledge a result created for the static Exploration Tester,
  // another profile, or any different AdventureSession even if species match.
@@ -19,14 +21,14 @@ export function commitAdventureCombatResultV1({
  if(envelope?.snapshot?.player?.partyRef!==partyRef)
   throw new Error('Combat snapshot partyRef does not match Adventure session');
  const instanceId=envelope.result?.partyState?.activeInstanceId;
- if(instanceId!==undefined&&instanceId!==state.party.active.instanceId)
+ // A previous commit may already have removed the fighter or replaced the active slot.
+ if(!alreadyCommitted&&instanceId!==undefined&&instanceId!==state.party.active.instanceId)
   throw new Error('Combat result instance does not match the saved Adventure fighter');
  // Delegate ALL rules, random loot, level and HP projection to the existing
  // GenSRPG Aventure authority; no second reward path is permitted.
  const result=applyAdventureCombatResultV1({
   session:state,envelope,bestiaryCards,progressionCore,random,now
  });
- const key=envelope.snapshot.encounterId+':'+envelope.snapshot.returnToken;
  if(result.applied){
   // If Core Storage throws, this method must throw too; it must NEVER
   // delete/consume Combat's pending result or mark a success elsewhere.

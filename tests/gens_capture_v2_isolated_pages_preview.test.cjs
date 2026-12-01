@@ -1260,7 +1260,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","82bab2884e87ecf822c6729dd97db3ea88d7f9cf"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","a4cabf1266126caf2fe6264f7122f2a8f75d9633"],["src/sculpt-lab-main.js","37f31a2784f1c410d925e0bbf6893dbbe14170b9"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }
@@ -1270,13 +1270,13 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'1dafc5550b66f7432da14837f6a1e2aa994f236d');
+ assert.equal(provenance.source.commit,'3e1491d151a9937ad1e155a92c3706e5c4292c1f');
  assert.equal(provenance.exploration.sha,'4726c7b3134bd8bee7ca785750cae608a85e3f4b');
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,46441163098);
+ assert.equal(pins.exploration.certifiedCiRun,46538578151);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','71165f767001417aba111eab9835433135de9fd0'],
+  ['vendor/exploration-lab/sculpt-lab.html','1000b0d76335ddd550237a6b15b652aed4744da3'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],

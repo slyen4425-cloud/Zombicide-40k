@@ -21,6 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
+const certifiedGroundReadinessSha='f9ed17908d445e86a4df2020882e09ad027c958c';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -347,7 +348,6 @@ const certifiedWorldQuotaSha='c3dd13358b1f4f3c8a2e8b29e40a1b5134061901'; // #560
 const certifiedLivingWaterSha='98f76585c6109e46558d364e6ac697ed4319963e';
 const certifiedGreenHeroSha='3ed0c06e0ffdc798a011ecfcafe9037712864d9c';
 const certifiedGraphicIndexedDbSha='26a0f15f97db0d39d91dca13999d537b8f8af7dc'; // certified roads/water main.
-const certifiedGroundReadinessSha='f9ed17908d445e86a4df2020882e09ad027c958c';
 const certifiedPlayRevisionSha='aaf3fa58f1d6406c2dfa5c4d89432bf1aa47380f'; // Object interactions #573 merged main; organic shoreline renderer unchanged.
 const certifiedErgonomieSha='7dd03a1aa718e6e71ecfb95519db430a002e0bff'; // #563 renderer byte-identical; CI 45826547569 / Pages 45826547034 SUCCESS, exact HTTPS verified.
 const certifiedTesterDoorsSha='e17fc0f9cd17c67755024653691fe4653048d305'; // #554: CI 45624477145, Pages 45624477116 and 45640176867 SUCCESS, identical renderer blob.

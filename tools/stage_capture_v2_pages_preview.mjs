@@ -132,10 +132,10 @@ const certifiedNavigationBrushSha='98d9a4ec6690c1971050cd6f36fa8a9b5a653e7e';
 const certifiedOrganicWaterSha='340ab8810ab7066a4f78eee984e36091c365b254';
 // #573: same organic water renderer, certified Exploration main CI 46441163098 and Pages 46441163206.
 const certifiedObjectInteractionSha='aaf3fa58f1d6406c2dfa5c4d89432bf1aa47380f';
-// Exploration main CI 46596531014 and Pages 46596531115 verified.
-const certifiedGroundReadinessSha='f9ed17908d445e86a4df2020882e09ad027c958c';
-const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedGroundReadinessSha].includes(sha);
-const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedGroundReadinessSha].includes(sourcePin.exploration.sha);
+// Exploration main certified by CI 46599597182.
+const certifiedPaintedTerrainSha='892f5d62de2b3ff05010b392fdc264a7103fe9f2';
+const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedPaintedTerrainSha].includes(sha);
+const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedPaintedTerrainSha].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
  eau_bleue_profonde:195611,eau_turquoise:257780,eau_riviere:171319,eau_marais:179173,lave:269455
 });
@@ -162,7 +162,7 @@ if(modernRoadWater){
  let total=0;for(const rel of roadBorderFiles)total+=bytes(exploration,roadBorderDir+'/'+rel).length;
  if(total!==415644)throw Error('Certified road borders byte budget mismatch');
 }
-if(sourcePin.exploration.sha===certifiedGroundReadinessSha){
+if(sourcePin.exploration.sha===certifiedPaintedTerrainSha){
  execFileSync('python3',[path.join(exploration,'scripts/import-city-assets-20261130.py')],{cwd:exploration,stdio:'inherit',timeout:180000});
 }
 const exploreDest=path.join(trial,'vendor/exploration-lab');
@@ -481,7 +481,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedOrganicWaterSha,certifiedObjectInteractionSha,certifiedGroundReadinessSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=sourcePin.exploration.sha===certifiedPaintedTerrainSha?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

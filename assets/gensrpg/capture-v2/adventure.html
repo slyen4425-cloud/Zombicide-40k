@@ -198,6 +198,20 @@
      </select>
     </label>
    </div>
+   <fieldset id="adventure-encourage-settings">
+    <legend>Encourager une créature K.-O.</legend>
+    <label><input type="checkbox" id="adventure-encourage-enabled"> Autoriser Encourager</label>
+    <label>PV max rendus à chaque retour (%)
+     <input type="number" id="adventure-encourage-hp" min="1" max="100" step="1" value="50">
+    </label>
+    <label>Risque de perte ajouté par utilisation en cas de défaite (points de %)
+     <input type="number" id="adventure-encourage-risk" min="0" max="100" step="1" value="10">
+    </label>
+    <label>Part de l’XP totale récupérée dans la pierre (%)
+     <input type="number" id="adventure-encourage-xp" min="0" max="100" step="1" value="50">
+    </label>
+    <p class="hint">Le risque se cumule pour chaque créature pendant le combat, puis le compteur repart à zéro.</p>
+   </fieldset>
    <div id="adventure-xp-bands-panel" class="xp-bands-panel">
     <h3>XP nécessaires selon le niveau</h3>
     <p class="hint">Exemple : jusqu'au niveau 20, 2 000 XP par niveau ; de 21 à 40, 4 000 XP. Modifie simplement les bornes et les coûts.</p>

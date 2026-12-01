@@ -20,6 +20,9 @@ const freeze=value=>{
  }
  return value;
 };
+export const DEFAULT_ADVENTURE_ENCOURAGE_V1=freeze({
+ enabled:false,reviveHpPercent:50,lossRiskPerUsePercent:10,xpStoneSharePercent:50
+});
 export const DEFAULT_ADVENTURE_RULES_V1=freeze({
  schema:ADVENTURE_RULES_SCHEMA_V1,version:1,
  xp:{
@@ -138,7 +141,8 @@ export function normalizeAdventureRulesV1(input){
  // Additive optional policy: historical v1 rules have no heroProgression.
  // Their precise old representation remains legal, and never enables hero XP.
  const {heroProgression:heroRaw,combat:combatRaw,navigation:navigationRaw,
-  fragmentRecruitment:fragmentRaw,economy:economyRaw,starterSelection:starterRaw,...legacy}=object(input,'AdventureRules');
+  fragmentRecruitment:fragmentRaw,economy:economyRaw,starterSelection:starterRaw,
+  encourage:encourageRaw,...legacy}=object(input,'AdventureRules');
  const navigation=navigationRaw===undefined?null:
   exact(navigationRaw,['moveSpeed'],'navigation');
  if(navigation){
@@ -154,6 +158,14 @@ export function normalizeAdventureRulesV1(input){
  number(combat.hpMultiplier,'combat.hpMultiplier',Number.EPSILON,1);
  if(!['restore','keep-ko','game-over'].includes(defeatPolicy))
   throw new RangeError('combat.defeatPolicy must be restore, keep-ko or game-over');
+ const encourage=encourageRaw===undefined?null:
+  exact(encourageRaw,['enabled','reviveHpPercent','lossRiskPerUsePercent','xpStoneSharePercent'],'encourage');
+ if(encourage){
+  if(typeof encourage.enabled!=='boolean')throw new TypeError('encourage.enabled must be boolean');
+  integer(encourage.reviveHpPercent,'encourage.reviveHpPercent',1,100);
+  integer(encourage.lossRiskPerUsePercent,'encourage.lossRiskPerUsePercent',0,100);
+  integer(encourage.xpStoneSharePercent,'encourage.xpStoneSharePercent',0,100);
+ }
  const starter=starterRaw===undefined?null:object(starterRaw,'starterSelection');
  if(starter&&Object.keys(starter).some(key=>!['allowAllRarities','startLevel'].includes(key)))
   throw new TypeError('starterSelection unexpected option');
@@ -272,6 +284,7 @@ export function normalizeAdventureRulesV1(input){
   ...(starter?{starterSelection:{allowAllRarities:starter.allowAllRarities,
     ...(starter.startLevel===undefined?{}:{startLevel:starter.startLevel})}}:{}),
   combat:{hpMultiplier:combat.hpMultiplier,defeatPolicy},
+  ...(encourage?{encourage:{...encourage}}:{}),
   ...(navigation?{navigation:{moveSpeed:navigation.moveSpeed}}:{}),
   heroProgression:{enabled:hero.enabled,xpGainPercent:hero.xpGainPercent,
    xpPerLevel:hero.xpPerLevel,maxLevel:hero.maxLevel,

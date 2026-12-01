@@ -60,7 +60,7 @@ import {writeAdventurePublishedEncounterGrantV1} from './adventure-publication-g
 import {writeAdventurePlayingPartyV1} from './adventure-playing-party-grant-v1.mjs';
 import {writeAdventureHeroSelectionGrantV1} from './adventure-hero-selection-grant-v1.mjs';
 import {
- DEFAULT_ADVENTURE_RULES_V1,SHOWCASE_ADVENTURE_RULES_V1,
+ DEFAULT_ADVENTURE_ENCOURAGE_V1, DEFAULT_ADVENTURE_RULES_V1,SHOWCASE_ADVENTURE_RULES_V1,
  summonAdventureCreatureWithFragmentsV1,grantAdventureCreatureFragmentXpV1,
  useAdventureConsumableV1,materializeAdventureMissingConsumablesV1,
  DEFAULT_ADVENTURE_GUEST_PERMISSIONS_V1,normalizeAdventureRulesV1,calculateAdventureXpV1,
@@ -96,6 +96,12 @@ const idField={
  heroEnabled:'adventure-hero-xp-enabled',heroShare:'adventure-hero-xp-share',
  heroXpLevel:'adventure-hero-xp-per-level',heroMax:'adventure-hero-max-level',
  heroTalent:'adventure-hero-talent-points'
+};
+const encourageFields={
+ enabled:'adventure-encourage-enabled',
+ reviveHpPercent:'adventure-encourage-hp',
+ lossRiskPerUsePercent:'adventure-encourage-risk',
+ xpStoneSharePercent:'adventure-encourage-xp'
 };
 const fragmentFields={
  enabled:'adventure-fragments-enabled',
@@ -386,6 +392,11 @@ function setFields(value){
  $(idField.heroTalent).value=value.heroProgression.talentPointsPerLevel;
  $('adventure-starter-all-rarities').checked=value.starterSelection?.allowAllRarities??false;
  if(published.length)fillPublicSpecies();
+ const encourage=value.encourage??DEFAULT_ADVENTURE_ENCOURAGE_V1;
+ $(encourageFields.enabled).checked=encourage.enabled;
+ $(encourageFields.reviveHpPercent).value=encourage.reviveHpPercent;
+ $(encourageFields.lossRiskPerUsePercent).value=encourage.lossRiskPerUsePercent;
+ $(encourageFields.xpStoneSharePercent).value=encourage.xpStoneSharePercent;
  const policy=value.fragmentRecruitment??DEFAULT_ADVENTURE_FRAGMENTS_V1;
  for(const [key,id] of Object.entries(fragmentFields)){
   if(key==='enabled')$(id).checked=value.fragmentRecruitment?.enabled??false;
@@ -413,6 +424,12 @@ function fromFields(){
   ...(economy===undefined?{}:{economy}),
   combat:{hpMultiplier:numberFrom(idField.hpPercent)/100,
     defeatPolicy:$('adventure-defeat-policy').value},
+  encourage:{
+   enabled:$(encourageFields.enabled).checked,
+   reviveHpPercent:numberFrom(encourageFields.reviveHpPercent),
+   lossRiskPerUsePercent:numberFrom(encourageFields.lossRiskPerUsePercent),
+   xpStoneSharePercent:numberFrom(encourageFields.xpStoneSharePercent)
+  },
   navigation:{moveSpeed:numberFrom(idField.moveSpeed)},
   heroProgression:{...rules.heroProgression,
    enabled:$(idField.heroEnabled).checked,
@@ -2101,6 +2118,7 @@ economyEditor=installAdventureEconomyEditorV1({
 setFields(rules);
 setSessionControlFields(null);
 for(const field of Object.values(idField))$(field).addEventListener('input',updatePreview);
+for(const field of Object.values(encourageFields))$(field).addEventListener('input',updatePreview);
 for(const field of Object.values(fragmentFields))$(field).addEventListener('input',updatePreview);
 $(idField.moveSpeed).addEventListener('input',()=>{
  $('adventure-move-speed-value').textContent=$(idField.moveSpeed).value;

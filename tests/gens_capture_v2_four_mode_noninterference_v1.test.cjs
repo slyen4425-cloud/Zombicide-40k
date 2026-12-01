@@ -82,7 +82,10 @@ test('real Shell: Survie, Dungeon, PvP and clean Capture remain isolated through
     await page.locator('#gensCaptureV2Root[data-menu="main"]').waitFor({state:'visible'});
     await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
     assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-menu'),'editors');
-    await page.locator('#gensCaptureV2Root [data-editor-group="combat"] [data-capture-v2-view="creature"]').tap();
+    const combatGroup=page.locator('#gensCaptureV2Root details[data-editor-group="combat"]');
+    if(await combatGroup.getAttribute('open')===null)await combatGroup.locator('summary').tap();
+    assert.notEqual(await combatGroup.getAttribute('open'),null,'the real Combat accordion is open');
+    await combatGroup.locator('[data-capture-v2-view="creature"]').tap();
     const frame=page.locator('#gensCaptureV2Root iframe[data-capture-v2-native="combat"]');
     await frame.waitFor({state:'attached'});
     // Capture now shows a native loading veil until the Lab document has

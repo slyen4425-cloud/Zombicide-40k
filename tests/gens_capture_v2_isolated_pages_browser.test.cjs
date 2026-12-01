@@ -772,7 +772,7 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    await page.locator('#adventure-start-new').tap();
    await page.locator('#adventure-create:not([disabled])').waitFor({timeout:45000});
    await page.locator('#adventure-advanced-panel > summary').tap();
-   await page.locator('#adventure-rules-panel > summary').tap();
+   await page.locator('#adventure-encourage-panel > summary').tap();
    const encourage = page.locator('#adventure-encourage-enabled');
    const encourageHp = page.locator('#adventure-encourage-hp');
    const encourageRisk = page.locator('#adventure-encourage-risk');
@@ -785,6 +785,11 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    await encourageHp.fill('100');
    await encourageRisk.fill('20');
    await encourageXp.fill('75');
+   await page.locator('#adventure-start-options > summary').tap();
+   const maxDezoom=page.locator('#adventure-camera-max-dezoom');
+   assert.equal(await maxDezoom.inputValue(),'200');
+   await maxDezoom.fill('250');
+   await page.locator('#adventure-rules-panel > summary').tap();
    await page.locator('#adventure-level-max').fill('250');
    await page.locator('#adventure-level-max').press('Tab');
    assert.equal(await page.locator('[data-xp-band-to]').last().inputValue(),'250',
@@ -807,6 +812,7 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    assert.deepEqual(saved.rules.encourage,{
     enabled:true,reviveHpPercent:100,lossRiskPerUsePercent:20,xpStoneSharePercent:75
    });
+   assert.equal(saved.rules.navigation.maxDezoomPercent,250);
    assert.equal(saved.rules.progression.xpBands.at(-1).throughLevel,250);
    assert.equal(saved.rules.heroProgression.maxLevel,350);
    assert.equal(saved.rules.heroProgression.enabled,true);
@@ -830,6 +836,7 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    assert.equal(await encourageHp.inputValue(),'100');
    assert.equal(await encourageRisk.inputValue(),'20');
    assert.equal(await encourageXp.inputValue(),'75');
+   assert.equal(await maxDezoom.inputValue(),'250');
    assert.equal(await page.locator('#adventure-hero-max-level').inputValue(),'350');
    assert.equal(await page.locator('#adventure-gm-enabled').isChecked(),true);
    assert.equal(await page.locator('#adventure-join-enabled').isChecked(),true);
@@ -843,6 +850,7 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    assert.equal(await encourageHp.inputValue(),'50');
    assert.equal(await encourageRisk.inputValue(),'10');
    assert.equal(await encourageXp.inputValue(),'50');
+   assert.equal(await maxDezoom.inputValue(),'200');
    assert.equal(await page.locator('#adventure-session-panel').isVisible(),false,
     'the previous session may not appear in Nouvelle partie');
    assert.equal(await page.locator('#adventure-save-load-panel').isVisible(),false,

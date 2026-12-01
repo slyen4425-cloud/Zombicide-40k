@@ -36,7 +36,7 @@ test('official transport pins exactly one certified victory MP3 and latest Explo
  assert.equal(pins.exploration.sha,'f9ed17908d445e86a4df2020882e09ad027c958c');
  assert.equal(pins.combat.ref,'main');assert.equal(pins.exploration.ref,'main');
  assert.equal(pins.combat.certifiedCiRun,45897517488);
- assert.equal(pins.exploration.certifiedCiRun,46441163098);
+ assert.equal(pins.exploration.certifiedCiRun,46596531014);
  assert.equal(pins.legacyCaptureRuntime,false);
  const stage=readFileSync(new URL('../tools/stage_capture_v2_labs.mjs',import.meta.url),'utf8');
  assert.match(stage,/assets\/runtime\/audio\/music-v1\/victory-01-0b52ce2b\.mp3/);

@@ -180,7 +180,9 @@ jobs:
         run: node --test tests/gens_capture_v2_preparation_stats_owner_20261107.test.mjs
 
       - name: Aventure — réglages sauvegardés avant une première partie, recharge sans perte (TDD)
-        run: node --test tests/gens_capture_v2_adventure_rules_draft_persistence_v1.test.mjs
+        run: |
+          node --test tests/gens_capture_v2_adventure_rules_draft_persistence_v1.test.mjs
+          node --test tests/gens_capture_v2_encourage_rules.test.mjs
 
       - name: Aventure — permissions créateur MJ sauvées avant première partie (TDD)
         run: node --test tests/gens_capture_v2_adventure_creator_draft_v1.test.mjs

@@ -138,7 +138,9 @@ const certifiedPaintedTerrainSha='892f5d62de2b3ff05010b392fdc264a7103fe9f2';
 const certifiedEncouragerExplorationSha='417d35e885662ec62ecf6307d78f0ddb5dd37167';
 // Exploration #607/#608: certified CI 46667007746, Pages 46667007729.
 const certifiedWaterObjectCityBorderSha='c8b3940f21cace10d8d1b16c38716803ddc7cbb6';
-const officialCityAssetReleases=[certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha];
+// Exploration #609/#610: certified CI 46736443001, Pages 46736443272.
+const certifiedAdventureSettingsSha='be0072c5f06de0b7d07b370a9a1e2240c701e029';
+const officialCityAssetReleases=[certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{

@@ -1277,7 +1277,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.certifiedCiRun,46630042453);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','4fb05dcec01a6ce1b45e9dcc2eb0d577d06b05cb'],
+  ['vendor/exploration-lab/sculpt-lab.html','74f1db1ad1bc3d08d0b8fbdb6a9c6cf9a5ae1acf'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],

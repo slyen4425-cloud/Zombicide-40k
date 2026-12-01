@@ -134,8 +134,8 @@ const certifiedOrganicWaterSha='340ab8810ab7066a4f78eee984e36091c365b254';
 const certifiedObjectInteractionSha='aaf3fa58f1d6406c2dfa5c4d89432bf1aa47380f';
 // Exploration main certified by CI 46599597182.
 const certifiedPaintedTerrainSha='892f5d62de2b3ff05010b392fdc264a7103fe9f2';
-// Native Encourager bridge certified by Exploration main CI 46616187298.
-const certifiedEncouragerExplorationSha='fed351254e30ec2cbff3146783132db81086762f';
+// Native Encourager bridge and base-material parity certified by Exploration main CI 46630042453.
+const certifiedEncouragerExplorationSha='417d35e885662ec62ecf6307d78f0ddb5dd37167';
 const officialCityAssetReleases=[certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);

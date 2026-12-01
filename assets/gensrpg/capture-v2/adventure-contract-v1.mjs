@@ -950,11 +950,17 @@ export function applyAdventureCombatResultV1({
    throw new RangeError('Native Combat party members must match the saved Adventure roster');
   const byId=new Map();
   for(const raw of received){
-   const actor=exact(raw,['instanceId','speciesId','hp'],'native Combat member');
+   const {encourageUses,...member}=object(raw,'native Combat member');
+   const actor=exact(member,['instanceId','speciesId','hp'],'native Combat member');
+   if(encourageUses!==undefined){
+    if(state.rules.encourage?.enabled!==true)
+     throw new RangeError('Combat result used Encourager while the game rule was disabled');
+    integer(encourageUses,'native Combat member encourageUses',1);
+   }
    const id=identity(actor.instanceId,'native Combat instanceId');
    if(byId.has(id))throw new RangeError('Duplicate native Combat member instanceId');
    number(actor.hp,'native Combat member HP');
-   byId.set(id,actor);
+   byId.set(id,encourageUses===undefined?actor:{...actor,encourageUses});
   }
   nativeMembers=savedMembers.map(saved=>{
    const entry=byId.get(saved.instanceId);

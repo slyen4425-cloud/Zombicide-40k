@@ -105,6 +105,10 @@ export function writeAdventurePlayingPartyV1({
   ...(Object.hasOwn(session,'wildVictories')?{
    wildVictories:normalizeAdventureWildVictoriesV1(session.wildVictories)
   }:{}),
+  ...(session.rules?.encourage?.enabled?{encourage:Object.freeze({
+   reviveHpPercent:session.rules.encourage.reviveHpPercent,
+   lossRiskPerUsePercent:session.rules.encourage.lossRiskPerUsePercent
+  })}:{}),
   combatHpMultiplier:multiplier
  });
  storage.setItem(ADVENTURE_PLAYING_PARTY_SCHEMA_V1+':'+sessionId,

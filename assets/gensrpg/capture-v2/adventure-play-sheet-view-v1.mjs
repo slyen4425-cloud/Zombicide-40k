@@ -72,7 +72,7 @@ function statGrid(stats,{availablePoints=null,onAllocate=null}={}){
   cell.append(node('strong','sheet-stat-value',
    stat.baseValue===null?'—':stat.baseValue));
   cell.append(node('span','sheet-stat-bonus',
-   'Points attribués : +'+stat.allocated+
+   (stat.gameHp?'Points Santé investis : +':'Points attribués : +')+stat.allocated+
    (stat.gameHp||stat.ownedTotalValue!==undefined?' (déjà inclus)':'')));
   if(stat.gameHp){
    cell.append(node('small','sheet-stat-source','PV originaux au Labo : '+stat.authoredBaseHp));

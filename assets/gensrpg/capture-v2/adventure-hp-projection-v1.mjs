@@ -20,8 +20,9 @@ export function createAdventureHpProjectorV1({
    configuredCreatures:new Map([[actor.speciesId,record]]),
    statRegistry,speciesId:actor.speciesId,statAllocations:actor.statAllocations
   });
+  const ownedStatValues=projected.get(actor.speciesId)?.statValues;
   const effects=projectStatEffects({
-   registry:statRegistry,statValues:projected.get(actor.speciesId)?.statValues
+   registry:statRegistry,statValues:ownedStatValues
   });
   const original=projectStatEffects({
    registry:statRegistry,statValues:record.statValues
@@ -35,6 +36,10 @@ export function createAdventureHpProjectorV1({
    throw new RangeError('Invalid saved current creature HP');
   return Object.freeze({
    baseMaxHp,labMaxHp:original.maxHp,
+   baseGameMaxHp:projectMaxHp(original.maxHp,hpMultiplier),
+   statValuesById:Object.freeze({...ownedStatValues.values}),
+   authoredStatValuesById:Object.freeze({...record.statValues.values}),
+   statEffects:effects,
    maxHp,currentHp:savedHp===null?maxHp:Math.min(savedHp,maxHp),
    hpPercent:100*hpMultiplier,
    storedHp:savedHp

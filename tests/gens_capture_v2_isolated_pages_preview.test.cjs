@@ -1271,7 +1271,8 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'05d426c88f097057e5fdcdebbe78e00c3953eb35');
+ // The release is always bound to the exact approved candidate; object owner blobs below remain immutable.
+ assert.equal(provenance.source.commit,previewSha);
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
@@ -1372,4 +1373,16 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
  assert.equal(manifest.eligible,246);
  assert.equal(Object.keys(manifest.profiles).length,246);
  assert.deepEqual(manifest.fallback,[]);
+});
+
+
+test('PWA ships the certified owned-stat projection, sheet and view from #727',()=>{
+ for(const [file,expected] of [
+  ['adventure-hp-projection-v1.mjs','9f246cebfe90a45fc29a6ad54e6261ebe4139b17'],
+  ['adventure-play-sheet-v1.mjs','48f6c920de11ef503dfa1135f471bea35a5b4d55'],
+  ['adventure-play-sheet-view-v1.mjs','0f15a1d130b151efab31c04e418826c26e716b8a']
+ ]){
+  const b=read(trial,'assets/gensrpg/capture-v2/'+file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
+ }
 });

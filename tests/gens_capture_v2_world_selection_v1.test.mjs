@@ -55,7 +55,7 @@ test('unregistered or unavailable official world never changes editor state or s
 test('real Adventure uses official lazy library, never a GenSrpg world serializer',()=>{
  const app=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-app-v1.mjs',import.meta.url),'utf8');
  const html=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure.html',import.meta.url),'utf8');
- assert.match(app,/await loadCaptureNativeWorldAccessV1\(\{universeId:selectedUniverseId\}\)/);
+ assert.match(app,/await loadCaptureNativeWorldAccessV1\(\{universeId:selectedUniverseId,\s*officialShowcase:selectedUniverseId===null&&!isItemEditor&&!isMerchantPreview\}\)/);
  assert.match(app,/captureWorldLibraryForAccessV1\(access\)/);
  assert.match(app,/withSelectedAdventureWorldV1/);
  assert.match(app,/resolveSelectedAdventureWorldV1/);
@@ -137,4 +137,21 @@ test('production bridge requires the certified durable owner and rejects a legac
   return {openWorldDocumentReleaseAccessV1:async()=>({durable:false})};
  }}),/durable requis/);
  assert.equal(calls,1);
+});
+
+
+test('Alpha opt-in delegates to native release owner only in the default universe',async()=>{
+ const native={durable:true,officialShowcase:{id:'Monde_alpha',revision:'a'.repeat(64)}};
+ const root={localStorage:{},sessionStorage:{},crypto:{randomUUID:()=> 'generated'}};
+ const calls=[];
+ const imports=async()=>({openWorldDocumentReleaseAccessV1:async options=>{calls.push(options);return native;}});
+ assert.equal(await loadCaptureNativeWorldAccessV1({root,imports,officialShowcase:true}),native);
+ await loadCaptureNativeWorldAccessV1({root,imports,universeId:'custom',officialShowcase:true});
+ await loadCaptureNativeWorldAccessV1({root,imports});
+ assert.deepEqual(calls.map(x=>[x.universeId,x.officialShowcase]),[[null,true],['custom',false],[null,false]]);
+ const app=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-app-v1.mjs',import.meta.url),'utf8');
+ const shell=readFileSync(new URL('../assets/gensrpg/capture-v2/shell-entry-v1.js',import.meta.url),'utf8');
+ assert.match(app,/else if\(worlds.some\(w=>w.id===worldAccess\?\.officialShowcase\?\.id\)\)picker.value=worldAccess.officialShowcase.id/);
+ assert.match(app,/if\(boundId\)picker.value=boundId/);
+ assert.match(shell,/else if\(kind==='world'\)url.searchParams.set\('showcase','1'\)/);
 });

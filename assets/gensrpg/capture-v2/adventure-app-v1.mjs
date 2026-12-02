@@ -1070,7 +1070,7 @@ function setAdventureStartView(view,{preserveChoices=false}={}){
   // not fields imported from the host's saved AdventureSession.
   if(!preserveChoices){
    $('adventure-player-alias').value='';
-   $('adventure-world-select').value='';
+   $('adventure-world-select').value=worldAccess?.officialShowcase?.id??'';
    $('adventure-hero-choice').value='';
    void fillHeroChoices(null);
   }
@@ -1154,6 +1154,7 @@ async function refreshWorldChoices(saved=null){
  else if(saved?.world?.mapRef&&worlds.some(w=>w.id===saved.world.mapRef))
   picker.value=saved.world.mapRef;
  else if(worlds.some(w=>w.id===previous))picker.value=previous;
+ else if(worlds.some(w=>w.id===worldAccess?.officialShowcase?.id))picker.value=worldAccess.officialShowcase.id;
  text(notice,worlds.length
   ?worlds.length+' monde(s) enregistrés. Choisis celui de ton aventure avant de jouer.'
   :localPlayable
@@ -1169,7 +1170,8 @@ async function refreshWorldChoices(saved=null){
 async function installOfficialWorldLibrary(){
  try{
   // One native release access owns every read, activation and guest import.
-  const access=await loadCaptureNativeWorldAccessV1({universeId:selectedUniverseId});
+  const access=await loadCaptureNativeWorldAccessV1({universeId:selectedUniverseId,
+   officialShowcase:selectedUniverseId===null&&!isItemEditor&&!isMerchantPreview});
   if(selectedUniverseId!==null&&!(await access.list()).length)
    throw Error('Cet univers ne possède aucun WorldDocument natif');
   worldAccess=access;
@@ -1178,7 +1180,7 @@ async function installOfficialWorldLibrary(){
   worldAccess=null;worldLibrary=null;
   console.info('Bibliothèque officielle Exploration indisponible',error.message);
  }
- await refreshWorldChoices(store?.load()??null);
+ await refreshWorldChoices(document.body.dataset.adventureStartView==='new'?null:store?.load()??null);
  renderPortfolioOptions();
 }
 function renderPartyActiveChoices(){
@@ -2228,6 +2230,8 @@ $('adventure-world-builder').addEventListener('click',guarded(()=>{
  const shell=window.parent!==window?window.parent.GensCaptureV2:null;
  if(shell?.open?.('world')===true)return;
  const url=new URL('../../../vendor/exploration-lab/world-assembler.html',import.meta.url);
+ if(selectedUniverseId===null)url.searchParams.set('showcase','1');
+ else url.searchParams.set('universe',selectedUniverseId);
  if(url.origin!==window.location.origin)
   throw Error('World Builder officiel requis sur la même origine GenSRPG');
  window.location.assign(url.href);

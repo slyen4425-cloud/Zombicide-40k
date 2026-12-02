@@ -3,13 +3,13 @@
 const official=new URL('../../../vendor/exploration-lab/src/',import.meta.url);
 export const CAPTURE_WORLD_ACCESS_CONTRACT_V1='release';
 export async function loadCaptureNativeWorldAccessV1({
- root=globalThis,imports=uri=>import(uri),universeId=null
+ root=globalThis,imports=uri=>import(uri),universeId=null,officialShowcase=false
 }={}){
  const storage=root.localStorage,sessionStorage=root.sessionStorage;
  const makeId=()=>root.crypto.randomUUID();
  if(!storage||!sessionStorage)throw Error('Stockage Exploration requis');
  const native=await imports(new URL('storage/world-document-release-access-v1.js',official).href);
- const access=await native.openWorldDocumentReleaseAccessV1({storage,sessionStorage,universeId,makeId});
+ const access=await native.openWorldDocumentReleaseAccessV1({storage,sessionStorage,universeId,makeId,officialShowcase:officialShowcase===true&&universeId===null});
  if(access?.durable!==true)throw Error('Propriétaire WorldDocument durable requis');
  return access;
 }

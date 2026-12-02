@@ -262,6 +262,7 @@
     }
     const info=VIEWS[kind],url=urlFor(kind);
     if(!selectedUniverse.legacy)url.searchParams.set('universe',selectedUniverse.id);
+    else if(kind==='world')url.searchParams.set('showcase','1');
     // Selected PNJ and merchant IDs are only transported, not persisted here.
     const safeLinkedId=value=>typeof value==='string'&&
       /^[a-z0-9][a-z0-9_:.-]{0,129}$/i.test(value);

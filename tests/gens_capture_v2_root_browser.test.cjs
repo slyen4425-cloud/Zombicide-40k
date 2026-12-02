@@ -314,6 +314,19 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    const doc=document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]')?.contentDocument;
    return /^hero\.user\.[a-f0-9-]{36}$/.test(doc?.querySelector('#adventure-hero-choice')?.value??'');
   },null,{timeout:45000});
+  // The actual official showcase must be installed and selected on a fresh device.
+  await adventureFrame.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({state:'attached',timeout:45000});
+  assert.equal(await adventureFrame.locator('#adventure-world-select').inputValue(),'Monde_alpha');
+  const alpha=await adventureFrame.locator('#adventure-world-select').evaluate(async()=>{
+    const {openWorldDocumentReleaseAccessV1}=await import('../../../vendor/exploration-lab/src/storage/world-document-release-access-v1.js');
+    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+    const world=await access.load('Monde_alpha');
+    return {id:world.id,areas:world.areas.length};
+  });
+  assert.deepEqual(alpha,{id:'Monde_alpha',areas:8});
+  // Continue the existing unbound-save scenario: explicit compatibility choice,
+  // later select the authored CI fixture through the real native world picker.
+  await adventureFrame.locator('#adventure-world-select').selectOption('');
   await adventureFrame.locator('#adventure-player-alias').fill('Mira');
   await adventureFrame.locator('#adventure-starter-count').selectOption('3');
   assert.equal(await adventureFrame.locator('#adventure-starter-reserve select').count(),2,
@@ -404,16 +417,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await resumed.locator('[data-adventure-sheet-tab="stats"]').count(),1,
    'the existing in-game sheet alone must keep the stats tab');
 
-  // Native game handoff — no made-up map, no reused Tester. First prove the
-  // actual GenSRPG origin has no WorldDocument and will not create a fake one.
-  await resumed.locator('#adventure-play').tap();
-  // Hero media checks and the Exploration world preflight are async.
-  // Wait for the real validation message, not the previous Bestiary status.
-  await page.waitForFunction(()=>{
-   const doc=document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]')?.contentDocument;
-   return /World Builder|monde jouable/i.test(doc?.querySelector('#adventure-status')?.textContent??'');
-  },null,{timeout:15000});
-  assert.match(await resumed.locator('#adventure-status').textContent(),/World Builder|monde jouable/i);
+  // Alpha is now a real installed world, not a fabricated fallback. The
+  // explicit empty compatibility choice keeps this historical test save unbound.
+  assert.equal(stored.world.mapRef,null);
   assert.equal(await resumed.locator('#adventure-play').isVisible(),true);
   // The owner is staged before the certified Exploration main repin. On
   // the combined delivery, the presence of the native module makes the
@@ -446,6 +452,16 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
     return serializeWorldBuilderDraft(await access.readDraft());
   },{enabled:interactionPinned,itemId:rewardItem});
   assert.ok(authored&&authored.includes('gen-ci-capture-world'),'canonical WorldDocument was not saved');
+  // Refresh from the same native owner and explicitly select the newly authored
+  // world for the unbound save; never rewrite a save already bound to Alpha.
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
+  await page.locator('#gensCaptureV2Root [data-capture-v2-view="adventure"]').tap();
+  await resumed.locator('body[data-adventure-start-view="choice"]').waitFor({timeout:30000});
+  await resumed.locator('#adventure-start-load').tap();
+  await resumed.locator('#adventure-save-gallery [data-save-id="'+stored.sessionId+'"]').tap();
+  await resumed.locator('#adventure-save-load').tap();
+  await resumed.locator('#adventure-world-select option[value="gen-ci-capture-world"]').waitFor({state:'attached',timeout:45000});
+  await resumed.locator('#adventure-world-select').selectOption('gen-ci-capture-world');
   await resumed.locator('#adventure-play').tap();
   // Preserve the real-world assertion; if it fails, log the native iframe
   // state instead of guessing whether this is a slow boot or a contract error.

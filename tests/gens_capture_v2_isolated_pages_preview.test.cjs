@@ -1271,7 +1271,7 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'c7deb939e52f4d73c374d6aa19a259a87f434fce');
+ assert.equal(provenance.source.commit,'66e6cdb79e3fc919f8516201e7c0a5fa6e69bfd4');
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
@@ -1281,7 +1281,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','bacad22ea89ba6c31d90f46413103ad41cef401f'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','910a8c520dd01828a03a378215ffc2de70f0a85c'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ece2174efc038f2187a65046780356c730e9e317'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){

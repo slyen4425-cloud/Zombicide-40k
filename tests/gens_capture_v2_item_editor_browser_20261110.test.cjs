@@ -470,8 +470,16 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   if(await page.locator('[data-editor-group="world"]').getAttribute('open')===null)await page.locator('[data-editor-group="world"] > summary').tap();
   await page.locator('#gensCaptureV2Root [data-capture-v2-view="world"]').tap();
   const builder=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]');
+  // Alpha installation is asynchronous; static buttons appear before the native
+  // assembler owner attaches handlers. Wait for the real authored draft.
+  await page.waitForFunction(()=>document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]')
+    ?.contentWindow?.__worldAssemblerProbe?.()?.worldId==='merchant-ci-world',null,{timeout:45000});
   await builder.locator('#world-workspace-map').tap();
-  await builder.locator('#sculpt-canvas').waitFor({state:'visible',timeout:45000});
+  try{await builder.locator('#sculpt-canvas').waitFor({state:'visible',timeout:45000});}
+  catch(error){
+   const diag=await builder.locator('body').evaluate(()=>({href:location.href,probe:window.__worldAssemblerProbe?.(),status:document.getElementById('status-toast')?.textContent,sculpt:window.__sculptLabProbe?.()})).catch(()=>null);
+   throw Error('Native merchant map did not open: '+JSON.stringify({diag,errors}),{cause:error});
+  }
   const nativeFrame=page.locator('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]');
   await page.waitForFunction(id=>document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]')
    ?.contentWindow?.__sculptActorsProbe?.()?.definitions?.includes(id),npcId,{timeout:45000});
@@ -554,6 +562,10 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   await page.waitForFunction(()=>/^hero\.user\.[a-f0-9-]{36}$/.test(
    document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]')
     ?.contentDocument?.querySelector('#adventure-hero-choice')?.value??''),null,{timeout:45000});
+  // The authored merchant map is a local draft, not the default official Alpha.
+  // Use the existing compatibility entry rather than bind the save to Alpha.
+  await adventure.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({state:'attached',timeout:45000});
+  await adventure.locator('#adventure-world-select').selectOption('');
   await adventure.locator('#adventure-player-alias').fill('Marchand témoin');
   await adventure.locator('#adventure-create').tap();
   const fixture=await adventure.locator('#adventure-play').evaluate(async(_,ids)=>{

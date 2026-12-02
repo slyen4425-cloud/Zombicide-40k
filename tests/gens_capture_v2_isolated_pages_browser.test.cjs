@@ -124,7 +124,12 @@ test('Adventure applies the saved World Builder arena and commits a native encou
   // Choose the actual new-game tab before the native Bestiary becomes visible.
   await adventure.locator('#adventure-start-new').tap();
   const starter=await chooseStarterThroughBestiary(adventure,{id:'crea_lumilo',name:'Lumilo'});
+  // These legacy unbound-save fixtures author the map after creating the save.
+  // Explicitly choose the local draft compatibility entry, not official Alpha.
+  await adventure.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({state:'attached',timeout:45000});
+  await adventure.locator('#adventure-world-select').selectOption('');
   await adventure.locator('#adventure-create').tap();
+  assert.equal((await readSelectedAdventureSave(adventure.locator('#adventure-create'))).world.mapRef,null);
   const creation=await adventure.locator('body').evaluate(()=>{
    const el=id=>document.getElementById(id);
    return {view:document.body.dataset.adventureStartView,
@@ -292,7 +297,12 @@ test('Adventure offers a duel, remembers the victory and starts aggressive train
   // Choose the actual new-game tab before the native Bestiary becomes visible.
   await adventure.locator('#adventure-start-new').tap();
   const starter=await chooseStarterThroughBestiary(adventure,{id:'crea_lumilo',name:'Lumilo'});
+  // These legacy unbound-save fixtures author the map after creating the save.
+  // Explicitly choose the local draft compatibility entry, not official Alpha.
+  await adventure.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({state:'attached',timeout:45000});
+  await adventure.locator('#adventure-world-select').selectOption('');
   await adventure.locator('#adventure-create').tap();
+  assert.equal((await readSelectedAdventureSave(adventure.locator('#adventure-create'))).world.mapRef,null);
   const creation=await adventure.locator('body').evaluate(()=>{
    const el=id=>document.getElementById(id);
    return {view:document.body.dataset.adventureStartView,
@@ -823,7 +833,8 @@ test('real HTTPS Jouer on mobile landscape saves creator level, HP, Encourager a
    await page.locator('#adventure-start-load').tap();
    const savedCard=page.locator('#adventure-save-gallery .adventure-save-card').first();
    await savedCard.waitFor({state:'visible',timeout:45000});
-   assert.match(await savedCard.innerText(),/Monde local_Héros/,
+   assert.equal(saved.world.mapRef,'Monde_alpha','fresh default world must be bound to the save');
+   assert.match(await savedCard.innerText(),/Monde_alpha_Héros/,
     'world and hero appear instead of UUID in the real saved-game card');
    await savedCard.tap();
    await page.locator('#adventure-save-load').tap();

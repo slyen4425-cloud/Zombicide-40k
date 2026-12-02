@@ -612,8 +612,10 @@ test('isolated HTTPS Jouer has creator-owned unlimited level caps, Core XP bands
   assert.ok(game.includes('id="'+id+'"'),'real game creator setting missing: '+id);
  assert.doesNotMatch(game,/id="adventure-stat-wallet"/,
   'stat allocation belongs to the playing sheet, never to game setup');
- assert.match(game,/data-adventure-sheet-tab="stats"/,
-  'the in-game creature stat allocation tab remains available');
+ assert.match(game,/data-adventure-sheet-tab="team"/,
+  'the unified creature tab remains available');
+ assert.doesNotMatch(game,/data-adventure-sheet-tab="stats"/,
+  'no redundant statistics tab');
  assert.match(app,/allocatePlayingSheetStat/,
   'the original Core-backed in-game allocation owner remains active');
  assert.match(contract,/SHOWCASE_ADVENTURE_RULES_V1/);
@@ -1282,7 +1284,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','f0cfd5385a5ed31e0eabe97ab9b44937399c7cfe'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','cf004d54ed801dcc736f8ee7af7ba7e19c88a903'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ece2174efc038f2187a65046780356c730e9e317'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
@@ -1311,7 +1313,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
  for(const [file,expected] of [
   ['vendor/exploration-lab/src/render/sculpt-camera-projection.js','71f4878d6e1c7d8cc60b3bf563a7a64f130e74d6'],
   ['vendor/exploration-lab/src/play/exploration-creator-camera-v1.js','f35584815ca2d28a36780db8d0cafdae96c154f4'],
-  ['assets/gensrpg/capture-v2/adventure.html','44eb40434ec9054d80dfbf07cff014e581bff813']
+  ['assets/gensrpg/capture-v2/adventure.html','14a92cc0083bb3f82115838994a7341f81753a18']
  ]){
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -1380,7 +1382,7 @@ test('PWA ships the certified owned-stat projection, sheet and view from #727',(
  for(const [file,expected] of [
   ['adventure-hp-projection-v1.mjs','9f246cebfe90a45fc29a6ad54e6261ebe4139b17'],
   ['adventure-play-sheet-v1.mjs','f92de93ec5cf6a79a9dae1699bb553312779f58f'],
-  ['adventure-play-sheet-view-v1.mjs','40fcc4afdb33659aa57f3098b39cc7d7d4e6ae06']
+  ['adventure-play-sheet-view-v1.mjs','f56a41904c2217d7b3b4b94a41e3b1f0eb3dd4ec']
  ]){
   const b=read(trial,'assets/gensrpg/capture-v2/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -1414,7 +1416,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','110a43b87706caafa1a4de675b872bd3c1216aec'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','96bda9af4fa6c5a39b24530976a4ad2daaafccd2'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','214c6aabd4363cd6730d89bf16a1fd1f865b3dcb'],
-  ['assets/gensrpg/capture-v2/adventure-style-v1.css','50f348b60087ce47831244ecacb630b39c9296c6'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','db58b7ff71f7a9fe5b31389fb5d6776b66c37f87'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','1d5587aadb341777d67de2df96c0a35419e663d6']
  ]){
   const b=read(trial,file);
@@ -1422,4 +1424,17 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
  }
  const app=read(trial,'assets/gensrpg/capture-v2/adventure-app-v1.mjs').toString('utf8');
  assert.match(app,/captureBestiaryCardsV1\(\{\.\.\.input,ownedActor:actor\}\)/);
+});
+
+
+test('PWA ships the certified unified creature sheet and persisted permanent-loss message',()=>{
+ const rel='assets/gensrpg/capture-v2/';
+ const result=read(trial,rel+'adventure-result-presentation-v1.mjs');
+ assert.equal(crypto.createHash('sha1').update('blob '+result.length+String.fromCharCode(0)).update(result).digest('hex'),'8523d12f5c567d007d818f28cd518ee4cc0060c1');
+ const html=read(trial,rel+'adventure.html').toString('utf8');
+ const view=read(trial,rel+'adventure-play-sheet-view-v1.mjs').toString('utf8');
+ assert.match(html,/id="adventure-result-losses"[^>]+role="alert"/);
+ assert.doesNotMatch(html,/data-adventure-sheet-tab="stats"/);
+ assert.match(view,/card\.append\(statGrid\(c\.stats,\{\s*availablePoints:c\.availablePoints,\s*onAllocate\s*\}\)\)/);
+ assert.match(result.toString('utf8'),/saved\.permanentLosses/);
 });

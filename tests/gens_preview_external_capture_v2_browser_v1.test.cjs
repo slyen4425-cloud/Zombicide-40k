@@ -116,7 +116,7 @@ const target='https://html-preview.github.io/?url=https://github.com/'+repo+'/bl
       ['music','combat','examples/dom-demo/capture-editor-v2.html?tab=music','[data-editor-panel="music"]'],
       ['bestiary','combat','examples/dom-demo/bestiary.html','[data-bestiary]'],
       ['builder','exploration','sculpt-lab.html','#sculpt-canvas'],
-      ['world','exploration','world-assembler.html','#world-area-count']
+      ['world','exploration','world-assembler.html?showcase=1','#world-area-count']
     ]){
       if(key!=='creature'){
         await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').click();

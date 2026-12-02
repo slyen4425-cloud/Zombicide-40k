@@ -1677,6 +1677,11 @@ window.addEventListener('message',event=>{
 function showAdventureCombatResult({session,award}){
  const view=projectAdventureCombatAwardV1({session,award,bestiaryCards:published});
  text($('adventure-result-title'),view.title);
+ const losses=$('adventure-result-losses');
+ losses.replaceChildren(...view.lossMessages.map(message=>{
+  const line=document.createElement('p');line.textContent=message;return line;
+ }));
+ losses.hidden=view.lossMessages.length===0;
  const host=$('adventure-result-rows');
  host.replaceChildren(...view.rows.map(entry=>{
   const row=document.createElement('div');row.className='rule-row';
@@ -1766,7 +1771,7 @@ function renderPlayingSheet(){
  const snapshot=adventurePlaySheetSnapshotV1({
   session,bestiaryCards:published,statRegistry:officialStatRegistry,
   projectCombatVitals:officialCombatVitalsProjector,
-  projectOwnedCard:currentSheetTab==='team'||currentSheetTab==='stats'?officialOwnedCardProjector:null,
+  projectOwnedCard:currentSheetTab==='team'?officialOwnedCardProjector:null,
   selectedInstanceId:currentSheetCreatureId
  });
  for(const button of document.querySelectorAll('[data-adventure-sheet-tab]')){
@@ -1783,7 +1788,7 @@ function renderPlayingSheet(){
   resolveSpeciesPortrait:card=>publishedCapturePortraitUrlV1({card,moduleUrl:import.meta.url}),
   resolveCombatIcon:asset=>publishedCaptureVisualUrlV1({asset,moduleUrl:import.meta.url}),
   onOpenOwnedCreature:instanceId=>{
-   currentSheetCreatureId=instanceId;currentSheetTab='stats';renderPlayingSheet();
+   currentSheetCreatureId=instanceId;currentSheetTab='team';renderPlayingSheet();
   },
   onSelectCreature:instanceId=>{currentSheetCreatureId=instanceId;renderPlayingSheet();},
   onMoveCreature:(instanceId,direction)=>{

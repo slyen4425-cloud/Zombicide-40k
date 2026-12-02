@@ -176,7 +176,7 @@ export function renderAdventureSheetViewV1({
       ['Points de talent',snapshot.hero.talentPoints]]:[])]
   }));
   if(!selected)content.push(hint('Le héros n’a pas encore été choisi pour cette partie. Aucun portrait fictif n’est affiché.'));
- }else if(tab==='team'||tab==='stats'){
+ }else if(tab==='team'){
   const selector=node('section','sheet-roster');
   selector.append(node('h4','','Équipe · ordre de départ au combat'));
   for(const [index,member] of snapshot.team.entries()){
@@ -187,7 +187,7 @@ export function renderAdventureSheetViewV1({
    choose.type='button';choose.setAttribute('aria-pressed',String(member.isSelected));
    choose.addEventListener('click',()=>onSelectCreature?.(member.instanceId));
    row.append(choose);
-   if(tab==='team'&&onMoveCreature){
+   if(onMoveCreature){
     for(const direction of ['up','down']){
      const button=node('button','sheet-roster-move',direction==='up'?'↑':'↓');
      button.type='button';button.disabled=(direction==='up'&&index===0)||
@@ -199,7 +199,7 @@ export function renderAdventureSheetViewV1({
      row.append(button);
     }
    }
-   if(tab==='team'&&!member.isActive&&member.hp!==0&&onMakeActive){
+   if(!member.isActive&&member.hp!==0&&onMakeActive){
     const active=node('button','sheet-roster-active','Commencer avec');
     active.type='button';active.addEventListener('click',()=>onMakeActive(member.instanceId));
     row.append(active);
@@ -222,14 +222,12 @@ export function renderAdventureSheetViewV1({
   });
   card.append(statGrid(c.stats,{
    availablePoints:c.availablePoints,
-   onAllocate:tab==='stats'?onAllocate:null
+   onAllocate
   }));
   if(Array.isArray(c.skills)&&Array.isArray(c.resistances))card.append(ownedCombatPanel(c,resolveCombatIcon));
   content.push(card);
-  if(tab==='team'){
-   content.push(hint('Sélectionne une créature, consulte sa fiche et modifie son ordre. '+
-    'La première créature non KO commencera le prochain combat. Les points sont individuels.'));
-  }
+  content.push(hint('Sélectionne une créature pour consulter sa fiche, attribuer ses points ou modifier son ordre. '+
+   'La première créature non KO commencera le prochain combat. Les points sont individuels.'));
  }else if(tab==='inventory'){
   const section=node('section','sheet-inventory');
   const heading=node('div','sheet-inventory-heading');
@@ -401,7 +399,7 @@ export function renderAdventureSheetViewV1({
      const line=node('div','sheet-collection-member');
      line.append(node('span','',`Niveau ${member.level} · ${member.place}`));
      if(member.place==='équipe'&&onOpenOwnedCreature){
-      const open=node('button','','Voir ses statistiques');
+      const open=node('button','','Voir sa fiche');
       open.type='button';open.addEventListener('click',()=>onOpenOwnedCreature(member.instanceId));
       line.append(open);
      }

@@ -825,3 +825,9 @@ body[data-adventure-item-embed="npc"] #adventure-status{
 .sheet-combat-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
 .sheet-combat-description{font-size:13px;line-height:1.45;margin:2px 0;overflow-wrap:anywhere}
 .sheet-combat-resistance .sheet-stat-source{overflow-wrap:anywhere}
+
+/* Use the existing result dialog for a confirmed permanent loss. */
+.adventure-result-losses{border:1px solid #d98b86;border-radius:10px;padding:10px 12px;margin:10px 0;color:#ffcec8;background:#542b31;font-weight:600;overflow-wrap:anywhere}
+.adventure-result-losses[hidden]{display:none}
+.adventure-result-losses p{margin:0}
+.adventure-result-losses p+p{margin-top:8px}

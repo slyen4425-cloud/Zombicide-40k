@@ -1455,3 +1455,7 @@ START publisher 179942c17092c8ca0810b244ce8c9b43e3d5df2d, checkpoint `checkpoint
 
 ## 2026-12-01 — publication sécurité transitions Exploration #613
 START publisher de7e1cf6af3ad7bdb17e9d0d992452207c6e8d71, checkpoint/gensrpg-start-portal-safe-publisher-2026-12-01. Branche work/capture-portal-safe-publisher-20261201. Candidat source 6534cb39098aa09524babda49693c8099c797bbc, dérivé du candidat #722 déjà certifié afin de préserver Encourager et dézoom. Exploration main 695c34d8770ac064843ce41286b767399c5252a3 : CI 46753013071 et Pages 46753013221 SUCCESS, 1685 tests et scénario Chromium panne/reprise. Combat et visuels inchangés. Périmètre : manifests et transport natif, tests byte-identiques, aucune donnée sauvegardée ni copie de moteur. #722 reste intacte, ne pas publier un pin antérieur après ce lot. NON GREEN avant CI source et publisher exactes, Pages HTTPS et preuve de SHA.
+
+
+## 02/12 — publication Alpha + brume (NON GREEN)
+Checkpoint checkpoint/gensrpg-before-alpha-fog-publisher-20261202, main fe6338f6e2938a2fa895332076d3b1abefb44217. Candidat Capture ce9bff607a32bd03048648f26e6ad8401701527e, Exploration 0ae096c45f41505bd5af3c947909d4fb3a15e9a8 (#612/#596), CI main 46801540130 et Pages 46801540648 : vérifier conclusions exactes avant fusion. Transport natif, manifeste et SHA-256 auteur, brume et WorldDocument byte-identiques ; aucun autre changement de moteur, Combat, idles, sauvegardes. Raccord opt-in Monster InvoC, aucun univers personnalisé modifié. CI source/publisher et vraie preuve HTTPS obligatoires.

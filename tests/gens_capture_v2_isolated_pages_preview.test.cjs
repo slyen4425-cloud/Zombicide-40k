@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='0ae096c45f41505bd5af3c947909d4fb3a15e9a8';
+const certifiedEncouragerExplorationSha='8c7b60e7d6326537aa8711b63a3241162699ef0d';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'0ae096c45f41505bd5af3c947909d4fb3a15e9a8',
+ assert.equal(source.exploration.sha,'8c7b60e7d6326537aa8711b63a3241162699ef0d',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -353,7 +353,7 @@ const certifiedErgonomieSha='7dd03a1aa718e6e71ecfb95519db430a002e0bff'; // #563 
 const certifiedTesterDoorsSha='e17fc0f9cd17c67755024653691fe4653048d305'; // #554: CI 45624477145, Pages 45624477116 and 45640176867 SUCCESS, identical renderer blob.
  // The stair fix changes navigation and sprite presentation only. Its
  // canonical south terrain renderer remains byte-identical to recoveredWorld.
- const expectedOfficialRendererBlob=explorationSha===certifiedEncouragerExplorationSha?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':explorationSha===certifiedPlayRevisionSha?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':explorationSha===certifiedGraphicIndexedDbSha?'0ad5f4d95840eed5204063eb76cff073c591ffee':[certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)?'f9dc12bd8979625828347b51f0805853da44f3f4':[certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)?'82e230a2095bceecfdc7e566d3bddaf63f3c2dbc': [certifiedUniversePlaySha,certifiedWildEncounterSha,certifiedWildBehaviorSha,certifiedHudSha,certifiedDirectMerchantSha,certifiedFinalMerchantSha,certifiedTesterDoorsSha,certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)
+ const expectedOfficialRendererBlob=explorationSha===certifiedEncouragerExplorationSha?'69739593d8eef1acbe1304acb19c131b98ccf27b':explorationSha===certifiedPlayRevisionSha?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':explorationSha===certifiedGraphicIndexedDbSha?'0ad5f4d95840eed5204063eb76cff073c591ffee':[certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)?'f9dc12bd8979625828347b51f0805853da44f3f4':[certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)?'82e230a2095bceecfdc7e566d3bddaf63f3c2dbc': [certifiedUniversePlaySha,certifiedWildEncounterSha,certifiedWildBehaviorSha,certifiedHudSha,certifiedDirectMerchantSha,certifiedFinalMerchantSha,certifiedTesterDoorsSha,certifiedLightingSha,certifiedDoorPromptSha,certifiedDecorAssetsSha,certifiedWildVictorySha,certifiedWorldQuotaSha,certifiedErgonomieSha,certifiedLivingWaterSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedPlayRevisionSha,certifiedEncouragerExplorationSha].includes(explorationSha)
    ?'19b0c9822048381793cd705f7cfcb2d4cdc207fa'
    :[certifiedNov23NavigationAllowSha,certifiedNov23StairsAuthoringSha,certifiedMerchantDialogSha].includes(explorationSha)
    ?'98c70979a719b2bad48a35df972bb880b6a62f5e'
@@ -1271,13 +1271,13 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'d7384931ccd8157ceb918db9bb87e14d0b7a62c9');
+ assert.equal(provenance.source.commit,'1a148bfc355f8d02e98c5fb129ff7d9d76aa11ee');
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
- assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536');
+ assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,46801540130);
+ assert.equal(pins.exploration.certifiedCiRun,46835706561);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','48bc1ced4635ebac3097f2290aa43677289ae66b'],
+  ['vendor/exploration-lab/sculpt-lab.html','bdc06ba0ad04ebf15ba8325ec663fa77bbbb0012'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
@@ -1349,4 +1349,27 @@ test('Alpha official bytes and fog native owners are transported without a secon
  assert.equal(sha256(world),manifest.sha256);
  assert.ok(read(trial,owner+'sculpt-lab.html').includes('world-fog-enabled'));
  assert.equal(fs.existsSync(path.join(trial,'assets/worlds/Monde_alpha.world.json')),false);
+});
+
+
+test('PWA ships the four combined Exploration corrections byte-identically from the official owner',()=>{
+ const owner='vendor/exploration-lab/';
+ for(const [rel,expected] of [
+  ['src/core/sculpt-native-contact-library-v1.js','ed41c9be669f2f893b3040658ea26a3caf05feac'],
+  ['src/core/world-object-contact-mask-v1.js','5618bf23db28fc4dbf840ca6d99fd7d1afb6bf76'],
+  ['src/assets/sculpt-contact-import-v1.js','5b70369e972144a2f0456bccfec41f8e46b5547a'],
+  ['src/world/world-object-placement-model.js','536492afa1c1cddeb43b0d2c58e382e7d85bbe99'],
+  ['src/render/sculpt-local-hero-occlusion-v1.js','c835f0a3d81fb071d8f42d30990a3b3a68a63362'],
+  ['src/core/sculpt-navigation-collision.js','f7beb01551bc1c31abda51a7b73fc4ea70d0a387'],
+  ['src/render/world-object-depth-v1.js','1a4a5e756dcbf18088927bd6d56821587c58db6a'],
+  ['src/sculpt-lab-main.js','01bb82a56bca1474b9ebe93bdbadc29d67117c74']
+ ]){
+  const b=read(trial,owner+rel);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
+ }
+ const manifestText=read(trial,owner+'src/core/sculpt-native-contact-library-v1.js').toString('utf8');
+ const manifest=JSON.parse(manifestText.slice(manifestText.indexOf(' = ')+3).trim().replace(/;$/,''));
+ assert.equal(manifest.eligible,246);
+ assert.equal(Object.keys(manifest.profiles).length,246);
+ assert.deepEqual(manifest.fallback,[]);
 });

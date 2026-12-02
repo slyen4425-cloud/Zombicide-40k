@@ -269,6 +269,7 @@ jobs:
             npc-editor.html
             play.html
             scripts
+            integration/combat-bridge
       # Real Adventure/Bestiary browser test must use the certified public
       # preview's ONE immutable author-visual pin. Never fake the catalog or
       # borrow a moving global-assets HEAD.
@@ -322,6 +323,9 @@ jobs:
           test -f _site/assets/gensrpg/capture-v2/shell-entry-v1.js
           test ! -e _site/assets/gensrpg/capture
           node tools/stage_capture_v2_labs.mjs combat-lab exploration-lab _site
+          # Test fixture only: the exact Exploration bridge imports ../../src from Combat.
+          # The published release still stages the original bridge at its existing URL.
+          cp exploration-lab/integration/combat-bridge/exploration-native-source-v1.js _site/vendor/combat-lab/examples/dom-demo/
           node tools/stage_capture_v2_official_visuals.mjs approved-adventure-visuals approved-public-preview/tools/capture_v2_pages_preview_pin.json _site
       - name: Capture C4 — WorldDocument réel Explorer traversant le réseau sans changement de fingerprint
         run: node --test tests/gens_capture_v2_room_world_lab_roundtrip_20261114.test.mjs

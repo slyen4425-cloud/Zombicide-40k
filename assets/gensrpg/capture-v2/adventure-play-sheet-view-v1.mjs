@@ -72,10 +72,19 @@ function statGrid(stats,{availablePoints=null,onAllocate=null}={}){
   cell.append(node('strong','sheet-stat-value',
    stat.baseValue===null?'—':stat.baseValue));
   cell.append(node('span','sheet-stat-bonus',
-   stat.gameHp?'Points Santé investis : +'+stat.allocated+' (déjà inclus)':
-    'Points attribués : +'+stat.allocated));
-  if(stat.gameHp)cell.append(node('small','sheet-stat-source',
-   'PV originaux au Labo : '+stat.authoredBaseHp));
+   (stat.gameHp?'Points Santé investis : +':'Points attribués : +')+stat.allocated+
+   (stat.gameHp||stat.ownedTotalValue!==undefined?' (déjà inclus)':'')));
+  if(stat.gameHp){
+   cell.append(node('small','sheet-stat-source','PV originaux au Labo : '+stat.authoredBaseHp));
+   if(stat.gainedGameHp!==undefined)cell.append(node('small','sheet-stat-source',
+    'PV de base en jeu : '+stat.baseGameMaxHp+' · Gain : +'+stat.gainedGameHp));
+  }else if(stat.authoredValue!==undefined){
+   cell.append(node('small','sheet-stat-source','Valeur de base : '+stat.authoredValue));
+  }
+  for(const effect of stat.details??[]){
+   const value=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2}).format(effect.value);
+   cell.append(node('small','sheet-stat-source',effect.label+' : '+value+' %'));
+  }
   if(onAllocate){
    const buttons=node('div','sheet-stat-actions');
    for(const count of [1,5]){

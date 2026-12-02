@@ -1271,7 +1271,7 @@ test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
 
 test('PWA transports exact native object interaction owners and transaction receipt, without a second runtime',()=>{
  const provenance=json(trial,'release-provenance.v1.json');
- assert.equal(provenance.source.commit,'66e6cdb79e3fc919f8516201e7c0a5fa6e69bfd4');
+ assert.equal(provenance.source.commit,'d7384931ccd8157ceb918db9bb87e14d0b7a62c9');
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');

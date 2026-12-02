@@ -461,7 +461,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await resumed.locator('#adventure-save-gallery [data-save-id="'+stored.sessionId+'"]').tap();
   await resumed.locator('#adventure-save-load').tap();
   await resumed.locator('#adventure-world-select option[value="gen-ci-capture-world"]').waitFor({state:'attached',timeout:45000});
-  await resumed.locator('#adventure-world-select').selectOption('gen-ci-capture-world');
+  assert.equal(await resumed.locator('#adventure-world-select').inputValue(),'','unbound historical save must use the active native draft, never Alpha');
   await resumed.locator('#adventure-play').tap();
   // Preserve the real-world assertion; if it fails, log the native iframe
   // state instead of guessing whether this is a slow boot or a contract error.

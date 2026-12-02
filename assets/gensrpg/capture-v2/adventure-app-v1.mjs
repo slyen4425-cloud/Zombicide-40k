@@ -1114,7 +1114,7 @@ async function refreshWorldChoices(saved=null){
  const epoch=++worldChoiceEpoch;
  const library=worldLibrary;
  const picker=$('adventure-world-select'),notice=$('adventure-world-status');
- const boundId=!activeCaptureRoom&&saved?.status==='playing'?saved.world?.mapRef:null;
+ const boundId=!activeCaptureRoom?saved?.world?.mapRef??null:null;
  const showBoundOnly=message=>{
   if(!boundId)return false;
   picker.replaceChildren(option('','Aucun monde local disponible'),option(boundId,boundId+' · partie enregistrée'));
@@ -1153,8 +1153,11 @@ async function refreshWorldChoices(saved=null){
  if(boundId)picker.value=boundId;
  else if(saved?.world?.mapRef&&worlds.some(w=>w.id===saved.world.mapRef))
   picker.value=saved.world.mapRef;
+ // Historical configured saves without a world binding must retain the native
+ // active-draft compatibility path. Alpha is a NEW game default only.
+ else if(saved&&!activeCaptureRoom)picker.value='';
  else if(worlds.some(w=>w.id===previous))picker.value=previous;
- else if(worlds.some(w=>w.id===worldAccess?.officialShowcase?.id))picker.value=worldAccess.officialShowcase.id;
+ else if(!saved&&!activeCaptureRoom&&worlds.some(w=>w.id===worldAccess?.officialShowcase?.id))picker.value=worldAccess.officialShowcase.id;
  text(notice,worlds.length
   ?worlds.length+' monde(s) enregistrés. Choisis celui de ton aventure avant de jouer.'
   :localPlayable

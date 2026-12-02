@@ -151,7 +151,8 @@ test('Alpha opt-in delegates to native release owner only in the default univers
  assert.deepEqual(calls.map(x=>[x.universeId,x.officialShowcase]),[[null,true],['custom',false],[null,false]]);
  const app=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-app-v1.mjs',import.meta.url),'utf8');
  const shell=readFileSync(new URL('../assets/gensrpg/capture-v2/shell-entry-v1.js',import.meta.url),'utf8');
- assert.match(app,/else if\(worlds.some\(w=>w.id===worldAccess\?\.officialShowcase\?\.id\)\)picker.value=worldAccess.officialShowcase.id/);
+ assert.match(app,/else if\(!saved&&!activeCaptureRoom&&worlds.some\(w=>w.id===worldAccess\?\.officialShowcase\?\.id\)\)picker.value=worldAccess.officialShowcase.id/);
+ assert.match(app,/else if\(saved&&!activeCaptureRoom\)picker.value=''/);
  assert.match(app,/if\(boundId\)picker.value=boundId/);
  assert.match(shell,/else if\(kind==='world'\)url.searchParams.set\('showcase','1'\)/);
 });

@@ -28,11 +28,33 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
    throw new TypeError('Statistique officielle incomplète');
   const measure=Array.isArray(card.measures)?card.measures.find(m=>m.key===stat.id):null;
   const isGameHp=stat.id==='health'&&vitals!==null;
+  // The official Combat projector has already added the instance wallet to the
+  // authored values. Use that result for every stat, never the static Bestiary.
+  const hasOwnedProjection=vitals?.statValuesById!=null;
+  const authoredValue=hasOwnedProjection?(vitals.authoredStatValuesById?.[stat.id]??0):
+   (typeof measure?.value==='number'&&Number.isFinite(measure.value)?measure.value:null);
+  const totalValue=hasOwnedProjection?(vitals.statValuesById[stat.id]??0):authoredValue;
+  const effects=vitals?.statEffects;
+  const details=[];
+  if(effects){
+   if(stat.damageChannel&&stat.damagePctPerPoint>0)
+    details.push(frozen({label:'Bonus de dégâts',value:effects.damagePctByChannel[stat.damageChannel]??0}));
+   if(stat.resistanceChannel&&stat.resistancePctPerPoint>0)
+    details.push(frozen({label:'Bonus de résistance',value:effects.resistancePctByChannel[stat.resistanceChannel]??0}));
+   if(stat.damageReductionPctPerPoint>0)
+    details.push(frozen({label:'Réduction générale des dégâts',value:effects.damageReductionPct}));
+   if(stat.chargeTimeReductionPctPerPoint>0)
+    details.push(frozen({label:'Réduction du temps de charge',value:effects.chargeTimeReductionPct}));
+   if(stat.outgoingDamagePctPerPoint>0)
+    details.push(frozen({label:'Bonus de dégâts généraux',value:effects.outgoingDamagePct}));
+  }
   return frozen({id:stat.id,label:isGameHp?'PV maximum en jeu':stat.label,
    allocated:selected.statAllocations?.[stat.id]??0,
-   baseValue:isGameHp?vitals.maxHp:
-    (typeof measure?.value==='number'&&Number.isFinite(measure.value)?measure.value:null),
-   ...(isGameHp?{gameHp:true,authoredBaseHp:vitals.labMaxHp}:{} )});
+   baseValue:isGameHp?vitals.maxHp:totalValue,
+   ...(hasOwnedProjection?{authoredValue,ownedTotalValue:totalValue,details:frozen(details)}:{}),
+   ...(isGameHp?{gameHp:true,authoredBaseHp:vitals.labMaxHp,
+    ...(typeof vitals.baseGameMaxHp==='number'?{baseGameMaxHp:vitals.baseGameMaxHp,
+     gainedGameHp:vitals.maxHp-vitals.baseGameMaxHp}: {})}:{} )});
  }));
  const catalog=new Map(rules.loot.items.map(item=>[item.id,item]));
  const stored=session.storedCreatures??[];

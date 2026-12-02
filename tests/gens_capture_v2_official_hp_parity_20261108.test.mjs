@@ -56,3 +56,86 @@ test('stat allocation is applied by official Combat BEFORE HP percentage, with n
  assert.equal(withBonus.maxHp,projectCaptureEncounterMaxHpV1(noBonus.baseMaxHp+5,.25));
  assert.equal(JSON.stringify(transfer),before);
 });
+
+import {adventurePlaySheetSnapshotV1} from '../assets/gensrpg/capture-v2/adventure-play-sheet-v1.mjs';
+import {allocateAdventureStatPointsV1,createAdventureSessionV1,SHOWCASE_ADVENTURE_RULES_V1} from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
+import {writeAdventurePlayingPartyV1} from '../assets/gensrpg/capture-v2/adventure-playing-party-grant-v1.mjs';
+import {readScopedAdventurePlayingPartyV1} from '../_site/vendor/exploration-lab/src/encounters/adventure-playing-party-v1.js';
+import {buildExplorationNativeCombatSourceV1} from '../_site/vendor/combat-lab/examples/dom-demo/exploration-native-source-v1.js';
+import {createCombatState} from '../_site/vendor/combat-lab/src/core/combat/combat-state.js';
+import {computeCombatDamageV1} from '../_site/vendor/combat-lab/src/core/combat/combat-damage-v1.js';
+
+test('spent points update the real sheet, saved wallet, native encounter fighter and damage without changing the existing HP policy',()=>{
+ const bundle=read('_site/vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json');
+ const registry=read('_site/vendor/combat-lab/data/capture/monster-capture-stat-registry.v1.json');
+ const progressionRules=read('_site/vendor/combat-lab/data/capture/monster-capture-progression-rules.v1.json');
+ const nativeSkillCatalog=read('_site/vendor/combat-lab/data/combat/skills/catalog.v1.json');
+ const baseFighterRules=read('_site/vendor/combat-lab/data/combat/fighters/maraileron.combat.json');
+ const speciesId='crea_crys_2',enemyId='crea_ailevent';
+ const record=bundle.creatureTransfers.find(v=>v.draft.id===speciesId);
+ assert.ok(record);
+ const cards=[{id:speciesId,name:'Gemmor',skills:[{state:'ready'}],
+  measures:Object.entries(record.statValues.values).map(([key,value])=>({key,value}))},
+  {id:enemyId,name:'Ailevent',skills:[{state:'ready'}]}];
+ const projector=createAdventureHpProjectorV1({creatureTransfers:bundle.creatureTransfers,
+  statRegistry:registry,projectOwnedStats:projectCaptureEncounterOwnedStatsV1,
+  projectStatEffects:projectCaptureStatEffectsV1,projectMaxHp:projectCaptureEncounterMaxHpV1});
+ const now='2026-12-02T03:00:00Z',sessionId='stat-test-session',worldId='stat-test-world';
+ const initial=createAdventureSessionV1({bestiaryCards:cards,starterId:speciesId,
+  rules:SHOWCASE_ADVENTURE_RULES_V1,ids:{sessionId,instanceId:'stat-test-owned'},now});
+ const original={...initial,status:'playing',world:{mapRef:worldId,position:null},
+  party:{active:{...initial.party.active,level:21,xp:40000,statAllocations:{}}}};
+ const disk=new Map(),storage={getItem:k=>disk.get(k)??null,setItem:(k,v)=>disk.set(k,v)};
+ const combatSha=read('assets/gensrpg/capture-v2/source-pins-v1.json').combat.sha;
+ const publicationGrant={schema:'gensrpg.capture.v2.published-encounters.v1',version:1,
+  sessionId,worldId,combatSha,allowedCreatureIds:[speciesId,enemyId]};
+ const make=(points)=>{
+  let session=original;
+  if(points)for(const statId of ['health','defense','earth','speed'])
+   session=allocateAdventureStatPointsV1({session,registry,statId,points,now});
+  session=JSON.parse(JSON.stringify(session)); // same serialized save, not a second wallet
+  const projected=adventurePlaySheetSnapshotV1({session,bestiaryCards:cards,
+   statRegistry:registry,projectCombatVitals:projector});
+  writeAdventurePlayingPartyV1({storage,session,world:{id:worldId},publicationGrant,combatSha,statRegistry:registry});
+  const adventureParty=readScopedAdventurePlayingPartyV1({storage,sessionId,worldId,
+   authorSha:combatSha,engineSha:combatSha,allowedCreatureIds:publicationGrant.allowedCreatureIds});
+  const party={id:adventureParty.partyRef,activeCreatureId:speciesId};
+  const source=buildExplorationNativeCombatSourceV1({snapshot:{schema:'capture-encounter-snapshot-v1',
+   version:1,source:'terrain',player:{partyRef:party.id},opponents:[{creatureId:enemyId}]},
+   party,adventureParty,showcaseCreatureTransfers:bundle.creatureTransfers,
+   showcaseSkillTransfers:bundle.skillTransfers,nativeSkillCatalog,statRegistry:registry,
+   progressionRules,baseFighterRules});
+  const state=createCombatState({fighters:source.fighters});
+  return {projected,state,adventureParty};
+ };
+ const zero=make(0),base=zero.state.fighters['local-1'];
+ const damage=(state,attackerId,targetId,channel)=>computeCombatDamageV1({state,attackerId,targetId,channel,baseDamage:100});
+ for(const points of [20,40,100]){
+  const result=make(points),fighter=result.state.fighters['local-1'];
+  const stats=Object.fromEntries(result.projected.creature.stats.map(s=>[s.id,s]));
+  assert.equal(result.projected.creature.availablePoints,400-4*points);
+  for(const id of ['health','earth','defense','speed']){
+   assert.equal(result.adventureParty.active.statAllocations[id],points);
+   assert.equal(fighter.statValuesById[id],(base.statValuesById[id]??0)+points);
+   assert.equal(stats[id].ownedTotalValue,fighter.statValuesById[id]);
+   if(id!=='health')assert.equal(stats[id].baseValue,fighter.statValuesById[id]);
+  }
+  assert.equal(stats.health.baseValue,fighter.maxHp);
+  assert.equal(stats.health.gainedGameHp,fighter.maxHp-base.maxHp);
+  assert.equal(fighter.maxHp,projectCaptureEncounterMaxHpV1((base.statValuesById.health??0)+points,.25));
+  assert.equal(fighter.damagePctByChannel.earth-(base.damagePctByChannel.earth??0),points);
+  assert.ok(Math.abs(fighter.resistancePctByChannel.earth-(base.resistancePctByChannel.earth??0)-points)<1e-8);
+  assert.ok(Math.abs(fighter.chargeTimeModifierPct-base.chargeTimeModifierPct+points)<1e-8);
+  assert.ok(Math.abs(fighter.damageReductionPct-base.damageReductionPct-points*.2)<1e-8);
+  assert.equal(damage(result.state,'local-1','opponent-1','earth').damageBonusPct-
+   damage(zero.state,'local-1','opponent-1','earth').damageBonusPct,points);
+  assert.equal(damage(result.state,'opponent-1','local-1','earth').resistancePct-
+   damage(zero.state,'opponent-1','local-1','earth').resistancePct,points);
+  const oldHit=damage(zero.state,'opponent-1','local-1','fire');
+  const newHit=damage(result.state,'opponent-1','local-1','fire');
+  assert.ok(newHit.damageReductionPct>=oldHit.damageReductionPct);
+  assert.ok(newHit.damage<=oldHit.damage);
+  assert.equal(JSON.stringify(result.state.fighters['opponent-1']),JSON.stringify(zero.state.fighters['opponent-1']));
+ }
+ assert.deepEqual(original.party.active.statAllocations,{});
+});

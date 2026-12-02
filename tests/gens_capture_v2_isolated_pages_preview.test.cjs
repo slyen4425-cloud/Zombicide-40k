@@ -655,8 +655,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'ff35ab6d8e0ab04d8a1eb785c87013c21756cfd0');
- assert.equal(pins.combat.certifiedCiRun,46615483064);
+ assert.equal(pins.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
+ assert.equal(pins.combat.certifiedCiRun,46934922075);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
  assert.equal(previewPin.officialVisuals.sha,'3169aaf8ead839683b40d9a17ce4ad1b8ff8cfb6');
@@ -668,8 +668,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'ff35ab6d8e0ab04d8a1eb785c87013c21756cfd0');
- assert.equal(source.combat.certifiedCiRun,46615483064);
+ assert.equal(source.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
+ assert.equal(source.combat.certifiedCiRun,46934922075);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
  assert.equal(previewPin.officialVisuals.sha,'3169aaf8ead839683b40d9a17ce4ad1b8ff8cfb6');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
@@ -875,7 +875,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'ff35ab6d8e0ab04d8a1eb785c87013c21756cfd0');
+ assert.equal(pinned.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -973,7 +973,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'ff35ab6d8e0ab04d8a1eb785c87013c21756cfd0');
+ assert.equal(pins.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1282,7 +1282,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','910a8c520dd01828a03a378215ffc2de70f0a85c'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','f0cfd5385a5ed31e0eabe97ab9b44937399c7cfe'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ece2174efc038f2187a65046780356c730e9e317'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
@@ -1379,8 +1379,8 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
 test('PWA ships the certified owned-stat projection, sheet and view from #727',()=>{
  for(const [file,expected] of [
   ['adventure-hp-projection-v1.mjs','9f246cebfe90a45fc29a6ad54e6261ebe4139b17'],
-  ['adventure-play-sheet-v1.mjs','48f6c920de11ef503dfa1135f471bea35a5b4d55'],
-  ['adventure-play-sheet-view-v1.mjs','0f15a1d130b151efab31c04e418826c26e716b8a']
+  ['adventure-play-sheet-v1.mjs','f92de93ec5cf6a79a9dae1699bb553312779f58f'],
+  ['adventure-play-sheet-view-v1.mjs','40fcc4afdb33659aa57f3098b39cc7d7d4e6ae06']
  ]){
   const b=read(trial,'assets/gensrpg/capture-v2/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -1407,3 +1407,19 @@ test('PWA ships the certified owned-stat projection, sheet and view from #727',(
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
  });
+
+
+test('PWA ships exact Combat-owned skill and resistance projection #407 and its certified Capture presentation',()=>{
+ for(const [file,expected] of [
+  ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','110a43b87706caafa1a4de675b872bd3c1216aec'],
+  ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','96bda9af4fa6c5a39b24530976a4ad2daaafccd2'],
+  ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','214c6aabd4363cd6730d89bf16a1fd1f865b3dcb'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','50f348b60087ce47831244ecacb630b39c9296c6'],
+  ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','1d5587aadb341777d67de2df96c0a35419e663d6']
+ ]){
+  const b=read(trial,file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
+ }
+ const app=read(trial,'assets/gensrpg/capture-v2/adventure-app-v1.mjs').toString('utf8');
+ assert.match(app,/captureBestiaryCardsV1\(\{\.\.\.input,ownedActor:actor\}\)/);
+});

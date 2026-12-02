@@ -271,6 +271,132 @@ test('Adventure applies the saved World Builder arena and commits a native encou
   server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
  }
 });
+
+ // Regression from the author's exported Gorille furieux NPC (2026-12-02).
+ // Exact gameplay fields, real import and durable storage. A generated opaque
+ // test sprite substitutes only the artwork, so no personal media is published.
+ test('real Aventure imports a personal aggressive wild Gorice and opens its native level-10 combat',
+ {timeout:180000},async()=>{
+  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+  let browser,context;
+  try{
+   browser=await chromium.launch({headless:true});
+   context=await browser.newContext({viewport:{width:932,height:430},hasTouch:true,
+    locale:'fr-FR',serviceWorkers:'block'});
+   await context.addInitScript(()=>{window.supabase={createClient:()=>({})};});
+   const page=await context.newPage();
+   await page.route('https://cdn.jsdelivr.net/**',route=>route.abort());
+   const base='http://127.0.0.1:'+server.address().port;
+   await page.goto(base+scope+'index.html',{waitUntil:'domcontentloaded'});
+   await enterAdventureFromOfficialCaptureHub(page);
+   const adventure=page.frameLocator('#gensCaptureV2Root iframe');
+   await adventure.locator('#adventure-start-new').tap();
+   const starter=await chooseStarterThroughBestiary(adventure,{id:'crea_lumilo',name:'Lumilo'});
+   await adventure.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({state:'attached',timeout:45000});
+   await adventure.locator('#adventure-world-select').selectOption('');
+   await adventure.locator('#adventure-create').tap();
+   assert.equal((await readSelectedAdventureSave(adventure.locator('#adventure-create'))).world.mapRef,null);
+   const fixture=await starter.evaluate(async(_,vendor)=>{
+    const [{createBlankWorldBuilderDraft,setAreaEncounterRandomEnabled},{openWorldDocumentReleaseAccessV1},
+     {importUserNpcBundleV1},{createUserNpcStoreV1}]=await Promise.all([
+     import(vendor+'src/builder/world-builder-draft.js'),
+     import(vendor+'src/storage/world-document-release-access-v1.js'),
+     import(vendor+'src/actors/user-npc-definition-v1.js'),
+     import(vendor+'src/storage/user-npc-store-v1.js')
+    ]);
+    const id='npc.user.'+crypto.randomUUID();
+    const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
+    const ctx=canvas.getContext('2d');ctx.fillStyle='#567';ctx.fillRect(256,128,512,768);
+    const png=canvas.toDataURL('image/png').split(',')[1];
+    const npc={schema:'gensrpg.map-actor-npc.v1',version:1,kind:'wild',name:'Gorille furieux',
+     movement:{mode:'wander',radius:90},dialogue:'braaaaa',questId:'',trainerTeamId:'',merchantId:'',
+     wildBehavior:{mode:'aggressive',detectionRadius:100,disengageRadius:180,returnHome:true,cooldownSeconds:8},
+     wildCreature:{creatureId:'gorice',level:10,npcInstance:{schema:'capture-npc-opponent-instance-v1',
+      statAllocations:{health:150,speed:20,glace:15,defense:50}}}};
+    const imported=importUserNpcBundleV1(JSON.stringify({
+     schema:'gensrpg-exploration-user-npc-bundle-v1',version:1,
+     definition:{schema:'gensrpg-exploration-user-npc-v1',version:1,id,name:'Gorille furieux',role:'wild',
+      mapVisual:{schemaVersion:1,assetId:id+'.base',role:'npc',animation:{mode:'image'},
+       targetHeight:62,mirrorHorizontal:true,sourceFacingX:-1,anchorOverride:{x:null,y:null},
+       shadow:{enabled:true,widthRatio:.58,heightRatio:.16,opacity:.24},
+       motion:{idleAmplitude:.1,walkAmplitude:3.2,idleFrequency:1.25,walkFrequency:5.4}},
+      npc,assets:[{id:id+'.base',width:1024,height:1024,mimeType:'image/png',base64:png}]}
+    }));
+    const store=createUserNpcStoreV1();await store.put(imported);
+    const stored=await store.get(imported.id);
+    let world=createBlankWorldBuilderDraft({id:'adventure-personal-wild-pages-test',width:36*28,height:24*21});
+    world=setAreaEncounterRandomEnabled(world,world.initialAreaId,false);
+    const area=world.areas.find(item=>item.id===world.initialAreaId);
+    const spawn=area.spawns.find(item=>item.id===world.initialSpawnId);
+    const actorId=crypto.randomUUID();
+    // Exactly the linked reusable PNJ placement used by the authoring editor:
+    // no in-map override, no fake catalog, no manual battle launch.
+    area.actors.push({id:actorId,actorDefinitionId:stored.id,x:spawn.x+70,y:spawn.y,npc:null});
+    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+    if(!access.durable)throw Error('Native durable WorldDocument owner required');
+    await access.saveDraft(world,await access.readDraft());
+    const saved=await access.readDraft();
+    if(saved?.id!==world.id)throw Error('World fixture not durably committed');
+    return {actorId,definitionId:stored.id,worldId:world.id,npc:stored.npc};
+   },scope+'vendor/exploration-lab/');
+   assert.equal(fixture.npc.wildBehavior.mode,'aggressive');
+   assert.equal(fixture.npc.wildCreature.creatureId,'gorice');
+   assert.deepEqual(fixture.npc.wildCreature.npcInstance.statAllocations,{health:150,speed:20,glace:15,defense:50});
+   await loadSavedAdventureThroughGallery(adventure);
+   await adventure.locator('#adventure-play').tap();
+   const map=adventure.frameLocator('#adventure-play-frame');
+   const canvas=map.locator('#sculpt-canvas');
+   await map.locator('#play-menu-button:visible').waitFor({timeout:45000});
+   const grant=await canvas.evaluate(()=>{
+    const sessionId=new URL(location.href).searchParams.get('adventureSession');
+    const key='gensrpg.capture.v2.published-encounters.v1:'+sessionId;
+    return JSON.parse(sessionStorage.getItem(key));
+   });
+   assert.ok(grant?.allowedCreatureIds.includes('gorice'),'Real Adventure published Bestiary must authorize Gorice');
+   const battle=map.locator('.combat-overlay__frame');
+   const fight=map.frameLocator('.combat-overlay__frame');
+   try{
+    await fight.locator('[data-bridge-status][data-ready="true"]').waitFor({state:'attached',timeout:45000});
+   }catch(error){
+    const diagnostic=await canvas.evaluate((id)=>({
+     play:window.__sculptPlayProbe?.(),encounter:window.__sculptEncounterProbe?.(),
+     actors:window.__sculptActorsProbe?.()?.actors,
+     definitionReady:window.__sculptActorsProbe?.()?.definitions?.includes(id),
+     wander:window.__sculptNpcWanderProbe?.(),
+     catalog:document.getElementById('actor-source-status')?.textContent,
+     status:document.getElementById('navigation-status')?.textContent,
+     sessionId:new URL(location.href).searchParams.get('adventureSession')
+    }),fixture.definitionId).catch(e=>({error:String(e)}));
+    throw new Error('Personal aggressive Gorice did not open a real Adventure combat: '+JSON.stringify(diagnostic),{cause:error});
+   }
+   const snapshot=await canvas.evaluate(async()=>{
+    const sessionId=new URL(location.href).searchParams.get('adventureSession');
+    const {readCombatHandoff}=await import('./src/encounters/combat-handoff-store.js');
+    return readCombatHandoff(localStorage,{sessionId})?.snapshot;
+   });
+   assert.equal(snapshot?.source,'npc-wild');
+   assert.equal(snapshot.context.wildActorId,fixture.actorId);
+   assert.deepEqual(snapshot.opponents,[fixture.npc.wildCreature]);
+   await fight.locator('[data-combat-arena]:visible').waitFor();
+   console.log('GENSRPG_PERSONAL_WILD_REAL_ADVENTURE_PROOF',JSON.stringify({
+    creatureId:snapshot.opponents[0].creatureId,level:snapshot.opponents[0].level,
+    source:snapshot.source,statAllocations:snapshot.opponents[0].npcInstance.statAllocations
+   }));
+   await fight.locator('[data-encounter-flee]').tap();
+   await battle.waitFor({state:'hidden'});
+   const resultDialog=adventure.locator('#adventure-result-dialog:visible');
+   await resultDialog.waitFor({timeout:15000});
+   assert.equal(await adventure.locator('#adventure-result-title').textContent(),'Fuite');
+   await adventure.locator('#adventure-result-close').tap();
+   await battle.waitFor({state:'detached'});
+   const saved=await readSelectedAdventureSave(adventure.locator('#adventure-play'));
+   assert.equal(saved.lastAward.outcome,'fled');
+  }finally{
+   await context?.close();await browser?.close();
+   server.closeAllConnections();await new Promise(resolve=>server.close(resolve));
+  }
+ });
+
 test('Adventure offers a duel, remembers the victory and starts aggressive trainer battles on approach',
  {timeout:180000},async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

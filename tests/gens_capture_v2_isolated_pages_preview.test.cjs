@@ -1145,7 +1145,7 @@ test('85 certified Genesis decor WebPs ship once with their exact native definit
 
 test('World Builder quota fix ships exact native storage owners',()=>{
  const owner='vendor/exploration-lab/';
- for(const [file,expected] of [["src/storage/world-document-web-storage-codec-v1.js","959dc6461a6d6d96ea38f009a2f4c810d413f2d2"],["src/builder/world-assembler-handoff.js","6964ad0d1c18c89b25f61485f66446335b0c605e"],["src/builder/exploration-world-document-library-v1.js","817c14a2072df06011b024dc18aefb5f02a908e2"],["src/storage/world-document-release-access-v1.js","702459a960960fc3474b7b1ba42796ca83bcc362"],["src/storage/world-document-indexeddb-store-v1.js","2d006661573225b5068ed3f00bd196de03bafded"],["src/storage/world-document-transactional-owner-v1.js","31d75b018cd04e56fdb070faa881aca4f873e11e"]]){
+ for(const [file,expected] of [["src/storage/world-document-web-storage-codec-v1.js","959dc6461a6d6d96ea38f009a2f4c810d413f2d2"],["src/builder/world-assembler-handoff.js","6964ad0d1c18c89b25f61485f66446335b0c605e"],["src/builder/exploration-world-document-library-v1.js","cc38d9c7a452a3ad07fefd91287ed6b2ddf96df0"],["src/storage/world-document-release-access-v1.js","cb9e02eb58af68245cc8c472a8d059093405df50"],["src/storage/world-document-indexeddb-store-v1.js","2d006661573225b5068ed3f00bd196de03bafded"],["src/storage/world-document-transactional-owner-v1.js","31d75b018cd04e56fdb070faa881aca4f873e11e"]]){
   const bytes=read(trial,owner+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }

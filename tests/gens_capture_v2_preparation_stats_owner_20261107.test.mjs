@@ -22,13 +22,15 @@ test('the creator still configures stat gains, and the existing game-only sheet 
  assert.match(html,/id="adventure-guest-allocate-stats"/,
   'creator permissions remain configurable');
  assert.match(html,/<dialog id="adventure-play-sheet"/);
- assert.match(html,/data-adventure-sheet-tab="stats"/);
+ assert.match(html,/data-adventure-sheet-tab="team"/);
+ assert.doesNotMatch(html,/data-adventure-sheet-tab="stats"/);
  assert.match(app,/if\(session\?\.status!=='playing'/,
   'allocation refuses sessions which are not in play');
  assert.match(app,/const changed=allocateAdventureStatPointsV1\(\{/,
   'one Core contract remains authoritative for stat points');
  assert.match(app,/play\.refreshParty\(changed\)/,
   'in-game official Exploration party is refreshed');
- assert.match(view,/onAllocate:tab==='stats'\?onAllocate:null/,
-  'only game sheet stats tab provides allocation buttons');
+ assert.match(view,/card\.append\(statGrid\(c\.stats,\{\s*availablePoints:c\.availablePoints,\s*onAllocate\s*\}\)\)/,
+  'the unified game creature tab provides allocation buttons');
+ assert.doesNotMatch(view,/tab==='stats'/);
 });

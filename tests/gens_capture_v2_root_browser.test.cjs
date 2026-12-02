@@ -414,8 +414,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await resumed.locator('#adventure-guest-edit-progression').isChecked(),true);
   assert.equal(await resumed.locator('#adventure-stat-wallet').count(),0,
    'preparing an adventure must never expose creature stat allocation');
-  assert.equal(await resumed.locator('[data-adventure-sheet-tab="stats"]').count(),1,
-   'the existing in-game sheet alone must keep the stats tab');
+  assert.equal(await resumed.locator('[data-adventure-sheet-tab="stats"]').count(),0,
+   'no duplicate statistics tab in the game sheet');
+  assert.equal(await resumed.locator('[data-adventure-sheet-tab="team"]').count(),1);
 
   // Alpha is now a real installed world, not a fabricated fallback. The
   // explicit empty compatibility choice keeps this historical test save unbound.
@@ -575,9 +576,11 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await resumed.locator('[data-adventure-sheet-tab="inventory"]').tap();
   assert.match(await resumed.locator('#adventure-sheet-content').textContent(),
    /Mon sac|pièces|inventaire/);
-  await resumed.locator('[data-adventure-sheet-tab="stats"]').tap();
+  await resumed.locator('[data-adventure-sheet-tab="team"]').tap();
   assert.match(await resumed.locator('#adventure-sheet-content').textContent(),
    /Points à répartir/);
+  assert.ok(await resumed.locator('#adventure-sheet-content .sheet-stat-actions button').count()>0,
+   'the same creature tab has real allocation controls');
   assert.equal(await resumed.locator('#adventure-sheet-content .sheet-stat-actions button:enabled').count(),0,
    'no free stats may be assigned at creature level one');
   const sameWhileOpen=await resumed.locator('#adventure-play-frame').evaluate(frame=>({

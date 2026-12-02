@@ -99,6 +99,7 @@ test('a hero against a wild creature may lose its own twice-encouraged creature 
  const view=projectAdventureCombatAwardV1({session:lost.session,award:lost.award,bestiaryCards:cards});
  assert.equal(view.title,'Partie terminée');
  assert.match(view.rows.find(row=>row.label==='Perte définitive').value,/768 XP/);
+ assert.deepEqual(view.lossMessages,['Créature du héros est mort définitivement au combat. Risque à la défaite : 20 %. Une pierre de 768 XP a été placée dans ton inventaire.']);
  const retry=commitAdventureCombatResultV1({...request,store,envelope,random:()=>assert.fail('risk rerolled')});
  assert.equal(retry.persisted,true);
  assert.equal(retry.applied,false);
@@ -225,4 +226,17 @@ test('Encourager has a separate advanced accordion and the native launch carries
  for(const id of ['enabled','hp','risk','xp'])assert.ok(panel.includes('id="adventure-encourage-'+id+'"'));
  assert.ok(html.includes('id="adventure-camera-max-dezoom"'));
  assert.ok(app.includes("url.searchParams.set('cameraMaxDezoom',String(result.session.rules.navigation?.maxDezoomPercent??200))"));
+});
+
+test('seven successful uses on defeat produce exactly 70% loss risk, not seven independent rolls',()=>{
+ const state=newGame();
+ const lost=resolve(state,()=>0.6999,receipt(state,{uses:7}));
+ assert.equal(lost.session.party.active,null);
+ assert.equal(lost.award.permanentLosses[0].riskPercent,70);
+ const survivor=resolve(state,()=>0.70,receipt(state,{uses:7}));
+ assert.equal(survivor.session.party.active.instanceId,'owned-starter');
+ assert.deepEqual(projectAdventureCombatAwardV1({session:survivor.session,award:survivor.award,bestiaryCards:cards}).lossMessages,[]);
+ const certain=resolve(state,()=>assert.fail('100% requires no random draw'),receipt(state,{uses:10}));
+ assert.equal(certain.award.permanentLosses[0].riskPercent,100);
+ assert.equal(certain.session.status,'finished');
 });

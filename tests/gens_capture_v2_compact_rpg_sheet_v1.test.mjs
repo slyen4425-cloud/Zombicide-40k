@@ -19,7 +19,8 @@ test('RPG profile dialogue is smaller yet accessible, mobile landscape touch tar
  assert.match(css,/#adventure-sheet-content\{[^}]*overflow-y:auto/);
 });
 test('official portraits, readable named statistics and 4 RPG tabs remain',()=>{
- for(const tab of ['hero','team','stats','inventory'])
+ assert.doesNotMatch(html,/data-adventure-sheet-tab="stats"/);
+ for(const tab of ['hero','team','collection','inventory'])
   assert.match(html,new RegExp('data-adventure-sheet-tab="'+tab+'"'));
  for(const sel of ['.sheet-profile-top','.sheet-portrait-frame',
   '.sheet-stat-grid','.sheet-stat-card','.sheet-vital'])

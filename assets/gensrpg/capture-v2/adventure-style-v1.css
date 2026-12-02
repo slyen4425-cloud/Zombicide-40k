@@ -816,3 +816,12 @@ body[data-adventure-item-embed="npc"] .adventure-head .eyebrow{display:none!impo
 body[data-adventure-item-embed="npc"] #adventure-status{
  display:block!important;width:100%;max-width:none!important;min-height:18px;
  font-size:12px!important;padding:3px 0!important}
+
+/* Native owned Combat view: compact skill descriptions and resistance breakdown. */
+.sheet-combat-heading{font-size:15px;color:#e2f9ef;margin:8px 0}
+.sheet-combat-skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:7px;margin-bottom:12px}
+.sheet-combat-title{display:flex;align-items:center;gap:8px;min-width:0}
+.sheet-combat-icon{width:32px;height:32px;object-fit:contain;flex-shrink:0}
+.sheet-combat-identity{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}
+.sheet-combat-description{font-size:13px;line-height:1.45;margin:2px 0;overflow-wrap:anywhere}
+.sheet-combat-resistance .sheet-stat-source{overflow-wrap:anywhere}

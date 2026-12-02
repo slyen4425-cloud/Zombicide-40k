@@ -6,7 +6,7 @@ import {
 import {adventureFragmentSpeciesRulesV1}
  from './adventure-fragments-v1.mjs';
 const frozen=value=>Object.freeze(value);
-export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry,projectCombatVitals=null,selectedInstanceId=null}={}){
+export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry,projectCombatVitals=null,projectOwnedCard=null,selectedInstanceId=null}={}){
  if(session?.status!=='playing')throw new Error('La fiche exige une partie Aventure en cours (playing)');
  if(statRegistry?.schema!=='capture-stat-registry-v1'||!Array.isArray(statRegistry.stats))
   throw new TypeError('Le registre officiel des statistiques Combat est requis');
@@ -23,6 +23,13 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   actor,hpMultiplier:rules.combat.hpMultiplier
  });
  const vitals=projectMember(selected);
+ // The existing Combat Bestiary projection owns all contextual skill prose and
+ // resistance values. Read the selected saved actor, never the species alone.
+ const ownedCard=projectOwnedCard===null?null:projectOwnedCard(selected);
+ if(projectOwnedCard!==null&&(!ownedCard||ownedCard.id!==selected.speciesId||
+  !Array.isArray(ownedCard.skills)||!Array.isArray(ownedCard.resistances)||
+  ownedCard.resistances.some(r=>!Number.isFinite(r.statBonus)||!Number.isFinite(r.amount)||!Number.isFinite(r.baseAmount))))
+  throw new Error('Projection officielle Combat des capacités et résistances indisponible');
  const stats=frozen(statRegistry.stats.map(stat=>{
   if(typeof stat?.id!=='string'||typeof stat?.label!=='string')
    throw new TypeError('Statistique officielle incomplète');
@@ -112,6 +119,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   ...(vitals?{maxHp:vitals.maxHp,baseMaxHp:vitals.baseMaxHp,labMaxHp:vitals.labMaxHp,
    hpPercent:vitals.hpPercent}:{}),
   availablePoints:available,stats,
+  ...(ownedCard?{skills:ownedCard.skills,resistances:ownedCard.resistances}:{}),
   portrait:card.portrait??null,
   elements:frozen(Array.isArray(card.elements)?card.elements.slice():[])
  });

@@ -29,7 +29,7 @@ import {resolveCaptureSoloPlayWorldV1} from './adventure-play-world-revision-v1.
 import {createAdventureRulesDraftStoreV1,projectAdventureMerchantDraftV1,reconcileAuthoredMerchantForSessionV1} from './adventure-rules-draft-v1.mjs';
 import {adventurePlaySheetSnapshotV1} from './adventure-play-sheet-v1.mjs';
 import {adventureOwnedCollectionV1} from './adventure-collection-v1.mjs';
-import {publishedCapturePortraitUrlV1} from './adventure-sheet-visual-v1.mjs';
+import {publishedCapturePortraitUrlV1,publishedCaptureVisualUrlV1} from './adventure-sheet-visual-v1.mjs';
 import {createAdventureStarterPickerV1} from './adventure-starter-picker-v1.mjs';
 import {renderAdventureSheetViewV1} from './adventure-play-sheet-view-v1.mjs';
 import {createAdventureCreatorDraftStoreV1} from './adventure-creator-draft-v1.mjs';
@@ -268,7 +268,7 @@ function adventurePerf(label,since=adventurePerfBootStart){
   Math.round(performance.now()-since)+'ms');
 }
 let officialCombatSha=null,officialStatRegistry=null;
-let officialCombatVitalsProjector=null;
+let officialCombatVitalsProjector=null,officialOwnedCardProjector=null;
 let store,portfolio,draftStore,creatorDraftStore,worldLibrary=null;
 let selectedUniverseId=null,universeWorldStorage=window.localStorage;
 // One official active-draft reader; cutover must replace it at composition,
@@ -478,10 +478,10 @@ async function fetchPublishedBestiary(){
   const {creatureTransfers,skillTransfers,statRegistry}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
+  const input={creatureTransfers,skillTransfers,assetCatalog:assets,statRegistry,nativeSkills:[]};
   return Object.freeze({
-   cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1({
-    creatureTransfers,skillTransfers,assetCatalog:assets,statRegistry,nativeSkills:[]
-   })),
+   cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
+   projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],
    combatSha:delivery.combat.sha,
    statRegistry,creatureTransfers
   });
@@ -513,12 +513,12 @@ async function fetchPublishedBestiary(){
    bundle.authorSha!==delivery?.combat?.sha||
    bundle.engineSha!==delivery.combat.sha)
   throw new Error('Bestiaire: transferts incompatibles avec la version Combat officielle publiée');
+ const input={creatureTransfers:bundle.creatureTransfers,
+  skillTransfers:bundle.skillTransfers,
+  assetCatalog:assets,statRegistry:stats,nativeSkills:skills.entries??[]};
  return Object.freeze({
-  cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1({
-   creatureTransfers:bundle.creatureTransfers,
-   skillTransfers:bundle.skillTransfers,
-   assetCatalog:assets,statRegistry:stats,nativeSkills:skills.entries??[]
-  })),
+  cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
+  projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],
   combatSha:delivery.combat.sha,
   statRegistry:stats,creatureTransfers:bundle.creatureTransfers
  });
@@ -1766,6 +1766,7 @@ function renderPlayingSheet(){
  const snapshot=adventurePlaySheetSnapshotV1({
   session,bestiaryCards:published,statRegistry:officialStatRegistry,
   projectCombatVitals:officialCombatVitalsProjector,
+  projectOwnedCard:currentSheetTab==='team'||currentSheetTab==='stats'?officialOwnedCardProjector:null,
   selectedInstanceId:currentSheetCreatureId
  });
  for(const button of document.querySelectorAll('[data-adventure-sheet-tab]')){
@@ -1780,6 +1781,7 @@ function renderPlayingSheet(){
   host:$('adventure-sheet-content'),snapshot,tab:currentSheetTab,
   portraitUrl,heroVisual:currentHeroVisual,collection,universeId:selectedUniverseId,
   resolveSpeciesPortrait:card=>publishedCapturePortraitUrlV1({card,moduleUrl:import.meta.url}),
+  resolveCombatIcon:asset=>publishedCaptureVisualUrlV1({asset,moduleUrl:import.meta.url}),
   onOpenOwnedCreature:instanceId=>{
    currentSheetCreatureId=instanceId;currentSheetTab='stats';renderPlayingSheet();
   },
@@ -3067,6 +3069,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   await loadOfficialItemTemplates();
   adventurePerf('boot after item catalog');
   officialStatRegistry=official.statRegistry;
+  officialOwnedCardProjector=official.projectOwnedCard;
   officialCombatVitalsProjector=createAdventureHpProjectorV1({
    creatureTransfers:official.creatureTransfers,statRegistry:officialStatRegistry,
    projectOwnedStats:projectCaptureEncounterOwnedStatsV1,

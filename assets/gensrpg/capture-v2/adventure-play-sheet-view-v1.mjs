@@ -102,9 +102,60 @@ function statGrid(stats,{availablePoints=null,onAllocate=null}={}){
  area.append(grid);
  return area;
 }
+// The DOM formats only native Combat view models: no damage or resistance math.
+const sheetNumber=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const signedPercent=value=>(value>0?'+':'')+sheetNumber.format(value)+' %';
+function ownedCombatIcon(asset,resolveCombatIcon){
+ const url=asset?resolveCombatIcon?.(asset):null;
+ if(!url)return null;
+ const img=node('img','sheet-combat-icon');img.src=url;img.alt='';img.loading='lazy';
+ return img;
+}
+function ownedCombatPanel(creature,resolveCombatIcon){
+ const panel=node('section','sheet-stats-panel sheet-owned-combat');
+ panel.append(node('h4','sheet-combat-heading','Capacités équipées'),
+  hint('Dégâts potentiels avec les statistiques actuelles, sur une cible neutre. Les résistances adverses, états et conditions du combat peuvent modifier le résultat.'));
+ const skills=node('div','sheet-combat-skills');
+ for(const skill of creature.skills){
+  const cell=node('article','sheet-stat-card sheet-combat-skill');
+  cell.dataset.ownedSkillSlot=skill.slot;
+  const heading=node('div','sheet-combat-title');
+  const icon=ownedCombatIcon(skill.icon,resolveCombatIcon);
+  if(icon)heading.append(icon);
+  const title=skill.state==='ready'?skill.name:skill.state==='empty'?'Emplacement libre':'Capacité indisponible';
+  const slot=skill.slot==='slot-ultimate'?'Ultime':'Capacité '+skill.slot.replace('slot-','');
+  const identity=node('div','sheet-combat-identity');
+  identity.append(node('small','sheet-stat-name',slot),node('strong','',title));
+  if(skill.state==='ready'&&skill.element)
+   identity.append(node('small','sheet-stat-name',elementLabel[skill.element]??skill.element));
+  heading.append(identity);cell.append(heading);
+  if(skill.state==='ready'){
+   if(Number.isFinite(skill.requiredLevel))cell.append(node('small','sheet-stat-source','Niveau requis : '+skill.requiredLevel));
+   for(const sentence of skill.explanation?.sentences??[])
+    cell.append(node('p','sheet-combat-description',sentence));
+  }
+  skills.append(cell);
+ }
+ panel.append(skills,node('h4','sheet-combat-heading','Résistances élémentaires'));
+ const grid=node('div','sheet-stat-grid');
+ for(const resistance of creature.resistances){
+  const cell=node('article','sheet-stat-card sheet-combat-resistance');
+  cell.dataset.ownedResistanceElement=resistance.element;
+  const heading=node('div','sheet-combat-title');
+  const icon=ownedCombatIcon(resistance.icon,resolveCombatIcon);
+  if(icon)heading.append(icon);
+  heading.append(node('span','sheet-stat-name',elementLabel[resistance.element]??resistance.element));
+  cell.append(heading,node('strong','sheet-stat-value',signedPercent(resistance.amount)),
+   node('small','sheet-stat-source','Naturelle : '+signedPercent(resistance.baseAmount)),
+   node('small','sheet-stat-source','Bonus stat. : '+signedPercent(resistance.statBonus)));
+  grid.append(cell);
+ }
+ panel.append(grid,hint('Une résistance négative correspond à une faiblesse. La défense générale est indiquée dans les caractéristiques.'));
+ return panel;
+}
 export function renderAdventureSheetViewV1({
  host,snapshot,tab,portraitUrl=null,heroVisual=null,collection=null,universeId=null,
- resolveSpeciesPortrait=null,onOpenOwnedCreature=null,onAllocate=null,
+ resolveSpeciesPortrait=null,resolveCombatIcon=null,onOpenOwnedCreature=null,onAllocate=null,
  onSelectCreature=null,onMoveCreature=null,onMakeActive=null,
  onSummonFragment=null,onUseFragmentXp=null,onUseItem=null,onUseXpStone=null,
  resolveFragmentIcon=null,resolveItemIcon=null
@@ -173,6 +224,7 @@ export function renderAdventureSheetViewV1({
    availablePoints:c.availablePoints,
    onAllocate:tab==='stats'?onAllocate:null
   }));
+  if(Array.isArray(c.skills)&&Array.isArray(c.resistances))card.append(ownedCombatPanel(c,resolveCombatIcon));
   content.push(card);
   if(tab==='team'){
    content.push(hint('Sélectionne une créature, consulte sa fiche et modifie son ordre. '+

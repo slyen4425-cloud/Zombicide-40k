@@ -539,11 +539,24 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await resumed.locator('[data-adventure-sheet-tab="team"]').getAttribute('aria-selected'),'true');
   assert.equal(await resumed.locator('#adventure-sheet-content .sheet-roster-pick').count(),3,
    'the native map team sheet must show all three saved creatures');
+  const ownedCombat=resumed.locator('#adventure-sheet-content .sheet-owned-combat');
+  await ownedCombat.waitFor({state:'visible'});
+  assert.equal(await ownedCombat.locator('[data-owned-skill-slot]').count(),5,
+   'all five official Combat slots must be shown on the actual in-game sheet');
+  assert.ok(await ownedCombat.locator('.sheet-combat-description').count()>0,
+   'ready equipped skills must show the official contextual prose');
+  assert.match(await ownedCombat.locator('[data-owned-resistance-element="earth"]').textContent(),
+   /Naturelle : .*Bonus stat\. :/);
+
   assert.match(await resumed.locator('#adventure-open-sheet').textContent(),/Inventaire/);
   assert.equal(await resumed.locator('#adventure-play-team-count').textContent(),'3');
   await resumed.locator('#adventure-sheet-content .sheet-roster-pick').nth(1).tap();
   assert.equal(await resumed.locator('#adventure-sheet-content .sheet-roster-pick[aria-pressed="true"]').count(),1,
    'selecting a reserve creature must update the same team sheet');
+  assert.equal(await ownedCombat.locator('[data-owned-skill-slot]').count(),5,
+   'switching creature must preserve the native skill projection');
+  assert.ok(await ownedCombat.locator('[data-owned-resistance-element]').count()>0);
+
   await resumed.locator('[data-adventure-sheet-tab="hero"]').tap();
   assert.match(await resumed.locator('#adventure-sheet-content').textContent(),
    /Héros|Progression/);

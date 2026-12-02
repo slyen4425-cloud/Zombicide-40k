@@ -139,3 +139,44 @@ test('spent points update the real sheet, saved wallet, native encounter fighter
  }
  assert.deepEqual(original.party.active.statAllocations,{});
 });
+
+
+import {captureBestiaryCardsV1} from '../_site/vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js';
+
+test('owned Adventure sheet consumes real Combat skill and resistance projections, including per-instance allocations',()=>{
+ const bundle=read('_site/vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json');
+ const registry=read('_site/vendor/combat-lab/data/capture/monster-capture-stat-registry.v1.json');
+ const catalog=read('_site/vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
+ const native=read('_site/vendor/combat-lab/data/combat/skills/catalog.v1.json');
+ const input={creatureTransfers:bundle.creatureTransfers,skillTransfers:bundle.skillTransfers,
+  assetCatalog:catalog,statRegistry:registry,nativeSkills:native.entries??[]};
+ const cards=captureBestiaryCardsV1(input),speciesId='crea_crys_2';
+ const baseCard=cards.find(c=>c.id===speciesId);
+ assert.ok(baseCard);
+ const before=JSON.stringify(baseCard);
+ const now='2026-12-02T03:00:00Z';
+ const initial=createAdventureSessionV1({bestiaryCards:cards,starterId:speciesId,
+  rules:SHOWCASE_ADVENTURE_RULES_V1,ids:{sessionId:'owned-skill-session',instanceId:'gemmor-a'},now});
+ const actor={...initial.party.active,level:21,xp:40000,statAllocations:{}};
+ const session={...initial,status:'playing',world:{mapRef:'owned-skill-world',position:null},
+  party:{active:actor,reserve:[{...actor,instanceId:'gemmor-b'}]}};
+ const projectOwnedCard=actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0];
+ const snapshot=(save,selectedInstanceId)=>adventurePlaySheetSnapshotV1({session:save,bestiaryCards:cards,
+  statRegistry:registry,selectedInstanceId,projectOwnedCard});
+ const first=snapshot(session,'gemmor-a').creature;
+ let changed=allocateAdventureStatPointsV1({session,registry,statId:'nature',points:40,instanceId:'gemmor-b',now});
+ changed=allocateAdventureStatPointsV1({session:changed,registry,statId:'earth',points:40,instanceId:'gemmor-b',now});
+ const persisted=JSON.parse(JSON.stringify(changed));
+ const grown=snapshot(persisted,'gemmor-b').creature;
+ assert.equal(grown.skills.length,5);
+ assert.equal(grown.skills[0].name,first.skills[0].name);
+ assert.match(first.skills[0].explanation.sentences.join(' '),/17,25 dégâts de Nature/);
+ assert.match(grown.skills[0].explanation.sentences.join(' '),/23,25 dégâts de Nature/);
+ const earth=grown.resistances.find(r=>r.element==='earth');
+ assert.equal(earth.baseAmount,35);assert.equal(earth.statBonus,55);assert.equal(earth.amount,90);
+ assert.equal(grown.resistances.find(r=>r.element==='nature').amount,55);
+ assert.deepEqual(snapshot(persisted,'gemmor-a').creature.skills,first.skills);
+ assert.deepEqual(snapshot(persisted,'gemmor-a').creature.resistances,first.resistances);
+ assert.equal(JSON.stringify(baseCard),before);
+ assert.deepEqual(session.party.reserve[0].statAllocations,{});
+});

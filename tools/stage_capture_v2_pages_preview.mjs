@@ -145,7 +145,9 @@ const certifiedAlphaFogSha='0ae096c45f41505bd5af3c947909d4fb3a15e9a8';
 // Exact certified combined tree is an ancestor of official main c52295ee, with no file changes.
 const certifiedContactDepthOcclusionSha='8c7b60e7d6326537aa8711b63a3241162699ef0d';
 const certifiedObjectDefaultsSha='d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1'; // #619 exact CI 46868992422 and Pages 46868992467 SUCCESS.
-const officialCityAssetReleases=[certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
+// Certified #618 tree is identical to official main d5a3fc4, no file differences.
+const certifiedNpcReadinessSha='f8b5f52aa38d397a2c371b20191f5f42b3e59b7a';
+const officialCityAssetReleases=[certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
@@ -493,7 +495,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=[certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

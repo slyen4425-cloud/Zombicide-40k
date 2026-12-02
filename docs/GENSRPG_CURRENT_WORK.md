@@ -1,3 +1,7 @@
+# 2026-12-02 — Raccord PWA #619 profondeur et collisions (NON GREEN)
+- START publisher main 0f5976f5bd3d40ea26617a554c521bbd61f3de25 (#729 statistiques publié et CI verte), checkpoint/gensrpg-before-object-defaults-20261202 ; source active 06804affa729b5b03b3d3b05ba992efc220edb67 -> dad9ac48aab51e6686a0e9cd9ea28e307b8697d5 (seuls pin Exploration et test exact modifiés).
+- Exploration main d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1, CI 46868992422 SUCCESS, Pages 46868992467 SUCCESS ; ancien pin ancêtre, renderer hauteur identique 69739593d8eef1acbe1304acb19c131b98ccf27b. Transport byte-identique Z automatique bâtiment +30, 275 masques source, choix import Auto/Obstacle/Franchissable. Pas de changement Combat, stats #727/#729, Alpha ou sauvegardes. Aucun asset dupliqué. Gates exactes source et publisher avant fusion ; recette visuelle mobile requise.
+
 ## 2026-11-27 — Raccord final du pont Combat durable, sans routes non validées (NON GREEN)
 - Capture #694 fusionnée fdf74e558e61bfe658a26f1ab4cdac19cae34c69 : CI 4/4 SUCCESS 46058412929/46058412725/46058412752/46058412796, arbre identique au candidat testé. Exploration #568 10165c5a895e4714a180fab52325d30fc09e092c : CI 46045210248 + assemblage 46045210243 SUCCESS, HTTPS exact SUCCESS. Renderer officiel inchangé 29cd0e76c5eee0faec1acfeb3a0a9ea589f062db. Nouvelles routes exclues.
 - Actualisation du seul publisher #693 ; conserver les corrections de tests navigateur déjà déposées, vérifier les vrais combats, reprise, poids et HTTPS final.

@@ -61,7 +61,7 @@ import {adventurePlaySheetSnapshotV1} from '../assets/gensrpg/capture-v2/adventu
 import {allocateAdventureStatPointsV1,createAdventureSessionV1,SHOWCASE_ADVENTURE_RULES_V1} from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
 import {writeAdventurePlayingPartyV1} from '../assets/gensrpg/capture-v2/adventure-playing-party-grant-v1.mjs';
 import {readScopedAdventurePlayingPartyV1} from '../_site/vendor/exploration-lab/src/encounters/adventure-playing-party-v1.js';
-import {buildExplorationNativeCombatSourceV1} from '../_site/vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-native-source-v1.js';
+import {buildExplorationNativeCombatSourceV1} from '../_site/vendor/combat-lab/examples/dom-demo/exploration-native-source-v1.js';
 import {createCombatState} from '../_site/vendor/combat-lab/src/core/combat/combat-state.js';
 import {computeCombatDamageV1} from '../_site/vendor/combat-lab/src/core/combat/combat-damage-v1.js';
 
@@ -124,7 +124,8 @@ test('spent points update the real sheet, saved wallet, native encounter fighter
   assert.equal(stats.health.gainedGameHp,fighter.maxHp-base.maxHp);
   assert.equal(fighter.maxHp,projectCaptureEncounterMaxHpV1((base.statValuesById.health??0)+points,.25));
   assert.equal(fighter.damagePctByChannel.earth-(base.damagePctByChannel.earth??0),points);
-  assert.equal(fighter.resistancePctByChannel.earth-(base.resistancePctByChannel.earth??0),points);
+  assert.ok(Math.abs(fighter.resistancePctByChannel.earth-(base.resistancePctByChannel.earth??0)-points)<1e-8);
+  assert.ok(Math.abs(fighter.chargeTimeModifierPct-base.chargeTimeModifierPct+points)<1e-8);
   assert.ok(Math.abs(fighter.damageReductionPct-base.damageReductionPct-points*.2)<1e-8);
   assert.equal(damage(result.state,'local-1','opponent-1','earth').damageBonusPct-
    damage(zero.state,'local-1','opponent-1','earth').damageBonusPct,points);

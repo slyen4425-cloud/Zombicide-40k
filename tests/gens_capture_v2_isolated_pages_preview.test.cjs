@@ -1261,7 +1261,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","a44a7459f3ec47dbdf09d23ba2a1212a9e0c1241"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","01bb82a56bca1474b9ebe93bdbadc29d67117c74"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }
@@ -1292,8 +1292,8 @@ test('PWA transports exact native object interaction owners and transaction rece
 
 test('PWA ships the certified wet object and native city module owners without copying artwork',()=>{
  for(const [file,expected] of [
-  ['src/world/sculpt-scene-preview.js','23cbbb46e3a46b97be20026271770a25c99c7a0d'],
-  ['src/render/sculpt-object-picking.js','6aee8cf0ec80ba599cc6d2fb3e9f5da0fd1f21f7'],
+  ['src/world/sculpt-scene-preview.js','4773381a6f3f865accbc8af298fef31b805997f5'],
+  ['src/render/sculpt-object-picking.js','714ea4cfee4e05233040c1f2a842c02f8536e6c9'],
   ['src/materials/road-border-catalog-v1.js','652d1e2097e38f2a4a93a16cf15944bb21891686'],
   ['src/render/road-border-renderer-v1.js','fda9193636815d56bbdc3f5d90fe9fc0babd264f']
  ]){
@@ -1322,7 +1322,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
 
 
 test('safe portal transition ships native owner byte-for-byte',()=>{
- for(const [file,expected] of [['src/sculpt-lab-main.js','a44a7459f3ec47dbdf09d23ba2a1212a9e0c1241'],['src/play/sculpt-play-visual-readiness-v1.js','91dfac06d61360b7998fd032237b438e1051edd7']]){
+ for(const [file,expected] of [['src/sculpt-lab-main.js','01bb82a56bca1474b9ebe93bdbadc29d67117c74'],['src/play/sculpt-play-visual-readiness-v1.js','91dfac06d61360b7998fd032237b438e1051edd7']]){
   const b=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
  }

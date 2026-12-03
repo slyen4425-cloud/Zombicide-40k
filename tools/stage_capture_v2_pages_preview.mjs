@@ -149,7 +149,7 @@ const certifiedObjectDefaultsSha='d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1'; // 
 const certifiedNpcReadinessSha='f8b5f52aa38d397a2c371b20191f5f42b3e59b7a';
 const certifiedWildFullHealthSha='8eb8afc091aecf8de2f19b0eadeaf1bfa14d2e17'; // #621, CI 46910901866; identical to merged main 4156ab9.
 const certifiedBoundCombatWorldSha='02f8dcf40678909522e1b70eaf634f1a3f707786'; // #622, CI 46985118032, identical to merged main cf2b448.
-const certifiedPassageModelsSha='d5bcce33042d915cf443e1970ff9dbb5c446a104'; // Native #624 + #623, main CI 47068302530.
+const certifiedPassageModelsSha='ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b'; // Native #624 + #623 + #626, main CI 47100991535; passage owners unchanged.
 const officialCityAssetReleases=[certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);

@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='d5bcce33042d915cf443e1970ff9dbb5c446a104';
+const certifiedEncouragerExplorationSha='ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'d5bcce33042d915cf443e1970ff9dbb5c446a104',
+ assert.equal(source.exploration.sha,'ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1278,7 +1278,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,47068302530);
+ assert.equal(pins.exploration.certifiedCiRun,47100991535);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','93f8cabeba7c1e1a5c14d2a9d9c326954363af6c'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
@@ -1465,7 +1465,14 @@ test('PWA ships corrected passage collisions, contextual atelier and model libra
  for(const action of ['model-save','model-load'])assert.ok(html.includes('data-passage="'+action+'"'),action);
  for(const action of ['export','import','apply'])assert.ok(html.includes('data-passage-model="'+action+'"'),action);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'d5bcce33042d915cf443e1970ff9dbb5c446a104');
- assert.equal(source.exploration.certifiedCiRun,47068302530);
+ assert.equal(source.exploration.sha,'ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b');
+ assert.equal(source.exploration.certifiedCiRun,47100991535);
  assert.equal(source.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
+});
+
+
+test('PWA ships the certified native 60 second portal readiness deadline',()=>{
+ const bytes=read(trial,'vendor/exploration-lab/src/play/sculpt-play-visual-readiness-v1.js');
+ assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),'0b9b0230794542ddaeb7270acf9426bcc6b8b7ef');
+ assert.match(bytes.toString('utf8'),/timeoutMs=60000/);
 });

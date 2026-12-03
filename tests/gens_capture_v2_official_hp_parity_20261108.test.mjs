@@ -218,23 +218,35 @@ test('native seven Encourager revivals flow through scoped Exploration result in
   adventureParty:party,showcaseCreatureTransfers:bundle.creatureTransfers,showcaseSkillTransfers:bundle.skillTransfers,
   nativeSkillCatalog,statRegistry:registry,progressionRules,baseFighterRules});
  const core={};runInNewContext(readFileSync(new URL('../assets/gensrpg/core/progression-v1.js',import.meta.url),'utf8'),core);
- const makeResult=uses=>{
+ const makeResult=(uses,{immediate=false,draw=()=>0.9999}={})=>{
   const combat=createCombatSession({fighters:source.fighters});
   const roster=createRosterSession({combatSession:combat,roster:source.roster,fighterConfigs:source.fighterConfigs,
-   battleFormat:source.battleFormat,encourage:{teamId:'local-1',reviveHpPercent:party.encourage.reviveHpPercent}});
+   battleFormat:source.battleFormat,encourage:{teamId:'local-1',reviveHpPercent:party.encourage.reviveHpPercent,
+    ...(immediate?{lossRiskPerUsePercent:party.encourage.lossRiskPerUsePercent}:{})},
+   encourageRandom:draw});
   const memberId=roster.snapshot()['local-1'].activeMemberId;
   const knockOut=()=>combat.replaceFighter('local-1',{...combat.snapshot().fighters['local-1'],hp:0,initialHp:0});
+  let loss;
   for(let i=1;i<=uses;i++){
    knockOut();
    const revived=roster.encourageKnockedOut('local-1',memberId);
    assert.equal(revived.ok,true);
    assert.equal(revived.encourageUses,i);
+   if(revived.outcome==='permanent_loss'){
+    assert.equal(combat.snapshot().fighters['local-1'].hp,0);
+    assert.equal(roster.encourageKnockedOut('local-1',memberId).outcome,'member_permanently_lost');
+    loss=revived.permanentLoss;
+    assert.equal(i,uses);
+    break;
+   }
+   assert.equal(revived.outcome,'encouraged');
   }
   knockOut();
   assert.equal(roster.replaceKnockedOut('local-1').outcome,'team_defeated');
   const members=projectAdventureCombatMembersV1({party,members:roster.snapshot()['local-1'].members,
    instanceIds:source.localInstanceIdsByMemberId});
-  assert.deepEqual(members,[{instanceId:'gemmor-encouraged',speciesId,hp:0,encourageUses:uses}]);
+  assert.deepEqual(members,[{instanceId:'gemmor-encouraged',speciesId,hp:0,encourageUses:uses,
+   ...(immediate?{encourageRiskResolved:true}:{}),...(loss?{permanentLoss:loss}:{})}]);
   return {version:1,snapshot,result:createCaptureCombatResult({encounterId:snapshot.encounterId,
    returnToken:snapshot.returnToken,outcome:'defeat',partyState:{activeCreatureId:speciesId,activeInstanceId:'gemmor-encouraged',hp:0,members}})};
  };
@@ -258,4 +270,20 @@ test('native seven Encourager revivals flow through scoped Exploration result in
  const ten=persist(makeResult(10),()=>assert.fail('100% must not roll'));
  assert.equal(ten.session.party.active,null);
  assert.equal(ten.award.permanentLosses[0].riskPercent,100);
+ // Real new engine → scoped bridge → persisted save. All randomness happens in
+ // native RosterSession; no Adventure mortality draw is permitted.
+ const never=()=>assert.fail('native loss must not reroll in Adventure');
+ let count=0;
+ const lostNow=makeResult(2,{immediate:true,draw:()=>++count===1?0.10:0.19});
+ assert.equal(count,2);
+ const immediateLoss=persist(lostNow,never);
+ assert.equal(immediateLoss.session.status,'finished');
+ assert.equal(immediateLoss.award.permanentLosses[0].riskPercent,20);
+ assert.equal(immediateLoss.award.permanentLosses[0].timing,'encourage');
+ assert.equal(immediateLoss.session.inventory.xpStones[0].xp,768);
+ const immediateSurvivor=persist(makeResult(7,{immediate:true}),never);
+ assert.equal(immediateSurvivor.award.permanentLosses,undefined);
+ assert.equal(immediateSurvivor.session.party.active.instanceId,'gemmor-encouraged');
+ const guaranteed=persist(makeResult(10,{immediate:true}),never);
+ assert.equal(guaranteed.award.permanentLosses[0].riskPercent,100);
 });

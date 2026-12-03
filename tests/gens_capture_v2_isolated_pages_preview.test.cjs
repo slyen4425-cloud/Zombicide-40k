@@ -661,8 +661,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  assert.equal(pins.combat.certifiedCiRun,46934922075);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'3169aaf8ead839683b40d9a17ce4ad1b8ff8cfb6');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,45683905164);
+ assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,47095379955);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -673,7 +673,7 @@ test('PWA stages Vipfer five Steel skills and exactly the eight approved author 
  assert.equal(source.combat.sha,'66d0697e6ea699be9c1680730e11342db9939e97');
  assert.equal(source.combat.certifiedCiRun,46934922075);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'3169aaf8ead839683b40d9a17ce4ad1b8ff8cfb6');
+ assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -1451,4 +1451,23 @@ test('native combat bridge authorizes only the immutable Adventure world, from c
  assert.match(fn,/worldId:world\.id/);
  assert.match(fn,/readScopedAdventurePublishedEncountersV1\(context\)/);
  assert.match(fn,/party\.partyRef!==handoff\.snapshot\.player\.partyRef\|\|party\.active\.hp===0/);
+});
+
+test('Carglasse face, back and icon resolve to the three corrected 512 RGBA files in the one public library',()=>{
+ const library='vendor/exploration-lab/capture-assets/';
+ const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ for(const [role,side,digest] of [
+  ['opponent','face','cf739d94d2366f2c4867d43e2ad6b202ccdc3002b3b93ac38f253a47e72cdf04'],
+  ['player','dos','ba977f6eed738cb6ff38c8fc15f7b37bfa3198c41e5d4d7c65ad06008d88800c'],
+  ['icon','icone','72ee8ed771de7f26f04724d0174d407de45e9170fb6896cda1b4e0e03851f9a6']
+ ]){
+  const matches=catalog.assets.filter(x=>x.id==='pack:capture:creature-carglasse-'+role+'-01');
+  assert.equal(matches.length,1);
+  assert.equal(matches[0].resource.file,'capture/creatures/carglasse/runtime/carglasse_'+side+'.png');
+  const png=read(trial,library+'assets/library/'+matches[0].resource.file);
+  assert.equal(png.readUInt32BE(16),512);
+  assert.equal(png.readUInt32BE(20),512);
+  assert.equal(png[25],6);
+  assert.equal(sha256(png),digest,'corrected Carglasse '+side+' must be staged byte-identical');
+ }
 });

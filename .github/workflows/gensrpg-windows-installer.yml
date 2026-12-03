@@ -42,3 +42,19 @@ jobs:
           name: GenSrpG-Windows-x64
           path: desktop/windows/dist/GenSrpG-Windows-0.1.0-x64.exe*
           if-no-files-found: error
+      - name: Test silent installation, shortcut and real GenSrpG window
+        working-directory: desktop/windows
+        run: |
+          $installer = Get-Item -LiteralPath 'dist/GenSrpG-Windows-0.1.0-x64.exe'
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { exit $install.ExitCode }
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          $link = Get-Item -LiteralPath (Join-Path $desktop 'GenSrpG.lnk')
+          $installed = (New-Object -ComObject WScript.Shell).CreateShortcut($link.FullName).TargetPath
+          if (!(Test-Path -LiteralPath $installed)) { throw 'Installed GenSrpG executable not found' }
+          $smoke = Join-Path $env:RUNNER_TEMP 'gensrpg-smoke-dependencies'
+          npm install --prefix $smoke --no-save --no-audit playwright@1.65.2
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:GENSRPG_TEST_PLAYWRIGHT = Join-Path $smoke 'node_modules/playwright'
+          node smoke.cjs $installed
+          exit $LASTEXITCODE

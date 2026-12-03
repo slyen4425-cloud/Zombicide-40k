@@ -1,0 +1,29 @@
+{
+  "name": "gensrpg-windows",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lanceur Windows de la PWA GenSrpG publiée",
+  "main": "main.cjs",
+  "scripts": {
+    "check": "node --check main.cjs",
+    "build": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "fr.gensrpg.windows",
+    "productName": "GenSrpG",
+    "files": ["main.cjs"],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "GenSrpG-Windows-${version}-x64.${ext}"
+    }
+  }
+}

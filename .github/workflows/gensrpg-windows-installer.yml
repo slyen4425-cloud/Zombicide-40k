@@ -1,0 +1,44 @@
+name: Build GenSrpG Windows installer
+
+on:
+  push:
+    branches:
+      - work/gensrpg-windows-fullscreen-launcher-2026-12-03
+    paths:
+      - desktop/windows/**
+      - .github/workflows/gensrpg-windows-installer.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/windows
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build Windows x64 installer
+        working-directory: desktop/windows
+        run: |
+          npm ci --omit=optional
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm run build
+          exit $LASTEXITCODE
+      - name: Check installer and write SHA-256
+        working-directory: desktop/windows/dist
+        run: |
+          $installer = Get-Item -LiteralPath 'GenSrpG-Windows-0.1.0-x64.exe'
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash
+          Set-Content -LiteralPath "${installer}.sha256" -Value "$hash  $($installer.Name)" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenSrpG-Windows-x64
+          path: desktop/windows/dist/GenSrpG-Windows-0.1.0-x64.exe*
+          if-no-files-found: error

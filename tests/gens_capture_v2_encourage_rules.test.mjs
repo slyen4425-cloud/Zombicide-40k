@@ -240,3 +240,28 @@ test('seven successful uses on defeat produce exactly 70% loss risk, not seven i
  assert.equal(certain.award.permanentLosses[0].riskPercent,100);
  assert.equal(certain.session.status,'finished');
 });
+
+test('native immediate loss is committed on victory, defeat or flee without a second mortality draw',()=>{
+ const initial=newGame();
+ const state={...initial,party:{...initial.party,reserve:[backup('owned-reserve')]}};
+ for(const outcome of ['victory','defeat','fled']){
+  const envelope=receipt(state,{uses:2,outcome});
+  const members=envelope.result.partyState.members;
+  members[0]={...members[0],encourageRiskResolved:true,permanentLoss:{riskPercent:20}};
+  members[1]={...members[1],encourageRiskResolved:true,hp:outcome==='defeat'?0:20};
+  const lost=resolve(state,()=>0.99,envelope);
+  assert.equal(lost.session.party.active.instanceId,'owned-reserve');
+  assert.equal(lost.award.permanentLosses[0].timing,'encourage');
+  assert.equal(lost.award.permanentLosses[0].riskPercent,20);
+  assert.equal(lost.session.inventory.xpStones[0].xp,768);
+  assert.match(projectAdventureCombatAwardV1({session:lost.session,award:lost.award,bestiaryCards:cards}).lossMessages[0],/Risque lors de l’encouragement : 20 %/);
+ }
+ const survived=receipt(initial,{uses:7});
+ survived.result.partyState.members[0].encourageRiskResolved=true;
+ const safe=resolve(initial,()=>assert.fail('native survivor must not reroll'),survived);
+ assert.equal(safe.session.party.active.instanceId,'owned-starter');
+ assert.equal(safe.award.permanentLosses,undefined);
+ const certain=receipt(initial,{uses:10});
+ Object.assign(certain.result.partyState.members[0],{encourageRiskResolved:true,permanentLoss:{riskPercent:100}});
+ assert.equal(resolve(initial,()=>assert.fail('native death must not reroll'),certain).session.status,'finished');
+});

@@ -970,7 +970,7 @@ export function applyAdventureCombatResultV1({
    throw new RangeError('Native Combat party members must match the saved Adventure roster');
   const byId=new Map();
   for(const raw of received){
-   const {encourageUses,...member}=object(raw,'native Combat member');
+   const {encourageUses,encourageRiskResolved,permanentLoss,...member}=object(raw,'native Combat member');
    const actor=exact(member,['instanceId','speciesId','hp'],'native Combat member');
    if(encourageUses!==undefined){
     if(rules.encourage?.enabled!==true)
@@ -980,7 +980,17 @@ export function applyAdventureCombatResultV1({
    const id=identity(actor.instanceId,'native Combat instanceId');
    if(byId.has(id))throw new RangeError('Duplicate native Combat member instanceId');
    number(actor.hp,'native Combat member HP');
-   byId.set(id,encourageUses===undefined?actor:{...actor,encourageUses});
+   if(encourageRiskResolved!==undefined&&(encourageRiskResolved!==true||rules.encourage?.enabled!==true))
+    throw new RangeError('Native Combat Encourager resolution mode is invalid');
+   if(permanentLoss!==undefined){
+    const loss=exact(permanentLoss,['riskPercent'],'native Combat permanent loss');
+    integer(loss.riskPercent,'native Combat permanent loss risk',1,100);
+    if(encourageRiskResolved!==true||!encourageUses||actor.hp!==0)
+     throw new RangeError('Native Combat permanent loss receipt is invalid');
+   }
+   byId.set(id,{...actor,...(encourageUses!==undefined?{encourageUses}:{}),
+    ...(encourageRiskResolved===true?{encourageRiskResolved:true}:{}),
+    ...(permanentLoss!==undefined?{permanentLoss}: {})});
   }
   nativeMembers=savedMembers.map(saved=>{
    const entry=byId.get(saved.instanceId);
@@ -990,6 +1000,9 @@ export function applyAdventureCombatResultV1({
   });
   if(byId.size!==nativeMembers.length)
    throw new RangeError('Native Combat has an unknown Adventure instance');
+  if(nativeMembers.some(member=>member.encourageRiskResolved)&&
+     nativeMembers.some(member=>member.encourageRiskResolved!==true))
+   throw new RangeError('Native Combat Encourager resolution mode is inconsistent');
   if(result.outcome==='defeat'&&nativeMembers.some(member=>member.hp>0))
    throw new RangeError('Native Combat team defeat conflicts with a living reserve');
  }
@@ -1022,13 +1035,24 @@ export function applyAdventureCombatResultV1({
  const defeated=result.outcome==='defeat';
  const {encourage}=rules;
  const losses=[],newStones=[];
- if(defeated&&encourage?.enabled&&nativeMembers){
+ if(encourage?.enabled&&nativeMembers){
   for(const [index,fighter] of nativeMembers.entries()){
-   const risk=Math.min(100,(fighter.encourageUses??0)*encourage.lossRiskPerUsePercent);
-   if(risk===0||(risk<100&&roll(random)*100>=risk))continue;
+   const immediate=fighter.encourageRiskResolved===true;
+   let risk;
+   if(immediate){
+    // Combat has already decided the outcome. Never reroll, including victory/flee.
+    if(!fighter.permanentLoss)continue;
+    risk=fighter.permanentLoss.riskPercent;
+   }else{
+    // Only historical handoffs created before the immediate-risk contract.
+    if(!defeated)continue;
+    risk=Math.min(100,(fighter.encourageUses??0)*encourage.lossRiskPerUsePercent);
+    if(risk===0||(risk<100&&roll(random)*100>=risk))continue;
+   }
    const saved=originalMembers[index];
    const xp=Number(BigInt(saved.xp)*BigInt(encourage.xpStoneSharePercent)/100n);
-   losses.push({instanceId:saved.instanceId,speciesId:saved.speciesId,riskPercent:risk,xp});
+   losses.push({instanceId:saved.instanceId,speciesId:saved.speciesId,riskPercent:risk,xp,
+    ...(immediate?{timing:'encourage'}:{})});
    newStones.push({sourceInstanceId:saved.instanceId,sourceSpeciesId:saved.speciesId,xp});
   }
  }

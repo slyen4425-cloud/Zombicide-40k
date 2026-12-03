@@ -44,7 +44,7 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
  const title=session.party.active===null?'Partie terminée':saved.outcome==='victory'?'Victoire':
   saved.outcome==='defeat'?'Défaite':'Fuite';
  const lossMessages=Object.freeze((saved.permanentLosses??[]).map(loss=>
-  name(loss.speciesId)+' est mort définitivement au combat. Risque à la défaite : '+loss.riskPercent+
+  name(loss.speciesId)+' est mort définitivement au combat. '+(loss.timing==='encourage'?'Risque lors de l’encouragement : ':'Risque à la défaite : ')+loss.riskPercent+
   ' %. Une pierre de '+loss.xp+' XP a été placée dans ton inventaire.'));
  return Object.freeze({title,outcome:saved.outcome,lossMessages,
   rows:Object.freeze([

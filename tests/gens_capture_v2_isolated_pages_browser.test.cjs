@@ -343,6 +343,32 @@ test('Adventure applies the saved World Builder arena and commits a native encou
    assert.equal(fixture.npc.wildCreature.creatureId,'gorice');
    assert.deepEqual(fixture.npc.wildCreature.npcInstance.statAllocations,{health:150,speed:20,glace:15,defense:50});
    await loadSavedAdventureThroughGallery(adventure);
+   // Pause ONLY the actual scoped Combat HTML request while changing the
+   // authoring world through its native owner. The playing map and grant
+   // remain untouched. Then load the same real Combat page normally.
+   let switched=null,switchError=null;
+   await page.route(url=>url.pathname.endsWith('/exploration-encounter.html')&&url.searchParams.has('adventureSession'),async route=>{
+    if(route.request().resourceType()!=='document'||switched){await route.continue();return;}
+    try{
+     const host=page.frames().find(f=>f.url().includes('/assets/gensrpg/capture-v2/adventure.html'));
+     if(!host)throw Error('Adventure owner frame missing');
+     switched=await host.evaluate(async({vendor,expected})=>{
+      const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1}]=await Promise.all([
+       import(vendor+'src/builder/world-builder-draft.js'),import(vendor+'src/storage/world-document-release-access-v1.js')
+      ]);
+      const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+      if(!access.durable)throw Error('Durable owner required');
+      const current=await access.readDraft();
+      if(current?.id!==expected)throw Error('Expected playing world before editor switch: '+current?.id);
+      const foreign=createBlankWorldBuilderDraft({id:'foreign-editor-world-'+crypto.randomUUID(),width:36*28,height:24*21});
+      await access.saveDraft(foreign,current);
+      const actual=await access.readDraft();
+      if(actual?.id!==foreign.id)throw Error('Editor switch not committed');
+      return {playingWorldId:expected,activeEditorWorldId:actual.id};
+     },{vendor:scope+'vendor/exploration-lab/',expected:fixture.worldId});
+     await route.continue();
+    }catch(error){switchError=String(error);await route.abort();}
+   });
    await adventure.locator('#adventure-play').tap();
    const map=adventure.frameLocator('#adventure-play-frame');
    const canvas=map.locator('#sculpt-canvas');
@@ -367,13 +393,18 @@ test('Adventure applies the saved World Builder arena and commits a native encou
      status:document.getElementById('navigation-status')?.textContent,
      sessionId:new URL(location.href).searchParams.get('adventureSession')
     }),fixture.definitionId).catch(e=>({error:String(e)}));
-    throw new Error('Personal aggressive Gorice did not open a real Adventure combat: '+JSON.stringify(diagnostic),{cause:error});
+    throw new Error('Personal aggressive Gorice did not open a real Adventure combat: '+JSON.stringify({diagnostic,switched,switchError}),{cause:error});
    }
    const snapshot=await canvas.evaluate(async()=>{
     const sessionId=new URL(location.href).searchParams.get('adventureSession');
     const {readCombatHandoff}=await import('./src/encounters/combat-handoff-store.js');
     return readCombatHandoff(localStorage,{sessionId})?.snapshot;
    });
+   assert.ok(switched&&!switchError,'actual foreign editor world switch must have occurred: '+switchError);
+   assert.equal(switched.playingWorldId,fixture.worldId);
+   assert.notEqual(switched.activeEditorWorldId,fixture.worldId);
+   assert.equal(grant.worldId,fixture.worldId);
+   console.log('GENSRPG_BOUND_COMBAT_WORLD_PROOF',JSON.stringify(switched));
    assert.equal(snapshot?.source,'npc-wild');
    assert.equal(snapshot.context.wildActorId,fixture.actorId);
    assert.deepEqual(snapshot.opponents,[fixture.npc.wildCreature]);

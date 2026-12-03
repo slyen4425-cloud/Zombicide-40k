@@ -12,8 +12,12 @@ test('the ONE published main Capture V2 candidate owns the corrected Aventure pr
  assert.doesNotMatch(html,/adventure-stat-wallet|adventure-stat-rows|adventure-stat-points-left/,
   'the published preparation must no longer expose an actionable stat wallet');
  assert.match(html,/<dialog id="adventure-play-sheet"/);
- assert.match(html,/data-adventure-sheet-tab="stats"/,
-  'the in-game official character sheet still owns stat allocation');
+ assert.match(html,/data-adventure-sheet-tab="team"/,
+  'the unified in-game creature sheet still owns stat allocation');
+ assert.doesNotMatch(html,/data-adventure-sheet-tab="stats"/);
+ const view=read(assembled+'assets/gensrpg/capture-v2/adventure-play-sheet-view-v1.mjs');
+ assert.match(view,/card\.append\(statGrid\(c\.stats,\{\s*availablePoints:c\.availablePoints,\s*onAllocate\s*\}\)\)/,
+  'the unified creature sheet preserves the allocation controls');
  assert.match(html,/id="adventure-stat-points-per-level"/,
   'creator still configures the progression policy');
 });

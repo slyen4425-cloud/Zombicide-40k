@@ -271,3 +271,21 @@ test('placed wild with invalid instance level never changes the Adventure save',
   assert.equal(JSON.stringify(fx.store.load()),before);assert.equal(fx.writes,writes);
  }
 });
+
+test('fixed trainer fragments are persisted in the same one-write CombatResult transaction',()=>{
+ const fx=fixture(),before=fx.store.load();
+ fx.store.save({...before,rules:{...before.rules,fragmentRecruitment:{
+  enabled:true,dropChancePercent:0}}});
+ const raw=envelope();
+ raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='fragment-guard';
+ raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+ raw.snapshot.context.trainerReward={currency:0,items:[{itemId:'fragment:real-wild',quantity:7}]};
+ const writes=fx.writes,receipt=commit(fx.store,raw);
+ assert.equal(receipt.applied,true);
+ assert.equal(fx.store.load().inventory.items['fragment:real-wild'],7);
+ assert.deepEqual(receipt.award.drops,[{itemId:'fragment:real-wild',quantity:7}]);
+ assert.equal(fx.writes,writes+1);
+ assert.equal(commit(fx.store,raw).applied,false);
+ assert.equal(fx.writes,writes+1);
+ assert.equal(fx.store.load().inventory.items['fragment:real-wild'],7);
+});

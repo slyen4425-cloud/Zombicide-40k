@@ -40,32 +40,43 @@ Les cartes possèdent déjà notamment des maisons, ponts, arbres, cascades et d
 - **Relais / auberge / gare / téléporteur narratif** : étapes et éventuels voyages ; les mécaniques ne sont pas présumées existantes.
 - Décliner l'architecture par **biome** (neige, forêt, littoral, volcanique, désert, marais) avec peu de variantes solides plutôt qu'une grande quantité de doublons.
 
-## D. Nouvelle idée de gameplay : arènes à champion persistant
+## D. Arènes à champion persistant
 
-### Concept confirmé par l'auteur — à noter, pas à développer
-1. Créer dans des villes ou zones choisies des **arènes visibles sur la carte**, à thème libre : **feu, eau, électricité, glace**, puis nature, terre, ombre, etc.
-2. Chaque arène démarre avec un **champion PNJ contrôlé par l'IA**, doté de son équipe de créatures.
-3. Un joueur qui bat ce champion **devient le champion actuel de l'arène** ; cette propriété est **enregistrée dans la partie / le monde partagé**, pas seulement affichée pendant le combat.
-4. Un nouveau challenger qui visite l'arène rencontre ce champion :
-   - **si le champion joueur est connecté et disponible dans la partie :** lui envoyer une **invitation à combattre en direct** ;
-   - **s'il est absent :** le challenger combat une **défense gérée par l'IA**, jouant **l'équipe explicitement choisie par le champion humain**.
-5. En cas de victoire du challenger, le **titre change de propriétaire** et est sauvegardé ; l'ancien champion perd le titre. Ainsi la prise de contrôle de l'arène crée une compétition durable entre joueurs (y compris parties familiales).
+**Conception précisée par le créateur le 4 décembre 2026.** Une arène est un bâtiment placé sur une carte dont les joueurs peuvent conquérir et défendre le titre. Les dix bâtiments élémentaires existent déjà dans le World Builder. La déclaration d’arène, la conquête, le duel sur invitation et les récompenses décrits ici sont du gameplay à développer. [Intégration des visuels dans Exploration](https://github.com/slyen4425-cloud/laboratoire_dynamique_exploration-/pull/373)
 
-### Déclinaisons d'assets pour les arènes
-- Bâtiment extérieur distinctif selon l'élément, entrée clairement visible, enseigne/bannière du champion.
-- Hall/vestibule, terrain de combat intérieur et décor thématique : volcan et braises (feu) ; bassin/cascades (eau) ; bobines/éclairs stylisés (électrique) ; cristaux/glace (glace).
-- Panneau affichant **nom du champion actuel**, ses couleurs et statut de défense ; éventuellement trophée/statue si retenu.
-- Les arènes doivent s'insérer dans les cartes existantes sans dupliquer le moteur 2,5D ni le moteur de combat.
+### Déclarer une arène et présenter son gardien
 
-### Règles et cas à arbitrer avant développement
-- Arènes **par monde, serveur, partie coopérative ou session familiale** ? Identité stable du propriétaire et sauvegarde partagée entre appareils.
-- Invitation **acceptée, refusée, sans réponse, joueur occupé, déconnexion en combat** : délai et politique de repli IA à définir (ne pas forcer un duel).
-- **Équipe de défense** : sélection et sauvegarde, limitation de niveau, modification possible, ordre/stratégie IA, snapshot au début du défi, validation des créatures.
-- **Conditions de victoire**, égalité/abandon, fraîcheur des données, défis simultanés, transfert atomique de possession, anti-abus et reprises après coupure.
-- Règles propres à chaque arène, type/élément obligatoire ou simple thème, nombre de challengers et de champions.
-- Récompenses, badges, rang, éventuel bonus de champion, durée de possession, rotation ou remise à zéro : **aucune règle figée pour l'instant**.
-- **Dépendance bloquante :** le PvP jouable en direct n'est pas développé ; planifier séparément de l'architecture PvP existante. L'IA défensive et les combats doivent réutiliser les propriétaires du Labo Combat, pas un second système.
+1. Dans le World Builder, l’auteur sélectionne un asset de bâtiment posé sur la carte et choisit **Déclarer comme arène**. La déclaration s’applique à cet exemplaire. Un second bâtiment utilisant le même visuel garde son propre rôle.
+2. Dans la fiche du bâtiment, l’auteur associe son intérieur et y place ou sélectionne un PNJ gardien. Il règle son apparence, son dialogue et son équipe avec les commandes du **dresseur amical**. Le joueur engage le défi en lui parlant. Le contrat existant accepte jusqu’à six créatures. [Profil du dresseur](https://github.com/slyen4425-cloud/laboratoire_dynamique_exploration-/blob/main/src/actors/user-npc-definition-v1.js) · [Configuration de l’équipe](https://github.com/slyen4425-cloud/laboratoire_dynamique_exploration-/blob/main/src/actors/map-actor-npc-settings-v1.js)
+3. L’arène présente **le bâtiment et son gardien actuel ensemble**. Proposition d’affichage : sur la carte, le bâtiment garde son visuel et son enseigne ouvre une fiche avec le nom et le portrait du détenteur. À l’intérieur, le gardien représente ce même détenteur. Au départ, c’est le PNJ créé par l’auteur. Après une conquête, ces deux vues affichent le nouveau champion.
+4. Le thème reste libre. Feu, eau, glace, nature ou électricité peuvent guider l’enseigne, les couleurs du champion et le décor intérieur. Le choix du terrain de combat conserve sa fonction dans le moteur existant. [Choix du terrain de combat](https://github.com/slyen4425-cloud/laboratoire_dynamique_exploration-/blob/main/src/world/world-combat-arena-v1.js)
 
+### Conquête et défense
+
+Le premier challenger affronte l’équipe du PNJ gardien, pilotée par l’IA. Une victoire confirmée lui donne le titre. Le nouveau champion peut choisir, ordonner et enregistrer l’équipe qui représentera l’arène pendant son absence ou après son refus. Une défaite du challenger laisse le titre au gardien. Le titre et la dernière défense enregistrée doivent survivre à la fermeture de la partie.
+
+| Situation lors d’un nouveau défi | Réponse du jeu |
+|---|---|
+| Le champion est présent et accepte | Le champion reçoit l’invitation. Son acceptation ouvre un duel direct avec le challenger. |
+| Le champion est présent et refuse | Le refus clôt l’invitation. Le challenger peut combattre immédiatement l’équipe de défense enregistrée, pilotée par l’IA. Le refus seul ne transfère aucun titre. |
+| Le champion est absent | Le challenger affronte cette même défense IA sans attendre la connexion du champion. |
+| Le challenger bat le champion ou sa défense IA | Il devient le nouveau gardien. L’arène affiche son identité et lui ouvre la configuration de la défense. L’ancien champion perd le titre. |
+
+**Continuité proposée.** À la première prise de titre, proposer l’équipe victorieuse comme défense initiale, sous réserve qu’elle soit éligible. Le champion peut ensuite la modifier. Au départ d’un défi, conserver la composition engagée pour que des modifications ultérieures ne changent pas le combat en cours. Ces choix restent à valider.
+
+### Récompense périodique facultative
+
+Le créateur envisage qu’une arène puisse attribuer à son champion une récompense spécifique toutes les **X unités de temps**. Prévoir dans la conception un réglage par arène pour activer cette règle, choisir la récompense dans le catalogue du jeu et fixer son intervalle. Sa nature, sa quantité et sa cadence restent ouvertes.
+
+Exemple de règle à valider : pour un intervalle choisi par l’auteur, un joueur doit rester champion pendant un intervalle complet pour acquérir la première récompense. La perte du titre clôt sa période de possession et ouvre celle du vainqueur. Une reconnexion ou deux appareils ne doivent jamais attribuer deux fois la même échéance. Restent à décider le cumul hors ligne, son plafond et le mode de remise, automatique ou à réclamer.
+
+### Responsabilités et vérifications prévues
+
+- **Exploration** porte le bâtiment placé, le lien vers l’intérieur, le PNJ initial et l’interaction. **Monster Capture / GenSrpG** porte l’identité du joueur, le détenteur persistant, sa défense enregistrée et les récompenses. **Combat** résout les combats IA et les duels. Le duel direct dépend d’une invitation et d’une session PvP opérationnelles.
+- Identifier l’arène dans son monde et rattacher chaque défi à l’arène, au détenteur au départ et à un identifiant de combat. En cas de victoires concurrentes ou de résultat reçu deux fois, appliquer une seule transition de titre pour la même possession. Une ancienne invitation ne doit pas permettre de défier un champion déjà remplacé.
+- Vérifier les parcours sur **deux joueurs** : première conquête contre le PNJ, défense victorieuse, duel accepté, refus avec repli IA, absence avec repli IA, changement de champion visible sur les deux appareils et restauration après reconnexion.
+- Vérifier deux exemplaires du même bâtiment, la modification de la défense pendant un défi, le passage d’une échéance de récompense au changement de champion et la répétition d’une demande de versement.
+- **Arbitrages de jeu restants** : portée du titre (monde, serveur ou partie familiale), délai d’une invitation sans réponse, champion occupé, déconnexion en plein duel, égalité ou abandon, éligibilité et niveaux de l’équipe, séquencement de défis simultanés, éventuels badges, rotation ou remise à zéro. L’absence et le refus explicite conduisent déjà à une défense IA dans la conception retenue.
 
 ## E. Idée combat à cadrer — retour forcé d'une créature KO (6 novembre 2026)
 **Statut : idée de gameplay confirmée par le créateur, à étudier ; non développée, aucun taux de risque ni règle définitive validés.**

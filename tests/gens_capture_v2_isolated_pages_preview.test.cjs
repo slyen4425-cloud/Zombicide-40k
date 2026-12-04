@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='fd13f8a4f292d867fdf9568aeb170811d5f187bb';
+const certifiedEncouragerExplorationSha='0bb7d253beeea6daf9f59d7533c933c89177f5d7';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'fd13f8a4f292d867fdf9568aeb170811d5f187bb',
+ assert.equal(source.exploration.sha,'0bb7d253beeea6daf9f59d7533c933c89177f5d7',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1263,7 +1263,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","d1ccc30de65218a903bc7036883c91a3b66ff1e5"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","dc7321359b73637aebf1742d16d776373c979763"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }
@@ -1278,13 +1278,13 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,47358390070);
+ assert.equal(pins.exploration.certifiedCiRun,47405893828);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','996485dbf4641143b6a2926e5fbe0245aee3bc63'],
+  ['vendor/exploration-lab/sculpt-lab.html','dd561e4384cd846ccaadacaa9c81733f33ee2673'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','5a5a5cea8b42a53ab98931c3f23ed0c31e465c3e'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','a366873b8654cf210d62a5d755df55eb912d9f8c'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
@@ -1295,7 +1295,7 @@ test('PWA transports exact native object interaction owners and transaction rece
 
 test('PWA ships the certified wet object and native city module owners without copying artwork',()=>{
  for(const [file,expected] of [
-  ['src/world/sculpt-scene-preview.js','0d3b9eecd6c1fd5b84b1f353915b7ea211921c7c'],
+  ['src/world/sculpt-scene-preview.js','0d6a33a1cbbb42ee6fdcf88c571e75db8405bc5d'],
   ['src/render/sculpt-object-picking.js','bd52890038df176c26612f13d92d20b0607aef5f'],
   ['src/materials/road-border-catalog-v1.js','652d1e2097e38f2a4a93a16cf15944bb21891686'],
   ['src/render/road-border-renderer-v1.js','fda9193636815d56bbdc3f5d90fe9fc0babd264f']
@@ -1325,7 +1325,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
 
 
 test('safe portal transition ships native owner byte-for-byte',()=>{
- for(const [file,expected] of [['src/sculpt-lab-main.js','d1ccc30de65218a903bc7036883c91a3b66ff1e5'],['src/play/sculpt-play-visual-readiness-v1.js','0b9b0230794542ddaeb7270acf9426bcc6b8b7ef']]){
+ for(const [file,expected] of [['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763'],['src/play/sculpt-play-visual-readiness-v1.js','0b9b0230794542ddaeb7270acf9426bcc6b8b7ef']]){
   const b=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
  }
@@ -1361,11 +1361,11 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
   ['src/core/sculpt-native-contact-library-v1.js','820d848b55392459b9c7715d679f162e78b06e97'],
   ['src/core/world-object-contact-mask-v1.js','5618bf23db28fc4dbf840ca6d99fd7d1afb6bf76'],
   ['src/assets/sculpt-contact-import-v1.js','5b70369e972144a2f0456bccfec41f8e46b5547a'],
-  ['src/world/world-object-placement-model.js','2b007fc0ec73d35fe37e6df17537408b9096c9a8'],
+  ['src/world/world-object-placement-model.js','6255cb6dcebe4e2e0660ddf78df4ef99e0057457'],
   ['src/render/sculpt-local-hero-occlusion-v1.js','4d1d53bd09f13f93a9171d223f82610c3d528fd8'],
   ['src/core/sculpt-navigation-collision.js','0d54f5f1b8cb7c5618aed04ec397139ea5ea1a3e'],
   ['src/render/world-object-depth-v1.js','1a4a5e756dcbf18088927bd6d56821587c58db6a'],
-  ['src/sculpt-lab-main.js','d1ccc30de65218a903bc7036883c91a3b66ff1e5']
+  ['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763']
  ]){
   const b=read(trial,owner+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
@@ -1404,7 +1404,7 @@ test('PWA ships the certified owned-stat projection, sheet and view from #727',(
  });
 
  test('certified native NPC readiness owners travel byte-for-byte in the PWA',()=>{
- for(const [rel,expected] of [['src/sculpt-lab-main.js','d1ccc30de65218a903bc7036883c91a3b66ff1e5'],['src/actors/npc-wander-runtime-v1.js','b7308ad8017a35a62abc3b3485b92607aee19338']]){
+ for(const [rel,expected] of [['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763'],['src/actors/npc-wander-runtime-v1.js','b7308ad8017a35a62abc3b3485b92607aee19338']]){
   const b=read(trial,'vendor/exploration-lab/'+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
@@ -1416,7 +1416,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','110a43b87706caafa1a4de675b872bd3c1216aec'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','96bda9af4fa6c5a39b24530976a4ad2daaafccd2'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','214c6aabd4363cd6730d89bf16a1fd1f865b3dcb'],
-  ['assets/gensrpg/capture-v2/adventure-style-v1.css','fa04e15ae2a5d24bd5a3240ede92ab817e9e20b5'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','75f670d349009ec9835058aad4f64a04a585bb50'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','1d5587aadb341777d67de2df96c0a35419e663d6']
  ]){
   const b=read(trial,file);
@@ -1456,7 +1456,7 @@ test('native combat bridge authorizes only the immutable Adventure world, from c
 
 // Native passage owners are transported byte-for-byte, never duplicated in Capture.
 test('PWA ships native passage collision owners and zone occlusion instead of retired atelier',()=>{
- for(const [rel,expected] of [["sculpt-lab.html","996485dbf4641143b6a2926e5fbe0245aee3bc63"],["src/sculpt-lab-main.js","d1ccc30de65218a903bc7036883c91a3b66ff1e5"],["src/core/sculpt-navigation-collision.js","0d54f5f1b8cb7c5618aed04ec397139ea5ea1a3e"],["src/core/sculpt-object-passage-mask-v1.js","ae378a1c21cf698d562fddcf5cdf396993396c66"],["src/core/sculpt-stair-traversal.js","82d97ad60ea988994c3be448ce311e840bd369aa"],["src/ui/sculpt-object-passage-controls-v1.js","fe90aed9cf8fc0d175ea25dbc80bfb564cd0d685"],["src/objects/object-passage-model-library-v1.js","20dcff8602c3fb949ee6bfc1837d83dfffee92a6"],["src/objects/object-passage-model-library-controls-v1.js","1e427ab36b3bc338f2188a3360f64245d0806bd2"],["src/storage/object-library-layout-store-v1.js","7a7f65d7f03f07e6e42c3a428a5339f9b34ac9e1"],["src/world/sculpt-scene-preview.js","0d3b9eecd6c1fd5b84b1f353915b7ea211921c7c"]]){
+ for(const [rel,expected] of [["sculpt-lab.html","dd561e4384cd846ccaadacaa9c81733f33ee2673"],["src/sculpt-lab-main.js","dc7321359b73637aebf1742d16d776373c979763"],["src/core/sculpt-navigation-collision.js","0d54f5f1b8cb7c5618aed04ec397139ea5ea1a3e"],["src/core/sculpt-object-passage-mask-v1.js","ae378a1c21cf698d562fddcf5cdf396993396c66"],["src/core/sculpt-stair-traversal.js","82d97ad60ea988994c3be448ce311e840bd369aa"],["src/ui/sculpt-object-passage-controls-v1.js","fe90aed9cf8fc0d175ea25dbc80bfb564cd0d685"],["src/objects/object-passage-model-library-v1.js","20dcff8602c3fb949ee6bfc1837d83dfffee92a6"],["src/objects/object-passage-model-library-controls-v1.js","1e427ab36b3bc338f2188a3360f64245d0806bd2"],["src/storage/object-library-layout-store-v1.js","7a7f65d7f03f07e6e42c3a428a5339f9b34ac9e1"],["src/world/sculpt-scene-preview.js","0d6a33a1cbbb42ee6fdcf88c571e75db8405bc5d"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,rel);
  }
@@ -1471,8 +1471,8 @@ test('PWA ships native passage collision owners and zone occlusion instead of re
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'fd13f8a4f292d867fdf9568aeb170811d5f187bb');
- assert.equal(source.exploration.certifiedCiRun,47358390070);
+ assert.equal(source.exploration.sha,'0bb7d253beeea6daf9f59d7533c933c89177f5d7');
+ assert.equal(source.exploration.certifiedCiRun,47405893828);
  assert.equal(source.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
 });
 
@@ -1543,7 +1543,7 @@ test('PWA ships exact canonical map occlusion model and independent hero clip',(
 
 test('published editors include the current NPC library, music catalog and seven recordings',()=>{
  const editors = [
-  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','27629956436b0b71bb73b2ef701b55c48c052317'],
+  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','10e7a7bf014f2a47ed300b438ce922169e75de09'],
   ['vendor/exploration-lab/combat-preview/src/assets/soundtrack-starter-catalog-v1.js','590fc9cfc6b50fce149a36272f725941c517e6f0']
  ];
  for (const [file,expected] of editors) {
@@ -1568,10 +1568,10 @@ test('published editors include the current NPC library, music catalog and seven
 test('PWA delivers exact certified creator theme modules and styles',()=>{
  const rel='assets/gensrpg/capture-v2/';
  for(const [name,expected] of [
- ['capture-ui-theme-v1.mjs','7c46a51938615215963938a115e1856cee52523d'],
- ['capture-ui-theme-editor-v1.mjs','95321b972d848fedc5ff454ed4a460e2f7134050'],
- ['shell-creator-presentation-v1.mjs','9aa0791e59426048a416750306da2b0d3e74e29d'],
- ['shell-style-v1.css','12910108d8e41c1cb25e77cce5f322abb319f7fc']
+ ['capture-ui-theme-v1.mjs','9736a212dae213355d46ba4c859e0cd2f63a33b3'],
+ ['capture-ui-theme-editor-v1.mjs','770efbc00ad7fc6ebbdc914521a174c28d90481f'],
+ ['shell-creator-presentation-v1.mjs','2502d76c9b27011f2252f2343c71f1cf00500a46'],
+ ['shell-style-v1.css','8f92c28408bdc88bb0167d3d082eb7011da0ff8e']
  ]){
   const b=read(trial,rel+name);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,name);
@@ -1590,4 +1590,259 @@ test('PWA ships the certified native bridge rail and diagonal rendering owners',
  const renderer=read(trial,'vendor/exploration-lab/src/render/sculpt-bridge-deck-layers.js').toString('utf8');
  assert.match(nav,/function nativeBridgeRailBlocked/);
  assert.match(renderer,/export function sculptBridgeDiagonalForegroundPolygon/);
+});
+
+
+test('PWA ships independent menu and game typography through the one theme owner',()=>{
+ const rel='assets/gensrpg/capture-v2/';
+ const theme=read(trial,rel+'capture-ui-theme-v1.mjs').toString('utf8');
+ const editor=read(trial,rel+'capture-ui-theme-editor-v1.mjs').toString('utf8');
+ const adventure=read(trial,rel+'adventure-app-v1.mjs').toString('utf8');
+ assert.match(theme,/export function projectCaptureUiThemeV1/);
+ assert.match(theme,/gameTypography/);
+ assert.match(editor,/Taille de police des menus/);
+ assert.match(editor,/Taille de police en jeu/);
+ assert.match(adventure,/projectCaptureUiThemeV1\(storedTheme,'game'\)/);
+ assert.match(adventure,/projectCaptureUiThemeV1\(storedTheme,'menu'\)/);
+});
+
+
+test('Unified PWA transports certified local encounters, arena authoring and all 46 approved Poule sprites',()=>{
+ for(const [rel,expected] of [
+ [
+  "src/actors/official-animal-presets-v1.js",
+  "24fcebf5217b10f918cd0153f00aecc1620fe122"
+ ],
+ [
+  "src/encounters/area-encounter-local-rules.js",
+  "ccfd153024ac3e69ed2a813364cadd6e9fe750f3"
+ ],
+ [
+  "src/ui/champion-arena-controls.js",
+  "87224bdca7870229a3240bea6c95c83f8c1c4a41"
+ ],
+ [
+  "src/world/champion-arena.js",
+  "e77886f5c005ccaf5f04b5d385071a1f6dd5fd18"
+ ],
+ [
+  "assets/exploration/actors/animals/catalog.json",
+  "510ff66c15504dcfc5064b421e6553c05ab3145f"
+ ],
+ [
+  "npc-editor.html",
+  "c48852c3f99dc26f03c04ecf039f1f827f3986be"
+ ],
+ [
+  "src/actors/npc-editor-v1.js",
+  "c5769947c359a1f7f74f535921db4789c662263c"
+ ],
+ [
+  "src/actors/actor-animation-zip-import-v1.js",
+  "8a42eb16cef30645d5030d8a7d5b8436814676ff"
+ ],
+ [
+  "src/actors/user-npc-definition-v1.js",
+  "35f8b314738920ddb11f135989638d0838cc8832"
+ ],
+ [
+  "src/encounters/encounter-controller.js",
+  "1e518178df27a5a5d1baf5577363ee27ed72d8a2"
+ ],
+ [
+  "src/encounters/sculpt-encounter-area-adapter.js",
+  "d5568c45ff0e1bac4f954d015d1ea63424612fa8"
+ ],
+ [
+  "src/world/world-area-model.js",
+  "fc89704355b54665da875c7d53ee038ce336102b"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/01.png",
+  "1983b2019670d02533988b446515c4cb8ac5af18"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/02.png",
+  "ffe64938ecc15ea893a95b59c529714684ec6dce"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/03.png",
+  "bde49edf0cfa769af9f6f9bc529d119b6212933a"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/04.png",
+  "668c62aca5fc895db788aac91957ad2d72600508"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/05.png",
+  "ca0345fee13c0bfad0544d63fa1ffac9596d31b4"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/E/06.png",
+  "b01a6ad9a01a4f9a6cc63d3750011787943fee36"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/01.png",
+  "9e5e92860cf4c079866b8a449fe628c3894e9995"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/02.png",
+  "438f31fab408659606e7005c4cf9eec686be9ec7"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/03.png",
+  "4b6095489dc6be8bbf62c606097282e2fbc612d4"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/04.png",
+  "22625207e18e4b19a22e02d5f6f51d14ec6f6ae1"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/05.png",
+  "e5331b3153a27b2eeec20abd0388b674b511f735"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/N/06.png",
+  "2eea5debdad967378da32d84c8238a27cb7ef216"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/01.png",
+  "f8b5726bf9c3ab982f32b2b82d6ddeda20adf66a"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/02.png",
+  "16a829dd4a7394a265be3d1d9763c806203ddcac"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/03.png",
+  "7daa3f116fe1474834c03d5e29e95e28dab4b407"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/04.png",
+  "7cb25e81b1ad37c4255914c8b82c6ff72f41b68e"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/05.png",
+  "b485db0e83069347f7e5ad88f1676d459083e26a"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NE/06.png",
+  "136d663fc9f15c0a06043cdf284d01e1136e88d3"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/01.png",
+  "2139a81d0b8b4773d7650ebe661b2a787fe549ee"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/02.png",
+  "3898139f306fe786b2e71d135f545ec0e4033bdf"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/03.png",
+  "a5b49d700103109880ebd660453aa94e33494396"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/04.png",
+  "18c5d8085cf776c246c097f8532727d59ebb6af2"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/05.png",
+  "ad0f613a96817409b0dea67517952f323b6dc35e"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/NW/06.png",
+  "301491bd7f9c16b11fc1ddb2fc6e1929305dd4e6"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/01.png",
+  "e8f3bd8372b95c2b2ba13f74fc8c21b74682869d"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/02.png",
+  "c1d996f4ac5623fb1bb9a9bdee3c256ccdac2bf8"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/03.png",
+  "5d392f8caa1a4f49a017390161579c7f47d49f74"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/04.png",
+  "b14bcf33bbf30a26957e13f7312e48d2edff1960"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/05.png",
+  "7d255b2cd2a77ccc85963ac04e8a25441da60f79"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/S/06.png",
+  "9374e095dc55c87c04e0f2ab3d70f8ebda3c52c1"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SE/01.png",
+  "8fd1612f95ef8644e9b79c97c7fa413d7932c1a3"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SE/02.png",
+  "34b74a57e4b775d2d36abab92fd4bd7724f0c15f"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SE/03.png",
+  "c935aa6e2e3e203d98465d4252aa9a29bb1ae272"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SE/04.png",
+  "59d1d89103476f8e4f89f0452b5dbed50b1cce01"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SE/05.png",
+  "1fdaef0b9c7b5a8787432af2eb5dd45556eac093"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SW/01.png",
+  "8b1613c2a4fffb07b13f9221b6b054c00c3b91bd"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SW/02.png",
+  "e4825cc1515edc0453c99cdebb74b975699b4cb2"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SW/03.png",
+  "0b4afaca19495071cdf0fb24b4550a3eb4d7ec6c"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SW/04.png",
+  "80a32f1bfdc206055dec56d4daea37f09d651995"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/SW/05.png",
+  "8f9508550898458d8ad05a0cc27d95e09127cd6d"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/01.png",
+  "80fc6b20ddef0419548d117ec1952bcfa99454cc"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/02.png",
+  "f83ec1bfe3470acb83290cf39fe2f49f9050cfa0"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/03.png",
+  "423870a3b40c669009494e9e66bee6406256e718"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/04.png",
+  "1c8f3ea4e21258732c776f9aa053b23704f26fe9"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/05.png",
+  "fd331eec550e242ab4cd68f464c5811c09f2ba45"
+ ],
+ [
+  "assets/exploration/actors/animals/poule/W/06.png",
+  "ec457cba78b27b7af226356d70d98c82c06885eb"
+ ]
+]){
+  const b=read(trial,'vendor/exploration-lab/'+rel);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
+ }
 });

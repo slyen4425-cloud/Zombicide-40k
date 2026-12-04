@@ -1,6 +1,7 @@
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
+import {readCaptureUiThemeV1,applyCaptureUiThemeV1} from './capture-ui-theme-v1.mjs';
 import {fetchOfficialAdventureJsonV1} from './adventure-official-json-v1.mjs';
 import {captureBestiaryCardsV1} from '../../../vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js';
 import {SOUNDTRACK_STARTER_CAPTURE_PROJECT_V1,SOUNDTRACK_STARTER_CATALOG_V1}
@@ -3039,6 +3040,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
    projects.requireReady(universeId); // Fail closed on incomplete owners.
    adventureStorage=createCaptureUniverseAdventureStorageV1(window.localStorage,universeId);
   }
+  if(!itemEditorParams.has('editor'))applyCaptureUiThemeV1(document.body,readCaptureUiThemeV1(window.localStorage,universeId));
   const legacyStore=createAdventureStoreV1({storage:adventureStorage,coreStorage:window.GensStorageV1});
   portfolio=createAdventurePortfolioStoreV1({
    storage:adventureStorage,coreStorage:window.GensStorageV1,legacyStore

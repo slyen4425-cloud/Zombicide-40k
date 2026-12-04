@@ -1,3 +1,12 @@
+# Capture V2 — thème d'interface V1 — 2026-12-04 — NON GREEN
+- Publisher main de départ d4f1e20cf7ea515cafae073b1d0b58936be66a1d ; checkpoint/gensrpg-start-capture-ui-theme-2026-12-04.
+- Source effective ec6e5e49d2a5592dc9658ed7e69b3a796e31f7b0 ; checkpoint/capture-ui-theme-source-20261204 ; work/capture-v2-ui-theme-source-20261204.
+- Propriétaire : présentation Capture, données versionnées par univers, Shell + Adventure. Aucun changement de règles, sauvegardes de jeu, pins des Labs, navigation ou assets.
+- V1 : polices système, couleurs, fond uni/contour/texte, rayon, taille, sélection, fond des dialogues, transparence, aperçu, JSON, sauvegarde/reset. Pas encore d'import images/polices, variantes par fenêtre, HUD ni habillage des Labs.
+- Risques : CSS spécifique, lisibilité, focus, isolation univers et restauration. Tests unitaires + recette Chromium vrai Shell -> Créateur -> Jouer -> dialogues, PC/Android paysage ; CI exacte, publication unique et HTTPS avant GREEN. Dernier checkpoint vert : non établi pour ce chantier.
+- Prochaine étape : intégrer la sentinelle navigateur et la gate publisher sur la dernière base réconciliée, puis compléter les médias et variantes.
+
+
 ## 2026-12-03 — Réconciliation Encourager / autres publications (NON GREEN)
 - Vérifié le pin publié 9ada56e1fbf9a7f90653bfbb02602ef051d127f5 et les PR concurrentes #738, #739, #740. #740 prépare Exploration main ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b, qui inclut les travaux de #738 (d5bcce33042d915cf443e1970ff9dbb5c446a104) et les quatre commits de transition portail. Fusion du candidat source #740 (61a6f886d76fd822713c56abf3aedc9ad01c4559) dans le candidat Encourager : deux fichiers disjoints, aucun écrasement de règles/visuels.
 - #739 visuels Carglasse : pin global-assets 4f94ba2f89d3388a3f681ef2b67122216df59bfb, CI 47095379955 ; publication indépendante en cours, ne pas rétablir son ancien pin. Relever main et l'ensemble des pins au moment de publier, conserver le dernier pin visuel validé. Ne pas fusionner les anciennes PR sources historiques.

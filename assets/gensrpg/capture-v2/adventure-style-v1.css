@@ -831,3 +831,23 @@ body[data-adventure-item-embed="npc"] #adventure-status{
 .adventure-result-losses[hidden]{display:none}
 .adventure-result-losses p{margin:0}
 .adventure-result-losses p+p{margin-top:8px}
+
+/* Capture creator theme V1. Only opted-in presentation elements; no navigation or hitbox changes. */
+
+body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){
+ font-family:var(--capture-theme-font,system-ui);color:var(--capture-theme-text,#f3fffb);
+ background:color-mix(in srgb,var(--capture-theme-window-bg,#102d36) calc(var(--capture-theme-opacity,1)*100%),transparent);
+ border-color:var(--capture-theme-border,#79cbb4);border-radius:var(--capture-theme-radius,14px);
+}
+body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,
+body[data-capture-theme=true] #adventure-open-sheet{
+ font-family:var(--capture-theme-font,system-ui);color:var(--capture-theme-text,#f3fffb);
+ font-size:var(--capture-theme-size,14px);border-color:var(--capture-theme-border,#79cbb4);
+ border-radius:var(--capture-theme-radius,8px);background:var(--capture-theme-button-bg,#173a45);
+}
+body:is([data-capture-theme-mode=text],[data-capture-theme-mode=outline]) :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:not([aria-selected=true]){background:transparent;box-shadow:none}
+body[data-capture-theme-mode=text] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:not([aria-selected=true]){border-color:transparent}
+body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:is(:hover,:focus-visible,[aria-selected=true]){color:var(--capture-theme-accent,#9be2d3);outline-color:var(--capture-theme-accent,#9be2d3)}
+body[data-capture-theme-effect=underline] dialog button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+body[data-capture-theme-effect=glow] dialog button:is(:hover,:focus-visible){text-shadow:0 0 8px var(--capture-theme-accent,#9be2d3)}
+body[data-capture-theme-effect=cursor] dialog button:is(:hover,:focus-visible)::before{content:'› ';color:var(--capture-theme-accent,#9be2d3)}

@@ -11,6 +11,9 @@ import {CAPTURE_OFFICIAL_BACKGROUND_ART_V1,captureOfficialArtByIdV1,
  captureOfficialArtUrlV1,captureOfficialLoadingArtUrlsV1}
  from './shell-official-art-v1.mjs';
 
+import {readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1} from './capture-ui-theme-v1.mjs';
+import {renderCaptureUiThemeEditorV1} from './capture-ui-theme-editor-v1.mjs';
+
 export const CAPTURE_SHELL_CREATOR_SETTINGS_PREFIX_V1=
  'gensrpg.capture.shell.creator.settings.v1:';
 export const CAPTURE_SHELL_MEDIA_SLOTS_V1=Object.freeze([
@@ -267,6 +270,7 @@ export function createCaptureShellCreatorV1({
   // Close the prior universe gallery without deleting any stored illustrations.
   loading?.close();loading=null;
   stopAmbient();revokeUrls();settings=readSettings();applyBackground();
+  applyCaptureUiThemeV1(host,readCaptureUiThemeV1(root.localStorage,universe));
   try{
    if(!media)media=await createCaptureShellMediaLibraryV1({indexedDB:root.indexedDB});
    if(current!==epoch||disposed)return;
@@ -326,6 +330,11 @@ export function createCaptureShellCreatorV1({
   back.type='button';back.className='gensCaptureV2MenuBack';
   back.addEventListener('click',()=>root.GensCaptureV2?.home?.());
   container.append(back,heading,help,statusLine);
+  const themeUniverse=universe;
+  container.append(renderCaptureUiThemeEditorV1({doc,initial:readCaptureUiThemeV1(root.localStorage,themeUniverse),report,onSave:value=>{
+   if(disposed||universe!==themeUniverse)throw Error('Univers modifié');
+   applyCaptureUiThemeV1(host,writeCaptureUiThemeV1(root.localStorage,themeUniverse,value));
+  }}));
 
   const bg=make(doc,'details',undefined,'captureCreatorGroup');
   bg.append(make(doc,'summary','🖼 Fond de l’application et lisibilité'));
@@ -616,6 +625,7 @@ export function createCaptureShellCreatorV1({
    loading?.close();loading=null;container.replaceChildren();
    host.style?.removeProperty('--capture-home-art');
    delete host.dataset.creatorWallpaper;
+   applyCaptureUiThemeV1(host,{});
   }
  });
 }

@@ -16,18 +16,45 @@ const rules={
  border:v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v),
  mode:v=>['filled','outline','text'].includes(v),
  effect:v=>['underline','glow','cursor'].includes(v),
- size:v=>Number.isInteger(v)&&v>=14&&v<=32,
+ size:v=>Number.isInteger(v)&&v>=12&&v<=40,
+ textEffect:v=>['none','fire','glow','shadow'].includes(v),
  radius:v=>Number.isInteger(v)&&v>=0&&v<=24,
  opacity:v=>Number.isInteger(v)&&v>=40&&v<=100
 };
+const typographyKeys=Object.freeze(['font','text','size','accent','customFont','textEffect']);
+function normalizeTypography(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw TypeError('Typographie de jeu invalide');
+ const result={};
+ for(const [key,value] of Object.entries(raw)){
+  if(!typographyKeys.includes(key)||!rules[key](value))throw TypeError('Typographie de jeu invalide : '+key);
+  result[key]=value;
+ }
+ return Object.freeze(result);
+}
 export function normalizeCaptureUiThemeV1(raw={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw TypeError('Thème invalide');
  const result={};
  for(const [key,value] of Object.entries(raw)){
+  if(key==='gameTypography'){result[key]=normalizeTypography(value);continue;}
   if(!Object.hasOwn(rules,key)||!rules[key](value))throw TypeError('Paramètre de thème invalide : '+key);
   result[key]=value;
  }
  return Object.freeze(result);
+}
+// Legacy themes were shared: preserve their exact effective appearance until edited.
+export function splitCaptureUiThemeV1(raw){
+ const value=normalizeCaptureUiThemeV1(raw);
+ if(Object.hasOwn(value,'gameTypography'))return value;
+ return normalizeCaptureUiThemeV1({...value,gameTypography:Object.fromEntries(typographyKeys.filter(k=>Object.hasOwn(value,k)).map(k=>[k,value[k]]))});
+}
+export function projectCaptureUiThemeV1(raw,scope='menu'){
+ if(!['menu','game'].includes(scope))throw TypeError('Contexte UI invalide');
+ const {gameTypography,...theme}=normalizeCaptureUiThemeV1(raw);
+ if(scope==='game'&&gameTypography!==undefined){
+  for(const key of typographyKeys)delete theme[key];
+  Object.assign(theme,gameTypography);
+ }
+ return normalizeCaptureUiThemeV1(theme);
 }
 export function captureUiThemeKeyV1(id){
  return CAPTURE_THEME_SCHEMA_V1+':'+captureArtUniverseIdV1(id??undefined);
@@ -53,7 +80,7 @@ export function importCaptureUiThemeV1(json){
 }
 const vars={font:'font',text:'text',accent:'accent',buttonBg:'button-bg',windowBg:'window-bg',border:'border',size:'size',radius:'radius',opacity:'opacity'};
 export function applyCaptureUiThemeV1(target,raw){
- const theme=normalizeCaptureUiThemeV1(raw);
+ const theme=projectCaptureUiThemeV1(raw);
  for(const [key,css] of Object.entries(vars)){
   const name='--capture-theme-'+css;
   if(!Object.hasOwn(theme,key)){target.style.removeProperty(name);continue;}
@@ -64,6 +91,7 @@ export function applyCaptureUiThemeV1(target,raw){
   const name=key==='mode'?'captureThemeMode':'captureThemeEffect';
   if(Object.hasOwn(theme,key))target.dataset[name]=theme[key];else delete target.dataset[name];
  }
+ if(theme.textEffect)target.dataset.captureThemeTextEffect=theme.textEffect;else delete target.dataset.captureThemeTextEffect;
  if(Object.keys(theme).length){target.dataset.captureTheme='true';target.dataset.captureThemeFields=Object.keys(theme).join(' ');}
  else {delete target.dataset.captureTheme;delete target.dataset.captureThemeFields;}
  return theme;

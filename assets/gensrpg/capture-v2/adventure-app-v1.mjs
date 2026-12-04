@@ -1,7 +1,7 @@
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
-import {readCaptureUiThemeV1,applyCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
+import {projectCaptureUiThemeV1,readCaptureUiThemeV1,applyCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 import {fetchOfficialAdventureJsonV1} from './adventure-official-json-v1.mjs';
 import {captureBestiaryCardsV1} from '../../../vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js';
 import {SOUNDTRACK_STARTER_CAPTURE_PROJECT_V1,SOUNDTRACK_STARTER_CATALOG_V1}
@@ -3041,16 +3041,20 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
    adventureStorage=createCaptureUniverseAdventureStorageV1(window.localStorage,universeId);
   }
   if(!itemEditorParams.has('editor')){
-   const uiTheme=readCaptureUiThemeV1(window.localStorage,universeId);
+   const storedTheme=readCaptureUiThemeV1(window.localStorage,universeId);
+   const uiTheme=projectCaptureUiThemeV1(storedTheme,'game'),menuTheme=projectCaptureUiThemeV1(storedTheme,'menu');
+   const menuTarget=document.getElementById('adventure-start-tabs');
    applyCaptureUiThemeV1(document.body,uiTheme);
-   if(uiTheme.buttonImage||uiTheme.windowImage||uiTheme.customFont){
+   if(menuTarget)applyCaptureUiThemeV1(menuTarget,menuTheme);
+   if(uiTheme.buttonImage||uiTheme.windowImage||uiTheme.customFont||menuTheme.customFont){
     // Optional decoration must never block the game bootstrap.
     void (async()=>{
      const {createCaptureShellMediaLibraryV1}=await import('./shell-creator-presentation-v1.mjs');
      const library=await createCaptureShellMediaLibraryV1({indexedDB:window.indexedDB});
      const view=createCaptureThemeMediaViewV1({root:window,target:document.body,readMedia:id=>library.getThemeMedia(universeId??'monster-invoc',id)});
-     window.addEventListener('pagehide',()=>{view.dispose();library.close();},{once:true});
-     await view.apply(uiTheme);
+     const menuView=menuTarget?createCaptureThemeMediaViewV1({root:window,target:menuTarget,readMedia:id=>library.getThemeMedia(universeId??'monster-invoc',id)}):null;
+     window.addEventListener('pagehide',()=>{view.dispose();menuView?.dispose();library.close();},{once:true});
+     await Promise.all([view.apply(uiTheme),menuView?.apply(menuTheme)]);
     })().catch(error=>console.warn('Habillage personnalisé indisponible',error));
    }
   }

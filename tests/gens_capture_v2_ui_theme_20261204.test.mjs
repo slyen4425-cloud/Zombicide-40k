@@ -42,3 +42,19 @@ test('media view revokes URLs and ignores stale asynchronous loads',async()=>{
  view.dispose();assert.equal(values.size,0);assert.deepEqual(revoked,['blob:test']);
  const pending=view.apply({buttonImage:id});view.dispose();await pending;assert.equal(values.size,0);
 });
+
+import {splitCaptureUiThemeV1,projectCaptureUiThemeV1} from '../assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs';
+test('menu and gameplay typography are isolated; legacy styles migrate without changing appearance',()=>{
+ const old={font:'serif',text:'#ff0000',size:28,mode:'text'};
+ const migrated=splitCaptureUiThemeV1(old);
+ assert.deepEqual(projectCaptureUiThemeV1(migrated,'game'),old);
+ const split={...migrated,gameTypography:{font:'modern',text:'#ffffff',size:16,textEffect:'none'}};
+ assert.equal(projectCaptureUiThemeV1(split,'menu').text,'#ff0000');
+ assert.equal(projectCaptureUiThemeV1(split,'game').text,'#ffffff');
+ assert.equal(projectCaptureUiThemeV1(split,'game').size,16);
+ assert.equal(projectCaptureUiThemeV1({...split,gameTypography:{}},'game').text,undefined);
+ assert.equal(projectCaptureUiThemeV1(split,'game').mode,'text');
+ assert.deepEqual(importCaptureUiThemeV1(exportCaptureUiThemeV1(split)),split);
+ assert.throws(()=>normalizeCaptureUiThemeV1({gameTypography:{buttonBg:'#ffffff'}}));
+ assert.throws(()=>normalizeCaptureUiThemeV1({gameTypography:{size:99}}));
+});

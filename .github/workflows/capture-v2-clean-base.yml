@@ -5,6 +5,7 @@ on:
     branches:
       - 'work/gensrpg-capture-clean-replacement-*'
       - 'work/capture-v2-ui-theme-source-20261204'
+      - 'work/capture-v2-ui-typography-source-20261204'
   pull_request:
     paths:
       - 'assets/gensrpg/capture-v2/**'

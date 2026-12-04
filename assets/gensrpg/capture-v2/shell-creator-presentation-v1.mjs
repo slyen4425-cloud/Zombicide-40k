@@ -11,7 +11,7 @@ import {CAPTURE_OFFICIAL_BACKGROUND_ART_V1,captureOfficialArtByIdV1,
  captureOfficialArtUrlV1,captureOfficialLoadingArtUrlsV1}
  from './shell-official-art-v1.mjs';
 
-import {readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1,validateCaptureThemeMediaV1,captureThemeMediaKeyV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
+import {projectCaptureUiThemeV1,readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1,validateCaptureThemeMediaV1,captureThemeMediaKeyV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 import {renderCaptureUiThemeEditorV1} from './capture-ui-theme-editor-v1.mjs';
 
 export const CAPTURE_SHELL_CREATOR_SETTINGS_PREFIX_V1=
@@ -287,7 +287,7 @@ export function createCaptureShellCreatorV1({
   try{
    if(!media)media=await createCaptureShellMediaLibraryV1({indexedDB:root.indexedDB});
    if(current!==epoch||disposed)return;
-   void themeView.apply(readCaptureUiThemeV1(root.localStorage,universe));
+   void themeView.apply(projectCaptureUiThemeV1(readCaptureUiThemeV1(root.localStorage,universe),'menu'));
    const [results,visualChoice]=await Promise.all([
     Promise.all(CAPTURE_SHELL_MEDIA_SLOTS_V1.map(slot=>media.get(universe,slot))),
     media.getVisualChoice(universe)
@@ -354,7 +354,7 @@ export function createCaptureShellCreatorV1({
    onSave:value=>{
     if(disposed||universe!==themeUniverse)throw Error('Univers modifié');
     const saved=writeCaptureUiThemeV1(root.localStorage,themeUniverse,value);
-    applyCaptureUiThemeV1(host,saved);void themeView.apply(saved);
+    applyCaptureUiThemeV1(host,saved);void themeView.apply(projectCaptureUiThemeV1(saved,'menu'));
    }});
   themePreviewDispose=themeEditor.dispose;container.append(themeEditor.element);
 

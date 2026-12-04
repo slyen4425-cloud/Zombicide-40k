@@ -19,7 +19,8 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
  const controls=[];
  let disposed=false,pending=0;
  const mediaView=createCaptureThemeMediaViewV1({root:doc.defaultView,target:preview,readMedia,report});
- const refresh=()=>{if(!disposed){applyCaptureUiThemeV1(preview,draft);void mediaView.apply(draft);}};
+ let lastMedia=null;
+ const refresh=()=>{if(disposed)return;applyCaptureUiThemeV1(preview,draft);const signature=JSON.stringify([draft.buttonImage,draft.windowImage,draft.customFont]);if(signature!==lastMedia){lastMedia=signature;void mediaView.apply(draft);}};
  const dispose=()=>{disposed=true;mediaView.dispose();};
  function update(key,value){const next={...draft};if(value===undefined)delete next[key];else next[key]=value;draft=normalizeCaptureUiThemeV1(next);refresh();}
  function field(key,label,type,defaultValue,options){

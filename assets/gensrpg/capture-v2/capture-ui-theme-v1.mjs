@@ -74,7 +74,8 @@ export function validateCaptureThemeMediaV1(kind,file){
  if(!CAPTURE_THEME_MEDIA_FIELDS_V1.includes(kind)||!file||!Number.isFinite(file.size)||file.size<=0)throw TypeError('Média de thème invalide');
  const font=kind==='customFont';
  const types=font?['font/woff2','font/woff','font/ttf','application/font-woff','application/x-font-ttf']:['image/png','image/jpeg','image/webp'];
- if(!types.includes(file.type)||file.size>(font?2:8)*1024*1024)throw TypeError(font?'Police WOFF2, WOFF ou TTF de 2 Mio maximum':'Image PNG, JPEG ou WebP de 8 Mio maximum');
+ const validType=types.includes(file.type)||(font&&['','application/octet-stream'].includes(file.type)&&/\.(woff2?|ttf)$/i.test(file.name??''));
+ if(!validType||file.size>(font?2:8)*1024*1024)throw TypeError(font?'Police WOFF2, WOFF ou TTF de 2 Mio maximum':'Image PNG, JPEG ou WebP de 8 Mio maximum');
  return true;
 }
 export function captureThemeMediaKeyV1(universe,id){

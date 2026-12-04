@@ -61,6 +61,7 @@ export function applyCaptureUiThemeV1(target,raw){
   const name=key==='mode'?'captureThemeMode':'captureThemeEffect';
   if(Object.hasOwn(theme,key))target.dataset[name]=theme[key];else delete target.dataset[name];
  }
- if(Object.keys(theme).length)target.dataset.captureTheme='true';else delete target.dataset.captureTheme;
+ if(Object.keys(theme).length){target.dataset.captureTheme='true';target.dataset.captureThemeFields=Object.keys(theme).join(' ');}
+ else {delete target.dataset.captureTheme;delete target.dataset.captureThemeFields;}
  return theme;
 }

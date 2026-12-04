@@ -833,21 +833,22 @@ body[data-adventure-item-embed="npc"] #adventure-status{
 .adventure-result-losses p+p{margin-top:8px}
 
 /* Capture creator theme V1. Only opted-in presentation elements; no navigation or hitbox changes. */
-
-body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){
- font-family:var(--capture-theme-font,system-ui);color:var(--capture-theme-text,#f3fffb);
- background:color-mix(in srgb,var(--capture-theme-window-bg,#102d36) calc(var(--capture-theme-opacity,1)*100%),transparent);
- border-color:var(--capture-theme-border,#79cbb4);border-radius:var(--capture-theme-radius,14px);
-}
-body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,
-body[data-capture-theme=true] #adventure-open-sheet{
- font-family:var(--capture-theme-font,system-ui);color:var(--capture-theme-text,#f3fffb);
- font-size:var(--capture-theme-size,14px);border-color:var(--capture-theme-border,#79cbb4);
- border-radius:var(--capture-theme-radius,8px);background:var(--capture-theme-button-bg,#173a45);
-}
-body:is([data-capture-theme-mode=text],[data-capture-theme-mode=outline]) :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:not([aria-selected=true]){background:transparent;box-shadow:none}
-body[data-capture-theme-mode=text] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:not([aria-selected=true]){border-color:transparent}
-body[data-capture-theme=true] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button:is(:hover,:focus-visible,[aria-selected=true]){color:var(--capture-theme-accent,#9be2d3);outline-color:var(--capture-theme-accent,#9be2d3)}
-body[data-capture-theme-effect=underline] dialog button:is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
-body[data-capture-theme-effect=glow] dialog button:is(:hover,:focus-visible){text-shadow:0 0 8px var(--capture-theme-accent,#9be2d3)}
-body[data-capture-theme-effect=cursor] dialog button:is(:hover,:focus-visible)::before{content:'› ';color:var(--capture-theme-accent,#9be2d3)}
+body[data-capture-theme-fields~="font"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){font-family:var(--capture-theme-font)}
+body[data-capture-theme-fields~="text"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){color:var(--capture-theme-text)}
+body[data-capture-theme-fields~="size"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){font-size:var(--capture-theme-size)}
+body[data-capture-theme-fields~="radius"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){border-radius:var(--capture-theme-radius)}
+body[data-capture-theme-fields~="border"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){border-color:var(--capture-theme-border)}
+body[data-capture-theme-fields~="buttonBg"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button){background:var(--capture-theme-button-bg)}
+body[data-capture-theme-fields~="font"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){font-family:var(--capture-theme-font)}
+body[data-capture-theme-fields~="text"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){color:var(--capture-theme-text)}
+body[data-capture-theme-fields~="radius"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){border-radius:var(--capture-theme-radius)}
+body[data-capture-theme-fields~="border"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){border-color:var(--capture-theme-border)}
+body[data-capture-theme-fields~="text"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) :is(h2,h3,h4,p,label){color:var(--capture-theme-text)}
+body[data-capture-theme-fields~="size"] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) :is(h2,h3,p,label){font-size:var(--capture-theme-size)}
+body:is([data-capture-theme-fields~="windowBg"],[data-capture-theme-fields~="opacity"]) :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker){background:var(--capture-theme-window-bg,#102d36);background:color-mix(in srgb,var(--capture-theme-window-bg,#102d36) calc(var(--capture-theme-opacity,1)*100%),transparent)}
+body:is([data-capture-theme-mode=text],[data-capture-theme-mode=outline]) :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):not([aria-selected=true]):not([aria-pressed=true]){background:transparent;box-shadow:none}
+body[data-capture-theme-mode=text] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):not([aria-selected=true]):not([aria-pressed=true]){border-color:transparent}
+body[data-capture-theme-fields~="accent"] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):is(:hover,:focus-visible,[aria-selected=true],[aria-pressed=true]){color:var(--capture-theme-accent);outline-color:var(--capture-theme-accent)}
+body[data-capture-theme-effect=underline] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):is(:hover,:focus-visible){text-decoration:underline;text-underline-offset:4px}
+body[data-capture-theme-effect=glow] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):is(:hover,:focus-visible){text-shadow:0 0 8px var(--capture-theme-accent,#9be2d3)}
+body[data-capture-theme-effect=cursor] :is(:is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) button,#adventure-open-sheet,#adventure-start-tabs button):is(:hover,:focus-visible)::before{content:'› ';color:var(--capture-theme-accent,#9be2d3)}

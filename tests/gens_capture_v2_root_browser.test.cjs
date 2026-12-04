@@ -95,6 +95,29 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    'Carte du monde and native Terrain 2.5D live in the SAME menu group');
   assert.equal(await page.locator('#gensCaptureV2Root [data-capture-v2-view="explore"]').count(),0,
    'the old duplicate Exploration 2.5D entry must be gone');
+  // Real Creator -> persisted appearance -> live menu -> native Adventure.
+  await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
+  const themeEditor=page.locator('#gensCaptureV2Root .captureThemeEditor');
+  await themeEditor.locator('summary').tap();
+  await themeEditor.getByRole('checkbox',{name:'Personnaliser Style des boutons',exact:true}).check();
+  await themeEditor.getByLabel('Style des boutons',{exact:true}).selectOption('text');
+  await themeEditor.getByRole('button',{name:'Enregistrer le thème',exact:true}).tap();
+  await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel button.gensCaptureV2MenuBack').tap();
+  const themedPlay=page.locator('#gensCaptureV2Root > nav [data-capture-v2-view="adventure"]');
+  assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
+  await themedPlay.tap();
+  const themedFrame=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]');
+  await themedFrame.locator('body[data-capture-theme-mode="text"]').waitFor({timeout:30000});
+  const nativeNew=themedFrame.locator('#adventure-start-new');
+  assert.equal(await nativeNew.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
+  await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
+  await themeEditor.locator('summary').tap();
+  await themeEditor.getByRole('button',{name:'Style par défaut',exact:true}).tap();
+  await themeEditor.getByRole('button',{name:'Enregistrer le thème',exact:true}).tap();
+  await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel button.gensCaptureV2MenuBack').tap();
+  assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-capture-theme'),null);
   await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
   assert.equal(await page.locator('#gensCaptureV2Root [data-editor-group="heroes"] [data-capture-v2-view="heroes"]').count(),1,
    'hero editor appears once, in the Héros editor group');

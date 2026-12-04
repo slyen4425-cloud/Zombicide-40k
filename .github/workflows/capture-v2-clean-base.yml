@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - 'work/gensrpg-capture-clean-replacement-*'
+      - 'work/capture-v2-ui-theme-source-20261204'
   pull_request:
     paths:
       - 'assets/gensrpg/capture-v2/**'
@@ -68,6 +69,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Capture universe UI theme contract
+        run: |
+          node --check assets/gensrpg/capture-v2/capture-ui-theme-editor-v1.mjs
+          node --test tests/gens_capture_v2_ui_theme_20261204.test.mjs
       - name: Parse the two new Capture-only modules
         run: |
           node --check assets/gensrpg/capture-v2/identity-v1.js

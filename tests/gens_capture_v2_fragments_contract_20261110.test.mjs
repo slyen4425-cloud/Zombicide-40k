@@ -247,3 +247,31 @@ test('XP at level cap and a disabled XP policy preserve fragment balance',()=>{
   /disabled/);
  assert.equal(count(zero,'gorice'),1);
 });
+
+test('fixed trainer fragments use the same inventory and one victory receipt, independently of automatic drops',()=>{
+ const rules=structuredClone(SHOWCASE_ADVENTURE_RULES_V1);
+ rules.fragmentRecruitment.dropChancePercent=0;
+ const original=session(rules);
+ const envelope={version:1,snapshot:{schema:'capture-encounter-snapshot-v1',version:1,
+   encounterId:'fixed-trainer-frag',returnToken:'fixed-trainer-return',source:'npc-trainer',
+   opponents:[{creatureId:'gemmor',level:1}],context:{areaId:'forest',trainerActorId:'trainer-1',
+    trainerReward:{currency:0,items:[{itemId:'fragment:ailevent',quantity:5},{itemId:'fragment:gemmor',quantity:2},{itemId:'fragment:retired',quantity:9}]}}},
+  result:{schema:'capture-combat-result-v1',version:1,encounterId:'fixed-trainer-frag',returnToken:'fixed-trainer-return',
+   outcome:'victory',partyState:{activeCreatureId:'gorice',hp:10},rewards:[]}};
+ const apply=(s,event=envelope)=>applyAdventureCombatResultV1({session:s,envelope:event,bestiaryCards:cards,progressionCore,random:()=>0.1,now});
+ const first=apply(original);
+ assert.equal(first.applied,true);
+ assert.equal(count(first.session,'ailevent'),5);
+ assert.equal(count(first.session,'gemmor'),2);
+ assert.equal(count(first.session,'retired'),0);
+ assert.equal(count(original,'ailevent'),0);
+ assert.equal(apply(first.session).applied,false);
+ const loss=structuredClone(envelope);loss.result.outcome='defeat';
+ assert.equal(count(apply(original,loss).session,'ailevent'),0);
+ const flee=structuredClone(envelope);flee.result.outcome='fled';
+ assert.equal(count(apply(original,flee).session,'ailevent'),0);
+ const disabled=session({...rules,fragmentRecruitment:{...rules.fragmentRecruitment,enabled:false}});
+ assert.equal(count(apply(disabled).session,'ailevent'),0);
+ const old=session(DEFAULT_ADVENTURE_RULES_V1);
+ assert.equal(count(apply(old).session,'ailevent'),0);
+});

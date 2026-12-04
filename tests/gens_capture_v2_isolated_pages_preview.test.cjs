@@ -1285,7 +1285,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
   ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','a366873b8654cf210d62a5d755df55eb912d9f8c'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea'],
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','a9edb7a22297f573223498396ae9071d260828c2'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
   const b=read(trial,file);
@@ -1510,7 +1510,7 @@ test('PWA ships the certified immediate Encourager decision and irreversible los
   ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','5e241d463bb13a777cea5a9725736780b7f7b8dd'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea']
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','a9edb7a22297f573223498396ae9071d260828c2']
  ]){
   const b=read(trial,rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);

@@ -1074,6 +1074,10 @@ test('actual mobile Creator selects official UI sound, preserves its assetId and
    'the real song catalogue must be selectable');
   assert.equal(await music.locator('select option[value="gensrpg:music:exploration:01"]').count(),1,
    'the native Exploration music collection must be reusable');
+  for (const number of ['10','11']) {
+   const id='gensrpg:music:exploration:'+number;
+   assert.equal(await music.locator('select option[value="'+id+'"]').count(),1,id);
+  }
   await ui.locator('select').selectOption(uiSound);
   await ui.getByRole('button',{name:'Utiliser ce son'}).tap();
   const readRecord=async()=>page.evaluate(async()=>{

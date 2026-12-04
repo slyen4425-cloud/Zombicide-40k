@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='e32162f54c18cc67f598c4783648e226079aceb2';
+const certifiedEncouragerExplorationSha='9c9c5d124c850dbe34b7631fcf000bbfb2334746';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'e32162f54c18cc67f598c4783648e226079aceb2',
+ assert.equal(source.exploration.sha,'9c9c5d124c850dbe34b7631fcf000bbfb2334746',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1278,7 +1278,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,47237822771);
+ assert.equal(pins.exploration.certifiedCiRun,47245635049);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','7175bcc7afa0f6aab8c0a0b9d6d330ca5c646fa6'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
@@ -1471,8 +1471,8 @@ test('PWA ships native passage collision owners and zone occlusion instead of re
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'e32162f54c18cc67f598c4783648e226079aceb2');
- assert.equal(source.exploration.certifiedCiRun,47237822771);
+ assert.equal(source.exploration.sha,'9c9c5d124c850dbe34b7631fcf000bbfb2334746');
+ assert.equal(source.exploration.certifiedCiRun,47245635049);
  assert.equal(source.combat.sha,'9a871d01f0c2175eebca10239d5dc5fcf0ec1844');
 });
 

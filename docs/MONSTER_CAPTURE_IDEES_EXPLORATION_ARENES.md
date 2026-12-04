@@ -59,12 +59,14 @@ Le premier challenger affronte l’équipe du PNJ gardien, pilotée par l’IA. 
 
 | Situation lors d’un nouveau défi après expiration de la protection | Réponse du jeu |
 |---|---|
-| Le champion est présent et accepte | Le champion reçoit l’invitation. Son acceptation ouvre un duel direct avec le challenger. |
+| Le champion est présent et accepte | Le champion reçoit l’invitation. Son acceptation ouvre un duel direct avec le challenger. Le champion contrôle l’équipe enregistrée pour cette arène, la même que celle que piloterait l’IA. |
 | Le champion est présent et refuse | Le refus clôt l’invitation. Le challenger peut combattre immédiatement l’équipe de défense enregistrée, pilotée par l’IA. Le refus seul ne transfère aucun titre. |
 | Le champion est absent | Le challenger affronte cette même défense IA sans attendre la connexion du champion. |
 | Le challenger bat le champion ou sa défense IA | Il choisit sa défense. Après son enregistrement, l’arène affiche le nouveau gardien et l’ancien champion perd le titre. |
 
 **Proposition pour un défi en cours.** Conserver la composition engagée au départ du combat pour qu’une modification ultérieure de l’équipe ne change pas les adversaires du challenger.
+
+Les duels ordinaires feront l’objet d’un chantier distinct. L’équipe présente est envisagée pour ces duels. La future réserve limitée et le stockage des autres créatures sont reportés à un autre chantier.
 
 ### Récompense périodique facultative
 

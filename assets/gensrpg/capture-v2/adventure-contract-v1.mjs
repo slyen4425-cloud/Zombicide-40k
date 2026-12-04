@@ -933,7 +933,15 @@ export function applyAdventureCombatResultV1({
   if(trainerReward){
    const known=new Set(state.rules.loot.items.map(item=>item.id));
    for(const entry of trainerReward.items){
-    if(!known.has(entry.itemId)){
+    // Fixed trainer fragments use the same canonical item namespace and
+    // victory receipt as random fragments, not a second balance or action.
+    if(entry.itemId.startsWith('fragment:')){
+     const speciesId=entry.itemId.slice('fragment:'.length);
+     if(!rules.fragmentRecruitment?.enabled||!cards.some(card=>card.id===speciesId)){
+      rewardWarnings.push('Fragment de dresseur indisponible : '+entry.itemId);
+      continue;
+     }
+    }else if(!known.has(entry.itemId)){
      rewardWarnings.push('Objet de dresseur indisponible : '+entry.itemId);
      continue;
     }

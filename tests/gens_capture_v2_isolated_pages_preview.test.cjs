@@ -1284,7 +1284,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','cf004d54ed801dcc736f8ee7af7ba7e19c88a903'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','5a5a5cea8b42a53ab98931c3f23ed0c31e465c3e'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
@@ -1416,7 +1416,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','110a43b87706caafa1a4de675b872bd3c1216aec'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','96bda9af4fa6c5a39b24530976a4ad2daaafccd2'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','214c6aabd4363cd6730d89bf16a1fd1f865b3dcb'],
-  ['assets/gensrpg/capture-v2/adventure-style-v1.css','db58b7ff71f7a9fe5b31389fb5d6776b66c37f87'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','fa04e15ae2a5d24bd5a3240ede92ab817e9e20b5'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','1d5587aadb341777d67de2df96c0a35419e663d6']
  ]){
   const b=read(trial,file);
@@ -1562,4 +1562,20 @@ test('published editors include the current NPC library, music catalog and seven
  for (const [file,expected] of recordings) {
   assert.equal(sha256(read(trial,'vendor/exploration-lab/assets/runtime/audio/exploration-v1/'+file)),expected,file);
  }
+});
+
+// Certified Capture UI theme owner: no repackaging or fork of its media library.
+test('PWA delivers exact certified creator theme modules and styles',()=>{
+ const rel='assets/gensrpg/capture-v2/';
+ for(const [name,expected] of [
+ ['capture-ui-theme-v1.mjs','7c46a51938615215963938a115e1856cee52523d'],
+ ['capture-ui-theme-editor-v1.mjs','95321b972d848fedc5ff454ed4a460e2f7134050'],
+ ['shell-creator-presentation-v1.mjs','9aa0791e59426048a416750306da2b0d3e74e29d'],
+ ['shell-style-v1.css','12910108d8e41c1cb25e77cce5f322abb319f7fc']
+ ]){
+  const b=read(trial,rel+name);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,name);
+ }
+ assert.match(read(trial,rel+'shell-creator-presentation-v1.mjs').toString('utf8'),/renderCaptureUiThemeEditorV1/);
+ assert.match(read(trial,rel+'adventure-app-v1.mjs').toString('utf8'),/createCaptureThemeMediaViewV1/);
 });

@@ -1,3 +1,6 @@
+# 2026-12-04 — Raccord unifié Exploration + typographie (NON GREEN)
+- Exploration #636, #633 et #637 fusionnés. Main 0bb7d253beeea6daf9f59d7533c933c89177f5d7, arbre b0b0e6a5311a6e6b4bfa95c2605fd54c1d862d6c identique au candidat #637 certifié 4eb32096 (4 workflows SUCCESS). CI main 47405893828 et Pages 47405894205 en cours ; ce raccord est un candidat de test, interdiction de promotion avant succès des deux. Combat et visuels inchangés. Publication unique PR #748. Arènes = éditeur, pas gameplay complet. Aucun effet feu supplémentaire.
+
 # 2026-12-04 — Typographie menus / jeu (NON GREEN)
 - Base source 1fd57e11fc8743999765854994fcba3808eaeceb, pin actuel du publisher main 1865d6735916a36cd9e4aa1d17ec9c918ed5f999. Branche work/capture-v2-ui-typography-source-20261204, checkpoint source et publisher. 
 - Contrat additif gameTypography : ancienne apparence partagée préservée, nouvelle édition indépendante (couleur, police standard/personnelle, taille 12–40 px, accent et effets statiques feu/lueur/ombre). Menu titre et Nouvelle/Charger partie séparés des dialogues Capture. Fonds/bordures restent communs ; ni HUD natif ni dialogues Exploration/Combat modifiés.

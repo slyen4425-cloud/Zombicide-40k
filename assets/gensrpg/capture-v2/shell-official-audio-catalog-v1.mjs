@@ -50,10 +50,11 @@ export function createCaptureShellOfficialAudioChoicesV1({
  }
  for(let i=0;i<explorationIds.length;i++){
   const id=explorationIds[i],file=explorationTracks[i]?.file;
-  if(id!==(MUSIC_PREFIX+'exploration:0'+(i+1))||
-     file!=='exploration-0'+(i+1)+'.mp3')
+  const number=String(i+1).padStart(2,'0');
+  if(id!==(MUSIC_PREFIX+'exploration:'+number)||
+     file!=='exploration-'+number+'.mp3')
    throw new TypeError('Piste Exploration hors catalogue officiel');
-  music.push(insert(id,'Exploration '+(i+1),'music',
+  music.push(insert(id,explorationTracks[i].title??('Exploration '+(i+1)),'music',
    absolute(EXPLORATION,'assets/runtime/audio/exploration-v1/'+file)));
  }
  const byId=new Map([...effects,...music].map(x=>[x.assetId,x]));

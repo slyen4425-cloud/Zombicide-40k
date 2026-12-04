@@ -55,14 +55,16 @@ Les cartes possèdent déjà notamment des maisons, ponts, arbres, cascades et d
 
 Le premier challenger affronte l’équipe du PNJ gardien, pilotée par l’IA. Une victoire confirmée lui donne le titre. Le nouveau champion peut choisir, ordonner et enregistrer l’équipe qui représentera l’arène pendant son absence ou après son refus. Une défaite du challenger laisse le titre au gardien. Le titre et la dernière défense enregistrée doivent survivre à la fermeture de la partie.
 
-| Situation lors d’un nouveau défi | Réponse du jeu |
+**Protection après conquête.** Dès qu’une victoire confirmée change le détenteur du titre, l’arène est protégée pendant une durée X, encore à fixer. Pendant ce délai, aucun nouveau défi ne peut commencer, en duel direct comme contre l’IA. Le champion peut préparer et enregistrer son équipe de défense. Dès l’expiration du délai, les défis rouvrent selon les règles ci-dessous. Une défense victorieuse du champion ne relance pas le délai, puisque le titre n’a pas changé de mains.
+
+| Situation lors d’un nouveau défi après expiration de la protection | Réponse du jeu |
 |---|---|
 | Le champion est présent et accepte | Le champion reçoit l’invitation. Son acceptation ouvre un duel direct avec le challenger. |
 | Le champion est présent et refuse | Le refus clôt l’invitation. Le challenger peut combattre immédiatement l’équipe de défense enregistrée, pilotée par l’IA. Le refus seul ne transfère aucun titre. |
 | Le champion est absent | Le challenger affronte cette même défense IA sans attendre la connexion du champion. |
 | Le challenger bat le champion ou sa défense IA | Il devient le nouveau gardien. L’arène affiche son identité et lui ouvre la configuration de la défense. L’ancien champion perd le titre. |
 
-**Continuité proposée.** À la première prise de titre, proposer l’équipe victorieuse comme défense initiale, sous réserve qu’elle soit éligible. Le champion peut ensuite la modifier. Au départ d’un défi, conserver la composition engagée pour que des modifications ultérieures ne changent pas le combat en cours. Ces choix restent à valider.
+**Proposition pour un défi en cours.** Conserver la composition engagée au départ du combat pour qu’une modification ultérieure de l’équipe ne change pas les adversaires du challenger.
 
 ### Récompense périodique facultative
 
@@ -75,6 +77,7 @@ Exemple de règle à valider : pour un intervalle choisi par l’auteur, un joue
 - **Exploration** porte le bâtiment placé, le lien vers l’intérieur, le PNJ initial et l’interaction. **Monster Capture / GenSrpG** porte l’identité du joueur, le détenteur persistant, sa défense enregistrée et les récompenses. **Combat** résout les combats IA et les duels. Le duel direct dépend d’une invitation et d’une session PvP opérationnelles.
 - Identifier l’arène dans son monde et rattacher chaque défi à l’arène, au détenteur au départ et à un identifiant de combat. En cas de victoires concurrentes ou de résultat reçu deux fois, appliquer une seule transition de titre pour la même possession. Une ancienne invitation ne doit pas permettre de défier un champion déjà remplacé.
 - Vérifier les parcours sur **deux joueurs** : première conquête contre le PNJ, défense victorieuse, duel accepté, refus avec repli IA, absence avec repli IA, changement de champion visible sur les deux appareils et restauration après reconnexion.
+- Vérifier qu’un défi est refusé juste avant l’expiration de la protection et accepté dès l’échéance, même après reconnexion ou depuis un autre appareil. Une nouvelle conquête démarre sa propre période. Le délai de protection et l’intervalle de récompense sont indépendants.
 - Vérifier deux exemplaires du même bâtiment, la modification de la défense pendant un défi, le passage d’une échéance de récompense au changement de champion et la répétition d’une demande de versement.
 - **Arbitrages de jeu restants** : portée du titre (monde, serveur ou partie familiale), délai d’une invitation sans réponse, champion occupé, déconnexion en plein duel, égalité ou abandon, éligibilité et niveaux de l’équipe, séquencement de défis simultanés, éventuels badges, rotation ou remise à zéro. L’absence et le refus explicite conduisent déjà à une défense IA dans la conception retenue.
 

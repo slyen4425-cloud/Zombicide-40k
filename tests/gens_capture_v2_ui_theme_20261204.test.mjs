@@ -21,3 +21,24 @@ test('universe isolation, portable JSON, invalid data cannot inject CSS',()=>{
  assert.deepEqual(readCaptureUiThemeV1(storage,'monster-invoc'),{});
  assert.equal(map.get(captureUiThemeKeyV1('monster-invoc')),'bad JSON');
 });
+
+import {validateCaptureThemeMediaV1,captureThemeMediaKeyV1,createCaptureThemeMediaViewV1} from '../assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs';
+test('theme media are typed, bounded and universe isolated',()=>{
+ const id='12345678-1234-1234-1234-123456789abc';
+ assert.notEqual(captureThemeMediaKeyV1('monster-invoc',id),captureThemeMediaKeyV1('unv_12345678',id));
+ assert.deepEqual(normalizeCaptureUiThemeV1({buttonImage:id,customFont:id}),{buttonImage:id,customFont:id});
+ assert.throws(()=>normalizeCaptureUiThemeV1({buttonImage:'https://example.com/image.png'}));
+ assert.equal(validateCaptureThemeMediaV1('buttonImage',{type:'image/png',size:1024}),true);
+ assert.equal(validateCaptureThemeMediaV1('customFont',{type:'font/woff2',size:1024}),true);
+ assert.throws(()=>validateCaptureThemeMediaV1('windowImage',{type:'image/svg+xml',size:1024}));
+ assert.throws(()=>validateCaptureThemeMediaV1('customFont',{type:'font/woff2',size:3*1024*1024}));
+});
+test('media view revokes URLs and ignores stale asynchronous loads',async()=>{
+ const id='12345678-1234-1234-1234-123456789abc',values=new Map(),revoked=[];
+ const target={style:{setProperty:(k,v)=>values.set(k,v),removeProperty:k=>values.delete(k)}};
+ const root={URL:{createObjectURL:()=> 'blob:test',revokeObjectURL:v=>revoked.push(v)},document:{fonts:{delete(){}}}};
+ const view=createCaptureThemeMediaViewV1({root,target,readMedia:async()=>({kind:'buttonImage',blob:{type:'image/png',size:12}})});
+ await view.apply({buttonImage:id});assert.equal(values.get('--capture-theme-button-image'),'url("blob:test")');
+ view.dispose();assert.equal(values.size,0);assert.deepEqual(revoked,['blob:test']);
+ const pending=view.apply({buttonImage:id});view.dispose();await pending;assert.equal(values.size,0);
+});

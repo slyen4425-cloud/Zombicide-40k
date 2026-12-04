@@ -296,3 +296,10 @@
 #gensCaptureV2Root .captureThemeFields input[type=range]{width:100%}
 #gensCaptureV2Root .captureThemeActions{display:flex;flex-wrap:wrap;gap:7px}
 #gensCaptureV2Root .captureThemeEditor textarea{width:100%;margin-top:8px;box-sizing:border-box}
+
+/* Imported assets are local, opt-in and never affect editor controls. */
+#gensCaptureV2Root .captureThemePreview{--capture-theme-button-image:initial;--capture-theme-window-image:initial;--capture-theme-custom-font:initial}
+#gensCaptureV2Root[data-capture-theme-fields~="buttonImage"]:not([data-capture-theme-mode=text]):not([data-capture-theme-mode=outline])[data-view=home][data-menu=main]>.gensCaptureV2MainMenu button,#gensCaptureV2Root .captureThemePreview[data-capture-theme-fields~="buttonImage"]:not([data-capture-theme-mode=text]):not([data-capture-theme-mode=outline]) button{background-image:var(--capture-theme-button-image,none);background-size:100% 100%;background-repeat:no-repeat}
+#gensCaptureV2Root .captureThemePreview[data-capture-theme-fields~="windowImage"] .captureThemePreviewWindow{background-image:var(--capture-theme-window-image,none);background-size:cover;background-position:center}
+#gensCaptureV2Root[data-capture-theme-fields~="customFont"][data-view=home][data-menu=main]>.gensCaptureV2MainMenu button,#gensCaptureV2Root[data-capture-theme-fields~="customFont"][data-view=home][data-menu=main]>header strong,#gensCaptureV2Root .captureThemePreview[data-capture-theme-fields~="customFont"] button,#gensCaptureV2Root .captureThemePreview[data-capture-theme-fields~="customFont"] .captureThemePreviewWindow{font-family:var(--capture-theme-custom-font,var(--capture-theme-font,system-ui))}
+#gensCaptureV2Root .captureThemeFields input[type=file]{max-width:100%}

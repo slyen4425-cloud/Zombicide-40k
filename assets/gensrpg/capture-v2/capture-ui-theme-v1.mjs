@@ -4,7 +4,10 @@ export const CAPTURE_THEME_SCHEMA_V1='gensrpg.capture.ui-theme.v1';
 export const CAPTURE_THEME_FONTS_V1=Object.freeze({
  system:'system-ui, sans-serif', serif:'Georgia, serif', modern:'Arial, sans-serif', retro:'monospace'
 });
+const mediaId=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(v);
+export const CAPTURE_THEME_MEDIA_FIELDS_V1=Object.freeze(['buttonImage','windowImage','customFont']);
 const rules={
+ buttonImage:mediaId,windowImage:mediaId,customFont:mediaId,
  font:v=>Object.hasOwn(CAPTURE_THEME_FONTS_V1,v),
  text:v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v),
  accent:v=>typeof v==='string'&&/^#[0-9a-f]{6}$/i.test(v),
@@ -64,4 +67,53 @@ export function applyCaptureUiThemeV1(target,raw){
  if(Object.keys(theme).length){target.dataset.captureTheme='true';target.dataset.captureThemeFields=Object.keys(theme).join(' ');}
  else {delete target.dataset.captureTheme;delete target.dataset.captureThemeFields;}
  return theme;
+}
+
+// Local media records share the existing creator IndexedDB. No URL from imported JSON is trusted.
+export function validateCaptureThemeMediaV1(kind,file){
+ if(!CAPTURE_THEME_MEDIA_FIELDS_V1.includes(kind)||!file||!Number.isFinite(file.size)||file.size<=0)throw TypeError('Média de thème invalide');
+ const font=kind==='customFont';
+ const types=font?['font/woff2','font/woff','font/ttf','application/font-woff','application/x-font-ttf']:['image/png','image/jpeg','image/webp'];
+ if(!types.includes(file.type)||file.size>(font?2:8)*1024*1024)throw TypeError(font?'Police WOFF2, WOFF ou TTF de 2 Mio maximum':'Image PNG, JPEG ou WebP de 8 Mio maximum');
+ return true;
+}
+export function captureThemeMediaKeyV1(universe,id){
+ if(!mediaId(id))throw TypeError('Identifiant média invalide');
+ return captureArtUniverseIdV1(universe??undefined)+'/theme/'+id;
+}
+export function createCaptureThemeMediaViewV1({root,target,readMedia,report=()=>{}}){
+ let generation=0,urls=[],faces=[];
+ const clear=()=>{
+  for(const name of ['button-image','window-image','custom-font'])target.style.removeProperty('--capture-theme-'+name);
+  for(const face of faces)root.document.fonts.delete(face);
+  for(const url of urls)root.URL.revokeObjectURL(url);
+  urls=[];faces=[];
+ };
+ return Object.freeze({
+  dispose(){++generation;clear();},
+  async apply(raw){
+   const theme=normalizeCaptureUiThemeV1(raw),stamp=++generation;clear();
+   for(const kind of CAPTURE_THEME_MEDIA_FIELDS_V1){
+    if(!theme[kind])continue;
+    let url=null,face=null;
+    try{
+     const record=await readMedia(theme[kind]);
+     if(stamp!==generation)return;
+     if(!record||record.kind!==kind)throw Error('Média absent : '+kind);
+     validateCaptureThemeMediaV1(kind,record.blob);
+     if(kind==='customFont'){
+      const family='CaptureTheme_'+theme[kind].replaceAll('-','');
+      face=new root.FontFace(family,await record.blob.arrayBuffer());
+      await face.load();
+      if(stamp!==generation)return;
+      root.document.fonts.add(face);faces.push(face);
+      target.style.setProperty('--capture-theme-custom-font',family+', system-ui, sans-serif');
+     }else{
+      url=root.URL.createObjectURL(record.blob);urls.push(url);
+      target.style.setProperty('--capture-theme-'+(kind==='buttonImage'?'button-image':'window-image'),'url('+JSON.stringify(url)+')');
+     }
+    }catch(error){if(stamp===generation)report(error.message,true);}
+   }
+  }
+ });
 }

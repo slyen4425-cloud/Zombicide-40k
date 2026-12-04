@@ -11,7 +11,7 @@ import {CAPTURE_OFFICIAL_BACKGROUND_ART_V1,captureOfficialArtByIdV1,
  captureOfficialArtUrlV1,captureOfficialLoadingArtUrlsV1}
  from './shell-official-art-v1.mjs';
 
-import {readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1} from './capture-ui-theme-v1.mjs';
+import {readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1,validateCaptureThemeMediaV1,captureThemeMediaKeyV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 import {renderCaptureUiThemeEditorV1} from './capture-ui-theme-editor-v1.mjs';
 
 export const CAPTURE_SHELL_CREATOR_SETTINGS_PREFIX_V1=
@@ -78,6 +78,16 @@ export async function createCaptureShellMediaLibraryV1({
   return captureArtUniverseIdV1(universeId)+'/'+slot;
  };
  return Object.freeze({
+  async getThemeMedia(universeId,id){
+   return (await requestDone(db.transaction(STORE,'readonly').objectStore(STORE).get(captureThemeMediaKeyV1(universeId,id))))??null;
+  },
+  async putThemeMedia(universeId,kind,file){
+   validateCaptureThemeMediaV1(kind,file);
+   const id=globalThis.crypto.randomUUID(),record={key:captureThemeMediaKeyV1(universeId,id),kind,name:String(file.name??kind).slice(0,100),blob:file};
+   const tx=db.transaction(STORE,'readwrite');
+   const done=new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error??Error('Import annulé'));});
+   tx.objectStore(STORE).put(record);await done;return id;
+  },
   async get(universeId,slot){
    return (await requestDone(db.transaction(STORE,'readonly')
     .objectStore(STORE).get(key(universeId,slot))))??null;
@@ -166,6 +176,8 @@ export function createCaptureShellCreatorV1({
   if(statusLine){statusLine.textContent=value;statusLine.dataset.error=String(error);}
   if(error&&notice){notice.textContent=value;notice.dataset.error='true';}
  };
+ let themePreviewDispose=null;
+ const themeView=createCaptureThemeMediaViewV1({root,target:host,readMedia:id=>media?.getThemeMedia(universe,id),report});
  const readSettings=()=>{
   const raw=root.localStorage?.getItem(captureShellCreatorSettingsKeyV1(universe));
   if(!raw)return DEFAULT;
@@ -269,11 +281,13 @@ export function createCaptureShellCreatorV1({
   const current=++epoch;
   // Close the prior universe gallery without deleting any stored illustrations.
   loading?.close();loading=null;
+  themeView.dispose();themePreviewDispose?.();themePreviewDispose=null;
   stopAmbient();revokeUrls();settings=readSettings();applyBackground();
   applyCaptureUiThemeV1(host,readCaptureUiThemeV1(root.localStorage,universe));
   try{
    if(!media)media=await createCaptureShellMediaLibraryV1({indexedDB:root.indexedDB});
    if(current!==epoch||disposed)return;
+   void themeView.apply(readCaptureUiThemeV1(root.localStorage,universe));
    const [results,visualChoice]=await Promise.all([
     Promise.all(CAPTURE_SHELL_MEDIA_SLOTS_V1.map(slot=>media.get(universe,slot))),
     media.getVisualChoice(universe)
@@ -320,7 +334,7 @@ export function createCaptureShellCreatorV1({
   if(disposed||container.dataset.active!=='true')return;
   const renderEpoch=epoch;
   for(const url of previews)root.URL.revokeObjectURL(url);
-  previews.clear();container.replaceChildren();
+  previews.clear();themePreviewDispose?.();themePreviewDispose=null;container.replaceChildren();
   const heading=make(doc,'h2','Créateur · '+name);
   const help=make(doc,'p',
    'Personnalise l’accueil et les transitions de cet univers, sans modifier les sons ni les règles en jeu.');
@@ -331,10 +345,18 @@ export function createCaptureShellCreatorV1({
   back.addEventListener('click',()=>root.GensCaptureV2?.home?.());
   container.append(back,heading,help,statusLine);
   const themeUniverse=universe;
-  container.append(renderCaptureUiThemeEditorV1({doc,initial:readCaptureUiThemeV1(root.localStorage,themeUniverse),report,onSave:value=>{
-   if(disposed||universe!==themeUniverse)throw Error('Univers modifié');
-   applyCaptureUiThemeV1(host,writeCaptureUiThemeV1(root.localStorage,themeUniverse,value));
-  }}));
+  const themeEditor=renderCaptureUiThemeEditorV1({doc,initial:readCaptureUiThemeV1(root.localStorage,themeUniverse),report,
+   readMedia:id=>media?.getThemeMedia(themeUniverse,id),
+   importMedia:async(kind,file)=>{
+    if(disposed||universe!==themeUniverse||!media)throw Error('Médiathèque indisponible');
+    return media.putThemeMedia(themeUniverse,kind,file);
+   },
+   onSave:value=>{
+    if(disposed||universe!==themeUniverse)throw Error('Univers modifié');
+    const saved=writeCaptureUiThemeV1(root.localStorage,themeUniverse,value);
+    applyCaptureUiThemeV1(host,saved);void themeView.apply(saved);
+   }});
+  themePreviewDispose=themeEditor.dispose;container.append(themeEditor.element);
 
   const bg=make(doc,'details',undefined,'captureCreatorGroup');
   bg.append(make(doc,'summary','🖼 Fond de l’application et lisibilité'));
@@ -611,7 +633,7 @@ export function createCaptureShellCreatorV1({
   async show(){
    container.dataset.active='true';await render();enterHome();
   },
-  hide(){container.dataset.active='false';},
+  hide(){container.dataset.active='false';themePreviewDispose?.();themePreviewDispose=null;},
   enterHome,leaveHome,play,stopAmbient,startAmbient,
   wallpaper:()=>backgroundUrl?Object.freeze({
    url:backgroundUrl,shade:settings.backgroundShade/100}):null,
@@ -625,7 +647,7 @@ export function createCaptureShellCreatorV1({
    loading?.close();loading=null;container.replaceChildren();
    host.style?.removeProperty('--capture-home-art');
    delete host.dataset.creatorWallpaper;
-   applyCaptureUiThemeV1(host,{});
+   themeView.dispose();themePreviewDispose?.();themePreviewDispose=null;applyCaptureUiThemeV1(host,{});
   }
  });
 }

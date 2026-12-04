@@ -1,6 +1,6 @@
-import {CAPTURE_THEME_FONTS_V1,normalizeCaptureUiThemeV1,applyCaptureUiThemeV1,exportCaptureUiThemeV1,importCaptureUiThemeV1} from './capture-ui-theme-v1.mjs';
+import {CAPTURE_THEME_FONTS_V1,normalizeCaptureUiThemeV1,applyCaptureUiThemeV1,exportCaptureUiThemeV1,importCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 // Presentation editor owns only a draft preview; commit is supplied by its universe owner.
-export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report}){
+export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedia,importMedia}){
  let draft=normalizeCaptureUiThemeV1(initial);
  const make=(tag,label)=>{const n=doc.createElement(tag);if(label!==undefined)n.textContent=label;return n;};
  const group=make('details');group.className='captureCreatorGroup captureThemeEditor';
@@ -17,7 +17,10 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report}){
  for(const btn of [play,edit,close])btn.addEventListener('click',()=>btn.focus());
  const fields=make('div');fields.className='captureThemeFields';group.append(fields);
  const controls=[];
- const refresh=()=>applyCaptureUiThemeV1(preview,draft);
+ let disposed=false,pending=0;
+ const mediaView=createCaptureThemeMediaViewV1({root:doc.defaultView,target:preview,readMedia,report});
+ const refresh=()=>{if(!disposed){applyCaptureUiThemeV1(preview,draft);void mediaView.apply(draft);}};
+ const dispose=()=>{disposed=true;mediaView.dispose();};
  function update(key,value){const next={...draft};if(value===undefined)delete next[key];else next[key]=value;draft=normalizeCaptureUiThemeV1(next);refresh();}
  function field(key,label,type,defaultValue,options){
   const row=make('label',label+' ');const enable=make('input');enable.type='checkbox';
@@ -43,12 +46,34 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report}){
  field('radius','Arrondi','range',8,[0,24]);
  field('windowBg','Fond des fenêtres','color','#102d36');
  field('opacity','Opacité du fond des fenêtres (%)','range',100,[40,100]);
+ const assets=make('div');assets.className='captureThemeFields';group.append(assets);
+ for(const [kind,label,accept] of [
+  ['buttonImage','Image de fond des boutons','image/png,image/jpeg,image/webp'],
+  ['windowImage','Texture ou fond des fenêtres','image/png,image/jpeg,image/webp'],
+  ['customFont','Police personnelle','font/woff2,font/woff,font/ttf,.woff2,.woff,.ttf']
+ ]){
+  const row=make('div'),title=make('label',label),input=make('input'),status=make('output');
+  input.type='file';input.accept=accept;input.setAttribute('aria-label',label);title.append(input);
+  const remove=make('button','Désactiver '+label.toLowerCase());remove.type='button';
+  const sync=()=>{status.textContent=draft[kind]?'Média sélectionné':'Aucun média';remove.disabled=!draft[kind];};
+  controls.push(sync);sync();
+  input.addEventListener('change',async()=>{
+   const file=input.files?.[0];if(!file)return;
+   pending++;input.disabled=true;
+   try{const id=await importMedia(kind,file);if(!disposed){update(kind,id);sync();status.textContent=file.name;report('Média importé. Enregistre le thème pour l’appliquer.');}}
+   catch(e){if(!disposed)report(e.message,true);}
+   finally{pending--;input.disabled=false;input.value='';}
+  });
+  remove.addEventListener('click',()=>{update(kind,undefined);sync();});
+  row.append(title,status,remove);assets.append(row);
+ }
  const actions=make('div');actions.className='captureThemeActions';group.append(actions);
  const button=(label,fn)=>{const b=make('button',label);b.type='button';b.addEventListener('click',()=>{try{fn();}catch(e){report(e.message,true);}});actions.append(b);};
  const json=make('textarea');json.rows=5;json.setAttribute('aria-label','Thème JSON à importer ou exporter');
- button('Enregistrer le thème',()=>{onSave(draft);report('Thème enregistré pour cet univers.');});
+ group.append(make('p','Le JSON contient les réglages et références locales ; les images et polices restent dans la médiathèque de cet appareil.'));
+ button('Enregistrer le thème',()=>{if(pending)throw Error('Import encore en cours');onSave(draft);report('Thème enregistré pour cet univers.');});
  button('Style par défaut',()=>{draft=normalizeCaptureUiThemeV1();controls.forEach(f=>f());refresh();report('Aperçu par défaut. Enregistre pour appliquer.');});
  button('Exporter JSON',()=>{json.value=exportCaptureUiThemeV1(draft);json.hidden=false;json.select();});
  button('Importer JSON',()=>{draft=importCaptureUiThemeV1(json.value);controls.forEach(f=>f());refresh();report('Thème importé dans l’aperçu. Enregistre pour appliquer.');});
- group.append(json);refresh();return group;
+ group.append(json);refresh();return Object.freeze({element:group,dispose});
 }

@@ -1361,7 +1361,7 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
   ['src/core/sculpt-native-contact-library-v1.js','820d848b55392459b9c7715d679f162e78b06e97'],
   ['src/core/world-object-contact-mask-v1.js','5618bf23db28fc4dbf840ca6d99fd7d1afb6bf76'],
   ['src/assets/sculpt-contact-import-v1.js','5b70369e972144a2f0456bccfec41f8e46b5547a'],
-  ['src/world/world-object-placement-model.js','56af786002dc82d5dec3c0cc7883182a3de964a6'],
+  ['src/world/world-object-placement-model.js','ce31e092e645637bbb6c4a5f9321beb206315ddf'],
   ['src/render/sculpt-local-hero-occlusion-v1.js','c835f0a3d81fb071d8f42d30990a3b3a68a63362'],
   ['src/core/sculpt-navigation-collision.js','84574d10f29e39b6c60e46fb3a6472cc33b0c020'],
   ['src/render/world-object-depth-v1.js','1a4a5e756dcbf18088927bd6d56821587c58db6a'],
@@ -1521,4 +1521,11 @@ test('PWA ships the certified immediate Encourager decision and irreversible los
  const contract=read(trial,'assets/gensrpg/capture-v2/adventure-contract-v1.mjs').toString('utf8');
  assert.match(contract,/fighter\.encourageRiskResolved===true/);
  assert.match(contract,/risk=fighter\.permanentLoss\.riskPercent/);
+});
+
+
+test('PWA ships the certified native building Z -30 default without changing explicit placement overrides',()=>{
+ const model=read(trial,'vendor/exploration-lab/src/world/world-object-placement-model.js').toString('utf8');
+ assert.ok(model.includes("definition?.kind==='building'?-30:0"));
+ assert.ok(model.includes('explicitZ&&(z!==0||defaultZ!==0||!definition)'));
 });

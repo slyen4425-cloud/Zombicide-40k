@@ -25,8 +25,24 @@ const server=http.createServer((req,res)=>{
       await ctx.route('https://**',route=>route.abort());
       await ctx.addInitScript(()=>{window.supabase={createClient:()=>({})}});
       page.on('pageerror',err=>console.error('pageerror',err.message));
-      await page.goto(url,{waitUntil:'domcontentloaded'});
+      await page.goto(url,{waitUntil:'load'});
       await page.locator('#gensFamilyHome').waitFor({state:'visible'});
+      const globalTheme=async(label,screen)=>{
+        await screen.waitFor({state:'visible'});
+        const data=await page.evaluate(()=>{
+          const html=document.documentElement;
+          const root=getComputedStyle(html,'::before');
+          return {marked:html.classList.contains('zmTheme'),image:root.backgroundImage,position:root.position,pointerEvents:root.pointerEvents,body:getComputedStyle(document.body).backgroundImage};
+        });
+        assert.equal(data.marked,true,label);
+        assert.match(data.image,/zombimaker-background/,label);
+        assert.equal(data.position,'fixed',label);
+        assert.equal(data.pointerEvents,'none',label);
+        assert.equal(data.body,'none',label);
+        console.log('Thème global',label,device.viewport);
+      };
+      const screenshot=async label=>page.screenshot({path:path.join(root,'..','zombimaker-home-theme-'+label+'-'+device.viewport.width+'.png'),fullPage:true});
+      await globalTheme('hub',page.locator('#gensFamilyHome'));
       assert.equal(await page.title(),'ZombifanMaker');
       assert.match(await page.locator('#gensFamilyTitle').innerText(),/ZombifanMaker/);
       for(const mode of ['capture','adventure','pvp'])assert.equal(await page.locator('button.gensRootModeCard.'+mode).isVisible(),false);
@@ -40,10 +56,11 @@ const server=http.createServer((req,res)=>{
       for(const src of ['Icon/zombimaker-background.webp','Icon/zombimaker-40k.webp']){
         await page.evaluate(async src=>{const im=new Image();im.src=src;await im.decode();if(im.naturalWidth===0)throw Error(src)},src);
       }
-      assert.match(await page.locator('#gensFamilyHome').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/zombimaker-background/);
+      await globalTheme('univers',page.locator('#gensFamilyHome'));
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
       // Visual layout gate: image, text and play button must occupy ordered,
       // non-overlapping columns inside the actual rendered reference card.
+      await page.locator('#gensFamilyGames .zmUniverseCard').first().waitFor({state:'visible'});
       const bounds=await page.locator('#gensFamilyGames .zmUniverseCard').first().evaluate(card=>{
         const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
         const img=card.querySelector('.zmUniverseBadge');
@@ -81,7 +98,7 @@ const server=http.createServer((req,res)=>{
       // readable full-width buttons, disabled resume for a fresh local session.
       const gameHome=page.locator('#gensGameHome');
       assert.equal(await page.locator('#gensGameHomeTitle').innerText(),'40K');
-      assert.match(await gameHome.evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/zombimaker-background/);
+      await globalTheme('accueil 40K',gameHome);
       assert.equal(await page.locator('#resumeBtn').isDisabled(),true);
       assert.equal(await page.locator('#noSaveHint').isVisible(),true);
       const inspectGameHome=async()=>{
@@ -112,13 +129,32 @@ const server=http.createServer((req,res)=>{
       // Exercise genuine click targets without performing real online writes.
       await gameHome.locator('.homeGear').click();
       await page.locator('#z40kSettingsModal.open').waitFor({state:'visible'});
+      await globalTheme('options',page.locator('#z40kSettingsModal.open'));
+      await screenshot('options');
       await page.locator('#z40kSettingsModal .z40kDialogClose').click();
       await page.locator('#z40kSettingsModal').waitFor({state:'hidden'});
       await gameHome.locator('.onlineBtn').click();
       await page.locator('#z40kSyncBar.open').waitFor({state:'visible'});
+      await globalTheme('multijoueur',page.locator('#z40kSyncBar.open'));
       await page.locator('#z40kSyncBar .z40kDialogClose').click();
       await page.locator('#z40kSyncBar').waitFor({state:'hidden'});
       await gameHome.locator('.homeEditorsBtn').click();
+      await page.locator('#editorHub').waitFor({state:'visible'});
+      await globalTheme('bibliothèque',page.locator('#editorHub'));
+      await screenshot('bibliotheque');
+      await page.locator('#editorHub button[onclick="openHeroManagerFromHub()"]').click();
+      await globalTheme('gestion héros',page.locator('#heroManager'));
+      await screenshot('heros');
+      await page.locator('#heroManager button[onclick="closeHeroManager()"]').click();
+      await page.locator('#editorHub').waitFor({state:'visible'});
+      await page.locator('#editorHub button[onclick="openObjectManagerFromHub()"]').click();
+      await globalTheme('gestion objets',page.locator('#objectManager'));
+      await page.locator('#objectManager button[onclick="closeObjectManager()"]').click();
+      await page.locator('#editorHub').waitFor({state:'visible'});
+      await page.locator('#survivalModEditorHubBtn').click();
+      await globalTheme('éditeur univers',page.locator('#survivalModEditorModal'));
+      await screenshot('editeur-univers');
+      await page.locator('#survivalModEditorModal button[onclick="closeSurvivalModEditor()"]').click();
       await page.locator('#editorHub').waitFor({state:'visible'});
       assert.equal(await gameHome.isVisible(),false);
       await page.locator('#editorHub button[onclick="closeEditorHub()"]').click();
@@ -129,8 +165,11 @@ const server=http.createServer((req,res)=>{
       await gameHome.waitFor({state:'visible'});
       await page.locator('#gensGameHomeActions .newGameBtn').click();
       await page.locator('#pregameSetup').waitFor({state:'visible'});
+      await globalTheme('préparation',page.locator('#pregameSetup'));
+      await screenshot('preparation');
       await page.locator('#pregameHeroStep .sessionSetupBtn[onclick="openSessionHeroSetup()"]').click();
       await page.locator('#sessionHeroSetup').waitFor({state:'visible'});
+      await globalTheme('participants',page.locator('#sessionHeroSetup'));
       const first=page.locator('#participantList input[type="checkbox"]').first();
       await first.waitFor({state:'visible'});
       if(!(await first.isChecked()))await first.check();
@@ -138,13 +177,20 @@ const server=http.createServer((req,res)=>{
       await page.locator('#pregameSetup button.startGameBtn[onclick="startConfiguredGame()"]').click();
       await page.waitForFunction(()=>localStorage.getItem('z40k_session_active_v1')==='1');
       await page.locator('#menu').waitFor({state:'visible'});
+      await globalTheme('partie',page.locator('#menu'));
+      await screenshot('partie');
+      await page.locator('#menu > .rulesBtn').click();
+      await globalTheme('livret',page.locator('#rulesModal'));
+      await screenshot('regles');
+      await page.locator('#rulesModal button[onclick="closeRules()"]').click();
+      await page.locator('#rulesModal').waitFor({state:'hidden'});
       console.log('Survie active',device.viewport);
       await ctx.close();
       const createContext=await browser.newContext({...device,locale:'fr-FR'});
       await createContext.route('https://**',route=>route.abort());
       await createContext.addInitScript(()=>{window.supabase={createClient:()=>({})}});
       const createPage=await createContext.newPage();
-      await createPage.goto(url,{waitUntil:'domcontentloaded'});
+      await createPage.goto(url,{waitUntil:'load'});
       await createPage.locator('#gensFamilyHome .zmCreateCard').click();
       await createPage.locator('#survivalModEditorModal').waitFor({state:'visible'});
       assert.equal(await createPage.evaluate(()=>survivalProfiles().some(p=>!p.builtIn&&p.name==='Nouvel univers')),true);

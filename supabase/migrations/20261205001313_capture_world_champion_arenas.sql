@@ -149,3 +149,23 @@ create function public.gensrpg_capture_arena_claim(p_challenge uuid,p_members te
 language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_claim(p_challenge,p_members) $$;
 revoke all on function gensrpg_capture_private.arena_claim,public.gensrpg_capture_arena_claim from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_claim,public.gensrpg_capture_arena_claim to authenticated;
+
+-- Room participants can recover their pending invitations and victories after reconnecting.
+create function gensrpg_capture_private.arena_inbox(p_room uuid) returns jsonb
+language sql security definer set search_path='' as $$
+ select coalesce(jsonb_agg(jsonb_build_object(
+ 'challengeId',c.id,'areaId',a.area_id,'buildingId',a.building_id,
+ 'challenger',c.challenger,'defender',c.defender,'phase',c.phase,
+ 'invitationUntil',c.invitation_until,'expiresAt',c.expires_at,
+ 'eligibleTeam',case when c.challenger=auth.uid() then c.eligible_team end
+ ) order by c.expires_at),'[]'::jsonb)
+ from gensrpg_capture_private.arena_challenges c
+ join gensrpg_capture_private.champion_arenas a on a.id=c.arena
+ where c.room=p_room and gensrpg_capture_private.arena_member(p_room,auth.uid())
+ and auth.uid() in (c.challenger,c.defender) and c.expires_at>statement_timestamp()
+ and c.phase in ('invited','ai','live','won')
+$$;
+create function public.gensrpg_capture_arena_inbox(p_room uuid) returns jsonb
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_inbox(p_room) $$;
+revoke all on function gensrpg_capture_private.arena_inbox,public.gensrpg_capture_arena_inbox from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_inbox,public.gensrpg_capture_arena_inbox to authenticated;

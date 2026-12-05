@@ -2227,7 +2227,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  const now=new Date().toISOString();
  const starterIds=getStarterSpeciesIds();
  const starterOptions={
-  bestiaryCards:published,starterId:starterIds[0],starterIds,
+  bestiaryCards:published,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
@@ -2235,7 +2235,10 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
   cameraAngle:guest?setup.cameraPolicy.angleDeg:Number($('adventure-creator-camera-angle').value),
   cameraZoomPercent:guest?(setup.cameraPolicy.zoomPercent??175):Number($('adventure-creator-camera-zoom').value)
  };
- let state=createAdventureSessionV1(starterOptions);
+ const createParty=(ids)=>createAdventureSessionV1({
+  ...starterOptions,starterId:starterIds[0],starterIds,ids
+ });
+ let state=createParty(starterOptions.ids);
  let registered=false;
  if(guest&&selectedUniverseId===null){
   const connection=activeCaptureRoom;
@@ -2253,9 +2256,9 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
   if(team){
    if(team.some(member=>member.level!==state.party.active.level))
     throw new Error('Niveau de départ différent des règles du salon.');
-   state=createAdventureSessionV1({...starterOptions,ids:{...starterOptions.ids,
+   state=createParty({...starterOptions.ids,
     instanceId:team[0].instanceId,reserveInstanceIds:team.slice(1).map(member=>member.instanceId)
-   }});
+   });
    registered=true;
   }
  }

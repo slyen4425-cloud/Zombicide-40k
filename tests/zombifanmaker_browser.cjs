@@ -77,6 +77,56 @@ const server=http.createServer((req,res)=>{
       await base.click();
       await page.locator('#gensGameHome').waitFor({state:'visible'});
       assert.equal(await page.evaluate(()=>activeGameProfileId()),'game_profile_zombicide_base');
+      // Selected universe: same artwork as the hub, four original actions,
+      // readable full-width buttons, disabled resume for a fresh local session.
+      const gameHome=page.locator('#gensGameHome');
+      assert.equal(await page.locator('#gensGameHomeTitle').innerText(),'40K');
+      assert.match(await gameHome.evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/zombimaker-background/);
+      assert.equal(await page.locator('#resumeBtn').isDisabled(),true);
+      assert.equal(await page.locator('#noSaveHint').isVisible(),true);
+      const inspectGameHome=async()=>{
+        const metrics=await gameHome.evaluate(el=>{
+          const panel=el.querySelector(':scope > .panel').getBoundingClientRect();
+          const buttons=Array.from(el.querySelectorAll('#gensGameHomeActions > button')).map(b=>{
+            const r=b.getBoundingClientRect(),s=getComputedStyle(b);
+            return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height,scrollWidth:b.scrollWidth,clientWidth:b.clientWidth,background:s.backgroundImage,border:s.borderTopColor};
+          });
+          return {width:window.innerWidth,scrollWidth:document.documentElement.scrollWidth,panelLeft:panel.left,panelRight:panel.right,buttons};
+        });
+        assert.equal(metrics.buttons.length,4);
+        assert.ok(metrics.scrollWidth<=metrics.width,JSON.stringify(metrics));
+        assert.equal(new Set(metrics.buttons.map(b=>b.background)).size,4);
+        for(let i=0;i<metrics.buttons.length;i++){
+          const b=metrics.buttons[i];
+          assert.ok(b.height>=44&&b.width>=44&&b.left>=metrics.panelLeft&&b.right<=metrics.panelRight&&b.scrollWidth<=b.clientWidth+1,JSON.stringify(metrics));
+          if(i>0)assert.ok(metrics.buttons[i-1].bottom<=b.top,JSON.stringify(metrics));
+        }
+      };
+      await inspectGameHome();
+      await page.screenshot({path:require('node:path').join(root,'..','zombimaker-home-40k-'+device.viewport.width+'.png'),fullPage:true});
+      if(device.isMobile){
+        await page.setViewportSize({width:320,height:740});
+        await inspectGameHome();
+        await page.setViewportSize(device.viewport);
+      }
+      // Exercise genuine click targets without performing real online writes.
+      await gameHome.locator('.homeGear').click();
+      await page.locator('#z40kSettingsModal.open').waitFor({state:'visible'});
+      await page.locator('#z40kSettingsModal .z40kDialogClose').click();
+      await page.locator('#z40kSettingsModal').waitFor({state:'hidden'});
+      await gameHome.locator('.onlineBtn').click();
+      await page.locator('#z40kSyncBar.open').waitFor({state:'visible'});
+      await page.locator('#z40kSyncBar .z40kDialogClose').click();
+      await page.locator('#z40kSyncBar').waitFor({state:'hidden'});
+      await gameHome.locator('.homeEditorsBtn').click();
+      await page.locator('#editorHub').waitFor({state:'visible'});
+      assert.equal(await gameHome.isVisible(),false);
+      await page.locator('#editorHub button[onclick="closeEditorHub()"]').click();
+      await gameHome.waitFor({state:'visible'});
+      await gameHome.locator('.homeTop > .back').click();
+      await page.locator('#gensFamilyHome').waitFor({state:'visible'});
+      await base.click();
+      await gameHome.waitFor({state:'visible'});
       await page.locator('#gensGameHomeActions .newGameBtn').click();
       await page.locator('#pregameSetup').waitFor({state:'visible'});
       await page.locator('#pregameHeroStep .sessionSetupBtn[onclick="openSessionHeroSetup()"]').click();

@@ -21,7 +21,8 @@ export function commitAdventureObjectInteractionV1({store,world,navigation,areaI
  const result=applyAdventureObjectInteractionV1({session:state,areaId,placement,now});
  if(result.session!==state)store.save(result.session);
  const stored=store.load();
- if(stored?.sessionId!==sessionId||placement.overrides.interaction.once&&!stored.objectInteractions?.some(e=>e.areaId===areaId&&e.objectId===objectId))
+ if(stored?.sessionId!==sessionId||placement.overrides.interaction.once&&!stored.objectInteractions?.some(e=>e.areaId===areaId&&e.objectId===objectId)||
+   placement.overrides.interaction.action==='rest'&&[stored.party.active,...(stored.party.reserve??[])].some(member=>member&&member.hp!==null))
   throw Error('Enregistrement non confirmé');
  return Object.freeze({applied:result.applied,committed:result.applied&&placement.overrides.interaction.once,receipt:result.receipt,currencyLabel:stored.rules.economy?.currency.plural??'pièces',
   message:result.applied?result.message:'Objet déjà utilisé.',

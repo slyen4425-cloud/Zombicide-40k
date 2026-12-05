@@ -1,4 +1,4 @@
-import {renderArenaClaims} from './adventure-arena-panel-v1.mjs';
+import {renderArenaClaims,renderSharedArenas} from './adventure-arena-panel-v1.mjs';
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
@@ -1700,8 +1700,16 @@ function showAdventureCombatResult({session,award}){
 }
 $('adventure-open-arenas').addEventListener('click',guarded(()=>{
  const session=store.load();
- if(activeCaptureRoom||session.status!=='playing')return;
+ if(session.status!=='playing')return;
  const root=$('adventure-arena-management');
+ if(activeCaptureRoom){
+  const room=activeCaptureRoom,dialog=$('adventure-arenas-dialog');
+  $('adventure-arena-empty').hidden=true;
+  $('adventure-play-menu').close();
+  dialog.showModal();
+  return renderSharedArenas({root,transport:captureRoomTransport,room,session,bestiaryCards:published,
+   isCurrent:()=>activeCaptureRoom===room&&dialog.open});
+ }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
  $('adventure-arena-empty').hidden=!root.hidden;
  $('adventure-play-menu').close();
@@ -2227,7 +2235,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  const now=new Date().toISOString();
  const starterIds=getStarterSpeciesIds();
  const starterOptions={
-  bestiaryCards:published,starterId:starterIds[0],starterIds,
+  bestiaryCards:published,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
@@ -2235,7 +2243,10 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
   cameraAngle:guest?setup.cameraPolicy.angleDeg:Number($('adventure-creator-camera-angle').value),
   cameraZoomPercent:guest?(setup.cameraPolicy.zoomPercent??175):Number($('adventure-creator-camera-zoom').value)
  };
- let state=createAdventureSessionV1(starterOptions);
+ const createParty=(ids)=>createAdventureSessionV1({
+  ...starterOptions,starterId:starterIds[0],starterIds,ids
+ });
+ let state=createParty(starterOptions.ids);
  let registered=false;
  if(guest&&selectedUniverseId===null){
   const connection=activeCaptureRoom;
@@ -2253,9 +2264,9 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
   if(team){
    if(team.some(member=>member.level!==state.party.active.level))
     throw new Error('Niveau de départ différent des règles du salon.');
-   state=createAdventureSessionV1({...starterOptions,ids:{...starterOptions.ids,
+   state=createParty({...starterOptions.ids,
     instanceId:team[0].instanceId,reserveInstanceIds:team.slice(1).map(member=>member.instanceId)
-   }});
+   });
    registered=true;
   }
  }
@@ -2700,7 +2711,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.
  activePlayingSheet={sessionId,worldId:world.id,world,refreshParty};
- $('adventure-open-arenas').hidden=Boolean(onlineContext);
+ $('adventure-open-arenas').hidden=false;
  currentSheetCreatureId=result.session.party.active.instanceId;
  $('adventure-open-last-result').hidden=!result.session.lastAward;
  activeCaptureExplorationEvents?.dispose();

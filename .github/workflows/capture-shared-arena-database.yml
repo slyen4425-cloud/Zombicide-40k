@@ -2,6 +2,9 @@ name: Capture shared arena database
 on:
   pull_request:
     paths:
+      - 'tests/capture-arena-starter-transport.test.mjs'
+      - 'assets/gensrpg/capture-v2/adventure-multiplayer-transport-v1.mjs'
+      - 'assets/gensrpg/capture-v2/adventure-app-v1.mjs'
       - 'supabase/migrations/*capture_world_champion_arenas.sql'
       - 'tests/database/capture-arena*.sql'
       - '.github/workflows/capture-shared-arena-database.yml'
@@ -25,6 +28,10 @@ jobs:
       PGDATABASE: postgres
     steps:
       - uses: actions/checkout@v4
+      - name: Check guest starter transport
+        run: |
+          node --check assets/gensrpg/capture-v2/adventure-app-v1.mjs
+          node --test tests/capture-arena-starter-transport.test.mjs
       - name: Set up disposable Supabase interfaces
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena-fixture.sql
       - name: Apply the actual Capture migrations

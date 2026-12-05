@@ -1,3 +1,9 @@
+## 5 décembre 2026 — Attribution initiale des invités (#753)
+
+La création du héros invité du Bestiaire commun demande une attribution au serveur après validation des choix. Dans un salon doté du catalogue de confiance, le serveur choisit les identifiants, applique le niveau et la rareté configurés et inscrit chaque acquisition. Un réessai identique retrouve les mêmes identifiants. La création locale reste possible sur les anciennes installations, dans les salons sans catalogue ou avec une autre sélection après attribution. Le message de création précise la portée de l’équipe.
+
+Scénario PostgreSQL 47498138727 sur `89d214298c4ce59db574b57ceeeb5e52b674a56f`. Catalogue injecté dans le test. La publication du catalogue certifié dans les salons réels, les acquisitions ultérieures, le parcours hôte et le test navigateur restent ouverts.
+
 ## 5 décembre 2026 — Admissibilité des anciennes équipes
 
 Décision de conception dans #234 (`ce7345367de76fe0fd618956f5c976d5af470f12`). Le serveur liste les identifiants inscrits pour le joueur dans le monde du salon. Le test couvre une sélection mixte refusée en entier puis une nouvelle sélection recevable avec le même identifiant de demande. Le sélecteur en jeu reste à raccorder.

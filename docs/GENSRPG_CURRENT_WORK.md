@@ -1,3 +1,7 @@
+## 5 décembre 2026 — Catalogue de départ issu de la livraison native
+
+La CI extrait les espèces jouables avec les fonctions officielles du Bestiaire et conserve le catalogue avec la révision Combat après le test navigateur. Une fonction réservée au service publie ce catalogue dans un salon. Une publication identique peut être rejouée, une publication différente est refusée. Le déploiement du service qui distribue cet artefact aux salons est encore ouvert. Le scénario PostgreSQL utilise la fonction de publication avec un catalogue de test.
+
 ## 5 décembre 2026 — Attribution initiale des invités (#753)
 
 La création du héros invité du Bestiaire commun demande une attribution au serveur après validation des choix. Dans un salon doté du catalogue de confiance, le serveur choisit les identifiants, applique le niveau et la rareté configurés et inscrit chaque acquisition. Un réessai identique retrouve les mêmes identifiants. La création locale reste possible sur les anciennes installations, dans les salons sans catalogue ou avec une autre sélection après attribution. Le message de création précise la portée de l’équipe.

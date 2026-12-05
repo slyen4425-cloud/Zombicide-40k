@@ -108,11 +108,15 @@ end$$;
 
 insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
 values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":3},"progression":{"maxLevel":10}}',2,'{}');
-insert into gensrpg_capture_private.arena_starter_catalog values(:'room','frog','rare'),(:'room','bird','rare'),(:'room','dragon','mythic');
+set local role service_role;
+select public.gensrpg_capture_publish_starter_catalog(:'room',
+ '{"combat_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","species":[{"species_id":"frog","rarity":"rare"},{"species_id":"bird","rarity":"rare"},{"species_id":"dragon","rarity":"mythic"}]}');
+reset role;
 set local role authenticated;
 do $$
 declare room uuid=current_setting('arena.test_room')::uuid; team jsonb; before_ids text[];
 begin
+ if has_function_privilege(current_user,'public.gensrpg_capture_publish_starter_catalog(uuid,jsonb)','execute') then raise exception 'Publication exposée'; end if;
  before_ids=public.gensrpg_capture_arena_eligible_ids(room);
  begin
   perform public.gensrpg_capture_issue_starters(room,array['frog','dragon']);

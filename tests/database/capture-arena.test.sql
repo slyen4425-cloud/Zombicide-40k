@@ -135,4 +135,33 @@ begin
   raise exception 'Deuxième attribution';
  exception when raise_exception then if sqlerrm<>'Équipe déjà attribuée' then raise; end if; end;
 end$$;
+
+reset role;
+set local role service_role;
+select public.gensrpg_capture_arena_verified_result(:'third',false,null);
+reset role;
+set local role authenticated;
+do $$
+declare room uuid=current_setting('arena.test_room')::uuid;
+ title jsonb=public.gensrpg_capture_arena_overview(room)->'titles'->0;
+ next_title jsonb;
+ ids text[]=public.gensrpg_capture_arena_eligible_ids(room);
+begin
+ if title->>'champion' is distinct from 'Léa' or title->>'owned' is distinct from 'true' then raise exception 'Champion absent'; end if;
+ perform public.gensrpg_capture_arena_edit_defense(room,(title->>'id')::uuid,1,ids);
+ next_title=public.gensrpg_capture_arena_overview(room)->'titles'->0;
+ if next_title->'protectedUntil' is distinct from title->'protectedUntil' or jsonb_array_length(next_title->'defense') is distinct from cardinality(ids)
+ then raise exception 'Modification incorrecte'; end if;
+end$$;
+select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
+do $$
+declare room uuid=current_setting('arena.test_room')::uuid;
+ title jsonb=public.gensrpg_capture_arena_overview(room)->'titles'->0;
+begin
+ if title->>'owned' is distinct from 'false' or title->>'defense' is not null then raise exception 'Défense privée exposée'; end if;
+ begin
+ perform public.gensrpg_capture_arena_edit_defense(room,(title->>'id')::uuid,2,array['frog-2']);
+ raise exception 'Modification étrangère';
+ exception when no_data_found then null; end;
+end$$;
 rollback;

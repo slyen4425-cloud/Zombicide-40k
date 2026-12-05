@@ -1,3 +1,7 @@
+## 5 décembre 2026 — Menu des titres partagés
+
+Départ sur `07fad17c77720f3d6ce11228e2c05abee356ea8c` de #753, checkpoint `checkpoint/gensrpg-start-capture-arenes-menu-20261205`. Le scénario PostgreSQL vérifie le propriétaire, la confidentialité de sa défense et la conservation de son échéance. Le scénario Chromium du panneau utilise un transport simulé pour répondre à une invitation et choisir une défense après un verdict. L’arbitre et le lancement du défi depuis le gardien restent à développer.
+
 ## 5 décembre 2026 — Distribution du catalogue par version
 
 L’artefact de livraison contient le JSON et la requête SQL d’activation pour la version correspondante. Après activation, chaque nouveau salon copie automatiquement le catalogue lors de la publication des règles. Les salons déjà préparés gardent leur version. Le test change le catalogue actif après création du salon et vérifie l’attribution avec la version initiale. Activation en production encore à effectuer lors de la publication du jeu.

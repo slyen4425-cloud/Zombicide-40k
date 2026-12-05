@@ -1,3 +1,9 @@
+## 5 décembre 2026 — Registre et admission des défis partagés (#753)
+
+L’auteur demande un registre serveur des acquisitions avant l’ouverture des défis. La migration réserve l’inscription au service de confiance. Chaque défi fige les créatures inscrites au joueur dans le monde de l’hôte. L’acceptation et le refus utilisent la même défense. Le transfert exige un verdict serveur puis une sélection de défense.
+
+Le test PostgreSQL 17 a échoué avant la migration (47453434176). Les trois workflows passent sur `670e88c7aa1f545f001ea0624b22ddbc1a068eee` dont le scénario à deux identités (47494556661). Le test simule l’acquisition et le verdict via le rôle serveur. La validation des événements d’acquisition et la résolution des tours avec Combat restent à implémenter. Les données historiques sont locales. La présence repose actuellement sur l’appartenance au salon. Valeurs provisoires de 60 secondes pour une invitation et une heure pour un défi. Le parcours jouable partagé, les récompenses périodiques et la publication restent ouverts. Migration testée en base jetable.
+
 ## 5 décembre 2026 — Arènes partagées et validation serveur
 
 - START `checkpoint/gensrpg-start-capture-arenes-partagees-2026-12-05` sur `d633a1056410670c36576818348a9a8c62d4445f`, branche `work/capture-arenes-partagees-20261205`. Lot solo #751 validé sur ce SHA par quatre workflows, dont 47452068287 et 47452068422. Checkpoint `gensrpg-capture-arenes-conquete-locale-green-2026-12-05`.

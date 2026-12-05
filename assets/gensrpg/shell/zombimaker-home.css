@@ -1,0 +1,59 @@
+/* ZombifanMaker — home only. */
+#gensFamilyHome{isolation:isolate;position:relative;max-width:1060px;margin:0 auto;padding:10px 0 24px;color:#f2f4e8}
+#gensFamilyHome::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07120d38,#07100b50 46%,#07100b9e),url("../../../Icon/zombimaker-background.webp") center center/cover no-repeat;pointer-events:none}
+#gensFamilyHome .homeTop{display:flex;flex-direction:column;justify-content:center;min-height:180px;margin:0 0 12px;padding:0 56px}
+#gensFamilyHome #gensFamilyTitle{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#gensFamilyHome .homeGear{top:0;right:0;transform:none;min-height:48px;min-width:48px;background:linear-gradient(#2c3b31,#0b1510);border:1px solid #9cad60;border-radius:8px;box-shadow:0 3px 12px #000a}
+#gensFamilyHome .zombifanmakerLogoWrap{width:min(100%,340px);margin:0 auto;background:none;box-shadow:none;border:0}
+#gensFamilyHome .zombifanmakerLogo{width:100%;height:auto;max-height:clamp(170px,35vh,300px);object-fit:contain;filter:drop-shadow(0 6px 12px #000b);margin:0}
+#gensFamilyHome>.panel{background:linear-gradient(135deg,#102723e8,#071612ef);border:1px solid #a6c76f;border-radius:16px;padding:clamp(12px,2.4vw,25px);text-align:left!important;box-shadow:0 12px 40px #000b,inset 0 0 22px #9adc2f13}
+#gensFamilyHome #gensFamilyHeading,#gensFamilyHome .zmNewUniverse h3{display:flex;align-items:center;gap:12px;margin:0 0 6px;color:#e8f4dc;font-size:clamp(22px,3vw,30px);line-height:1.2;font-weight:900;text-shadow:0 2px 3px #000}
+#gensFamilyHome #gensFamilyHeading::after,#gensFamilyHome .zmNewUniverse h3::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,#b6ee34,#8da25955,transparent)}
+#gensFamilyHome #gensFamilyHint{color:#c1cebf;text-align:left;font-size:14px}
+#gensFamilyHome .gmp167831Entry{margin:0 0 14px;padding:9px 12px;border:1px solid #b1db41;border-radius:10px;background:linear-gradient(130deg,#172e1eea,#07140eea);box-shadow:0 0 15px #8bd32635}
+#gensFamilyHome .gmp167831Entry button{background:linear-gradient(135deg,#243d1b,#101f15)!important;color:#eff8db;font-size:clamp(13px,2vw,17px);border:1px solid #a8d83e;min-height:48px;text-transform:uppercase;line-height:1.3}
+#gensFamilyHome .gmp167831Entry small{color:#d2dfc9;font-size:12px}
+#gensFamilyHome .zmExistingUniverses{display:grid;gap:12px}
+#gensFamilyHome .zmUniverseCard,#gensFamilyHome .zmCreateCard{display:grid;grid-template-columns:112px minmax(0,1fr) auto;align-items:center;gap:16px;min-height:120px;padding:12px;text-align:left;border:1px solid #688879;border-bottom-color:#b6ed35;border-radius:10px;background:linear-gradient(120deg,#172b31,#0d1a17);box-shadow:inset 0 0 20px #0007;color:#f0f3e7;cursor:pointer}
+#gensFamilyHome .zmUniverseBadge{width:100%;height:auto;max-height:110px;object-fit:contain;border-radius:5px}
+#gensFamilyHome .zmUniverseIcon,#gensFamilyHome .zmCreatePlus{font-size:36px;color:#b9ed34;text-align:center}
+#gensFamilyHome .zmUniverseInfo{display:grid;gap:5px;min-width:0;font-size:inherit;line-height:1.25;color:inherit;overflow-wrap:anywhere}
+#gensFamilyHome .zmUniverseInfo b,#gensFamilyHome .zmCreateCard b{font-size:22px;display:block;margin:0}
+#gensFamilyHome .zmUniverseInfo small,#gensFamilyHome .zmCreateCard small{display:block;color:#cad5cd;font-size:13px;font-weight:500;line-height:1.4;margin:0}
+#gensFamilyHome .zmReference{font-size:13px;color:#a8c9cd;display:block}
+#gensFamilyHome .zmPlay{font-size:17px;font-weight:900;background:linear-gradient(#d3ff56,#8ac319);color:#142009;border:1px solid #d5f58a;box-shadow:0 0 12px #9de5274f;min-height:46px;display:flex;align-items:center;justify-content:center;padding:0 18px;border-radius:7px;white-space:nowrap}
+#gensFamilyHome .zmNewUniverse{border-top:1px solid #829a7b45;margin-top:8px;padding-top:16px}
+#gensFamilyHome .zmNewUniverse h3{font-size:clamp(20px,2.6vw,26px);margin-bottom:10px}
+#gensFamilyHome .zmCreateCard{grid-template-columns:54px minmax(0,1fr);width:100%;min-height:82px;gap:12px}
+#gensFamilyHome .zmCreateCard b{font-size:17px}
+#gensFamilyHome button:focus-visible{outline:3px solid #dcff81;outline-offset:3px}
+@media(max-width:600px){
+ #gensFamilyHome{padding:8px 0 20px}
+ #gensFamilyHome::before{background-position:66% center}
+ #gensFamilyHome .homeTop{min-height:140px;padding:0 42px;margin-bottom:8px}
+ #gensFamilyHome .zombifanmakerLogoWrap{width:min(100%,240px)}
+ #gensFamilyHome .zombifanmakerLogo{max-height:clamp(145px,27vh,225px)}
+ #gensFamilyHome .homeGear{min-width:44px;min-height:44px;padding:6px;right:0}
+ #gensFamilyHome .zmUniverseCard{grid-template-columns:70px minmax(0,1fr) auto;gap:8px;padding:9px;min-height:100px}
+ #gensFamilyHome .zmUniverseInfo b{font-size:20px}
+ #gensFamilyHome .zmUniverseInfo small{font-size:11px}
+ #gensFamilyHome .zmReference{font-size:11px}
+ #gensFamilyHome .zmPlay{padding:0 10px;font-size:13px;min-height:44px}
+}
+@media(max-width:360px){#gensFamilyHome .zmUniverseCard{grid-template-columns:54px minmax(0,1fr);gap:8px}#gensFamilyHome .zmPlay{grid-column:1/-1;width:100%}}
+
+/* Explicit placement: legacy family-card spans otherwise occupy two implicit rows. */
+#gensFamilyHome .zmUniverseCard{grid-template-areas:"badge info play";grid-template-rows:auto;grid-template-columns:112px minmax(0,1fr) max-content}
+#gensFamilyHome .zmUniverseCard>.zmUniverseBadge,#gensFamilyHome .zmUniverseCard>.zmUniverseIcon{grid-area:badge;min-width:0;max-width:100%;display:block}
+#gensFamilyHome .zmUniverseCard>.zmUniverseInfo{grid-area:info;text-align:left;min-width:0}
+#gensFamilyHome .zmUniverseCard>.zmPlay{grid-area:play;width:auto;justify-self:end}
+#gensFamilyHome .zmCreateCard{grid-template-areas:"plus info";grid-template-rows:auto}
+#gensFamilyHome .zmCreateCard>.zmCreatePlus{grid-area:plus}
+#gensFamilyHome .zmCreateCard>span:last-child{grid-area:info;text-align:left;min-width:0;font-size:inherit}
+@media(max-width:600px){
+ #gensFamilyHome .zmUniverseCard{grid-template-columns:70px minmax(0,1fr) max-content}
+}
+@media(max-width:360px){
+ #gensFamilyHome .zmUniverseCard{grid-template-areas:"badge info" "play play";grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto}
+ #gensFamilyHome .zmUniverseCard>.zmPlay{width:100%;justify-self:stretch}
+}

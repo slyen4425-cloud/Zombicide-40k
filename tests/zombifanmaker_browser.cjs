@@ -32,11 +32,36 @@ const server=http.createServer((req,res)=>{
       for(const mode of ['capture','adventure','pvp'])assert.equal(await page.locator('button.gensRootModeCard.'+mode).isVisible(),false);
       const manifest=await page.evaluate(async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json());
       assert.equal(manifest.name,'ZombifanMaker');
+      assert.equal(manifest.orientation,'portrait');
+      assert.equal(await page.locator('#gensFamilyHeading').innerText(),'Univers');
+      assert.equal(await page.locator('.zmNewUniverse h3').innerText(),'Nouvel univers');
+      await page.locator('#gmp167831_gensFamilyHome button').waitFor({state:'visible'});
+      assert.equal(await page.locator('#gensFamilyGames .zmPlay').first().innerText(),'▶ Jouer');
+      for(const src of ['Icon/zombimaker-background.webp','Icon/zombimaker-40k.webp']){
+        await page.evaluate(async src=>{const im=new Image();im.src=src;await im.decode();if(im.naturalWidth===0)throw Error(src)},src);
+      }
+      assert.match(await page.locator('#gensFamilyHome').evaluate(el=>getComputedStyle(el,'::before').backgroundImage),/zombimaker-background/);
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+      // Visual layout gate: image, text and play button must occupy ordered,
+      // non-overlapping columns inside the actual rendered reference card.
+      const bounds=await page.locator('#gensFamilyGames .zmUniverseCard').first().evaluate(card=>{
+        const rect=el=>{const r=el.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height}};
+        const img=card.querySelector('.zmUniverseBadge');
+        return {card:rect(card),badge:rect(img),info:rect(card.querySelector('.zmUniverseInfo')),play:rect(card.querySelector('.zmPlay')),imageLoaded:img.complete&&img.naturalWidth>0};
+      });
+      assert.equal(bounds.imageLoaded,true);
+      assert.ok(bounds.badge.width>=40&&bounds.badge.height>=30,JSON.stringify(bounds));
+      for(const key of ['badge','info','play']){
+        const b=bounds[key],c=bounds.card;
+        assert.ok(b.left>=c.left&&b.right<=c.right&&b.top>=c.top&&b.bottom<=c.bottom,JSON.stringify(bounds));
+      }
+      assert.ok(bounds.badge.right<=bounds.info.left&&bounds.info.right<=bounds.play.left,JSON.stringify(bounds));
+      await page.screenshot({path:require('node:path').join(root,'..','zombimaker-home-'+device.viewport.width+'.png'),fullPage:true});
       const logo=page.locator('#gensFamilyHome img.zombifanmakerLogo');
       assert.equal(await logo.count(),1);
       await logo.waitFor({state:'visible'});
       await page.waitForFunction(()=>{const img=document.querySelector('#gensFamilyHome img.zombifanmakerLogo');return img.complete && img.naturalWidth>=512});
-      assert.equal(await logo.getAttribute('src'),'Icon/Embl%C3%A8me%20post-apocalyptique%20ZombiMaker.png');
+      assert.equal(await logo.getAttribute('src'),'Icon/zombimaker-official.png');
       assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),'Icon/zombimaker-192.png');
       assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'Icon/zombimaker-192.png');
       assert.deepEqual(manifest.icons.map(i=>i.src),['./Icon/zombimaker-192.png','./Icon/zombimaker-512.png','./Icon/zombimaker-maskable-512.png']);
@@ -65,6 +90,15 @@ const server=http.createServer((req,res)=>{
       await page.locator('#menu').waitFor({state:'visible'});
       console.log('Survie active',device.viewport);
       await ctx.close();
+      const createContext=await browser.newContext({...device,locale:'fr-FR'});
+      await createContext.route('https://**',route=>route.abort());
+      await createContext.addInitScript(()=>{window.supabase={createClient:()=>({})}});
+      const createPage=await createContext.newPage();
+      await createPage.goto(url,{waitUntil:'domcontentloaded'});
+      await createPage.locator('#gensFamilyHome .zmCreateCard').click();
+      await createPage.locator('#survivalModEditorModal').waitFor({state:'visible'});
+      assert.equal(await createPage.evaluate(()=>survivalProfiles().some(p=>!p.builtIn&&p.name==='Nouvel univers')),true);
+      await createContext.close();
     }
   }finally{if(browser)await browser.close();server.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

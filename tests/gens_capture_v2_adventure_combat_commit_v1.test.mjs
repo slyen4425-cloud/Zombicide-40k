@@ -303,7 +303,7 @@ test('victoire d’arène, choix de défense et délai dans la sauvegarde du mon
  assert.ok(first.session.arenaTitles[0].victoryKey);
  assert.equal(commit(fx.store,raw,{world}).applied,false);
  const pending=fx.store.load().arenaTitles[0];
- const submit=members=>confirmArenaDefense({store:fx.store,worldId:world.id,areaId:'ville',buildingId:'maison',
+ const submit=members=>confirmArenaDefense({store:fx.store,sessionId:fx.store.load().sessionId,worldId:world.id,areaId:'ville',buildingId:'maison',
   victoryKey:pending.victoryKey,instanceIds:members,now:Date.parse(timestamp)});
  assert.throws(()=>submit([]));assert.throws(()=>submit(['inconnu']));
  const member=fx.store.load().party.active.instanceId;

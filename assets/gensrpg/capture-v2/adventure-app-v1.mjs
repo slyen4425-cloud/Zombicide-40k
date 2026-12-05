@@ -1,3 +1,4 @@
+import {renderArenaClaims} from './adventure-arena-panel-v1.mjs';
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
@@ -1691,6 +1692,7 @@ function showAdventureCombatResult({session,award}){
   row.append(label,value);return row;
  }));
  $('adventure-open-last-result').hidden=false;
+ renderArenaClaims({root:$('adventure-arena-claims'),store,session,bestiaryCards:published,locks:navigator.locks});
  const dialog=$('adventure-result-dialog');
  if(!dialog.open)dialog.showModal();
  $('adventure-result-close').focus();
@@ -2639,7 +2641,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  const frame=$('adventure-play-frame');
  activeCombatHost?.dispose();
  activeCombatHost=connectAdventureCombatHostV1({
-  frame,playUrl:url.href,sessionId,worldId:world.id,store,locks:window.navigator.locks,
+  frame,playUrl:url.href,sessionId,worldId:world.id,world:onlineContext?null:world,store,locks:window.navigator.locks,
   readPending:()=>readCombatHandoff(window.localStorage,{sessionId}),
   refreshParty,bestiaryCards:published,progressionCore:window.GensProgressionV1,
   onCombatResult:showAdventureCombatResult,

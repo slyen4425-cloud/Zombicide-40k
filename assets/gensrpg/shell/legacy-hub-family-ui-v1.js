@@ -67,7 +67,7 @@ function openGensFamily(family){
   const page=document.getElementById("gensFamilyHome");if(page)page.style.display="block";
   const title=document.getElementById("gensFamilyTitle"),heading=document.getElementById("gensFamilyHeading"),hint=document.getElementById("gensFamilyHint"),host=document.getElementById("gensFamilyGames");
   if(family==="survival"){
-    if(title)title.textContent="☠️ Mode Survie";if(heading)heading.textContent="Univers de survie";if(hint)hint.textContent="40K est un univers de référence. Tu peux créer autant d’univers indépendants que tu veux et partir totalement de zéro.";
+    if(title)title.textContent="ZombifanMaker";if(heading)heading.textContent="Univers de survie";if(hint)hint.textContent="40K est un univers de référence. Tu peux créer autant d’univers indépendants que tu veux et partir totalement de zéro.";
     if(host)host.innerHTML=renderGensSurvivalUniverseCards();
   }else if(family==="adventure"){
     if(title)title.textContent="🧭 Aventure RPG";if(heading)heading.textContent="Univers RPG";if(hint)hint.textContent="Dungeon est l’univers RPG de référence. Tu peux créer autant d’univers RPG indépendants que tu veux et partir totalement de zéro.";

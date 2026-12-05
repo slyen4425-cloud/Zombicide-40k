@@ -583,11 +583,21 @@ export function applyAdventureObjectInteractionV1({session,areaId,placement,now}
  if(state.status!=='playing')throw Error('Partie inactive');
  const objectId=label(placement?.id,'interaction object'),area=label(areaId,'interaction area');
  const i=placement?.overrides?.interaction;
- if(i?.enabled!==true||!['message','reward'].includes(i.action)||typeof i.once!=='boolean')throw Error('Interaction indisponible');
+ if(i?.enabled!==true||!['message','reward','rest'].includes(i.action)||typeof i.once!=='boolean')throw Error('Interaction indisponible');
  if(i.action==='reward'&&!i.once)throw Error('Récompense répétable interdite');
+ if(i.action==='rest'&&i.once)throw Error('Repos doit rester réutilisable');
  const history=normalizeAdventureObjectInteractionsV1(state.objectInteractions??[]);
  const receipt={areaId:area,objectId};
  if(i.once&&history.some(e=>e.areaId===area&&e.objectId===objectId))return {applied:false,session:state,receipt};
+ if(i.action==='rest'){
+  // Null is the canonical request for full scaled Combat HP. Restore only
+  // the current active team; permanently lost creatures and the storage stay untouched.
+  const restore=member=>member?.hp!==null&&member?{...member,hp:null}:member;
+  const active=restore(state.party.active),reserve=(state.party.reserve??[]).map(restore);
+  const changed=active!==state.party.active||reserve.some((member,index)=>member!==state.party.reserve[index]);
+  const updated=changed?freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),party:{...state.party,active,reserve}}):state;
+  assertSession(updated);return {applied:true,session:updated,receipt,reward:{currency:0,items:[]},message:i.message};
+ }
  const reward=i.action==='reward'?normalizeAdventureTrainerRewardV1({currency:i.currency,items:i.items}):{currency:0,items:[]};
  const items={...state.inventory.items},known=new Set(state.rules.loot.items.map(x=>x.id));
  for(const entry of reward.items){

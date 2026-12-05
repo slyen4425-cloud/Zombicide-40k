@@ -1,3 +1,10 @@
+## 5 décembre 2026 — Arènes partagées et validation serveur
+
+- START `checkpoint/gensrpg-start-capture-arenes-partagees-2026-12-05` sur `d633a1056410670c36576818348a9a8c62d4445f`, branche `work/capture-arenes-partagees-20261205`. Lot solo #751 validé sur ce SHA par quatre workflows, dont 47452068287 et 47452068422. Checkpoint `gensrpg-capture-arenes-conquete-locale-green-2026-12-05`.
+- Chaque monde partagé conserve un champion indépendant des sauvegardes solo, même lorsque l’hôte importe la même carte. Le joueur présent défend avec l’équipe enregistrée pour l’arène. Absence ou refus : la même équipe passe à l’IA.
+- Décision de l’auteur : le serveur doit vérifier le combat, y compris contre l’IA. Une victoire annoncée par le navigateur ne transfère aucun titre. Seule une victoire vérifiée ouvre le choix de la défense. Horloge serveur, concurrence, réessais et rotation du titre doivent être contrôlés avant publication.
+- Le serveur conserve les titres au-delà du salon. Le résultat et les équipes utilisent le moteur Combat officiel. Préserver les tables et RPC des salons existants, les inventaires et la progression locale. Valider les politiques d’accès et les transitions sur une base d’essai, puis le parcours navigateur à deux identités. Récompense périodique optionnelle, configurée par arène. Les duels ordinaires et la future réserve ne sont pas inclus.
+
 ## 5 décembre 2026 — Arènes à champions : conquête et titre dans Monster Capture
 
 - Checkpoint START `checkpoint/gensrpg-start-capture-arenes-champions-2026-12-05` sur `bf852814e1afe4338c0434030077863919890b78`. Branche `work/capture-arenes-champions-20261205`. La source certifiée de #750 descend du moteur publié et préserve les fragments PNJ. Validation source de départ : workflow 47439359525. Éditeur d’arènes Exploration #633 intégré par la publication #748.

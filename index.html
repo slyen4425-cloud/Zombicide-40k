@@ -19843,8 +19843,6 @@ function dc033ShowRoot(){
     ["gensRootHome","gensFamilyHome","gensGameHome"].forEach(id=>{
       const e=document.getElementById(id);if(e)e.style.display="none";
     });
-    const root=document.getElementById("gensRootHome");
-    if(root){root.style.display="block";window.scrollTo(0,0);return true}
     if(typeof showGensRootHome==="function"){showGensRootHome();return true}
   }catch(e){console.warn("Core 0.33 root",e)}
   return false;
@@ -23154,9 +23152,8 @@ function forceHome070(){
     ["gensFamilyHome","gensGameHome"].forEach(id=>{
       const e=document.getElementById(id);if(e)e.style.display="none";
     });
-    const root=document.getElementById("gensRootHome");
-    if(root)root.style.display="block";
     try{renderHome?.()}catch(e){}
+    showGensRootHome();
     window.scrollTo(0,0);
     return true;
   }catch(e){console.warn("Core 0.70 accueil",e);return false}

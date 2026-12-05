@@ -139,7 +139,7 @@ jobs:
       - name: Test real GenSrpg root, native Combat and Exploration, without old Capture
         env:
           CAPTURE_V2_SITE: ${{ github.workspace }}/_site
-        run: node --test tests/gens_capture_v2_root_browser.test.cjs
+        run: node --test tests/gens_capture_v2_root_browser.test.cjs tests/capture-arena-panel.browser.cjs
       - name: Preserve the verified starter catalog
         uses: actions/upload-artifact@v4
         with:

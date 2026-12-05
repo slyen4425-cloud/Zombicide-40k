@@ -1,4 +1,4 @@
-import {renderArenaClaims} from './adventure-arena-panel-v1.mjs';
+import {renderArenaClaims,renderSharedArenas} from './adventure-arena-panel-v1.mjs';
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
@@ -1700,8 +1700,16 @@ function showAdventureCombatResult({session,award}){
 }
 $('adventure-open-arenas').addEventListener('click',guarded(()=>{
  const session=store.load();
- if(activeCaptureRoom||session.status!=='playing')return;
+ if(session.status!=='playing')return;
  const root=$('adventure-arena-management');
+ if(activeCaptureRoom){
+  const room=activeCaptureRoom,dialog=$('adventure-arenas-dialog');
+  $('adventure-arena-empty').hidden=true;
+  $('adventure-play-menu').close();
+  dialog.showModal();
+  return renderSharedArenas({root,transport:captureRoomTransport,room,session,bestiaryCards:published,
+   isCurrent:()=>activeCaptureRoom===room&&dialog.open});
+ }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
  $('adventure-arena-empty').hidden=!root.hidden;
  $('adventure-play-menu').close();
@@ -2703,7 +2711,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.
  activePlayingSheet={sessionId,worldId:world.id,world,refreshParty};
- $('adventure-open-arenas').hidden=Boolean(onlineContext);
+ $('adventure-open-arenas').hidden=false;
  currentSheetCreatureId=result.session.party.active.instanceId;
  $('adventure-open-last-result').hidden=!result.session.lastAward;
  activeCaptureExplorationEvents?.dispose();

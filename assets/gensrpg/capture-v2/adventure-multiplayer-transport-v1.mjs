@@ -451,7 +451,18 @@ export function createCaptureRoomTransportV1({client}={}){
   for(const member of team)checkUuid(member.instanceId);
   return team;
  }
+ async function arenaRpc(operation,args){
+  const reply=await client.rpc('gensrpg_capture_arena_'+operation,args);
+  if(reply.error?.code==='PGRST202')throw Error('Les arènes partagées sont en préparation sur ce serveur.');
+  return result(reply,'Arènes');
+ }
  return Object.freeze({authenticatedUserId,create,join,inspectRoom,fetchRoomSetup,issueStarters,
+  arenaOverview:room=>arenaRpc('overview',{p_room:checkUuid(room)}),
+  arenaReply:(challenge,accept)=>arenaRpc('reply',{p_challenge:checkUuid(challenge),p_accept:accept}),
+  arenaClaim:(challenge,ids)=>arenaRpc('claim',{p_challenge:checkUuid(challenge),p_members:ids}),
+  arenaEditDefense:(room,title,ids)=>arenaRpc('edit_defense',{
+   p_room:checkUuid(room),p_title:checkUuid(title.id),p_revision:title.revision,p_members:ids
+  }),
   bindWorld,publishWorldDocument,fetchWorldDocument,
   ownPositionSequence,reportPosition,inspectPositions,observe,greet,leave,dispose});
 }

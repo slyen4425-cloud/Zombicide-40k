@@ -6,7 +6,10 @@ import {loadNativeMatchFactory} from '../server/capture-arena/native-match.mjs';
 const root=process.env.COMBAT_ROOT;
 const create=await loadNativeMatchFactory(root);
 const catalog=JSON.parse(await readFile(resolve(root,'data/combat/skills/catalog.v1.json'),'utf8'));
-const fireball=catalog.entries.find(x=>x.id==='fireball').definition;
+const {pathToFileURL}=await import('node:url');
+const {normalizeSkillDefinition}=await import(pathToFileURL(resolve(root,'src/contracts/skill-definition.js')).href);
+const {normalizeBattleFormatDefinition}=await import(pathToFileURL(resolve(root,'src/contracts/battle-format-definition.js')).href);
+const fireball=normalizeSkillDefinition(catalog.entries.find(x=>x.id==='fireball').definition);
 function source(){
  const fighter=id=>({id,maxHp:1,initialHp:1,maxEnergy:20,initialEnergy:20,
   energyChargeAmount:1,energyChargeIntervalMs:2000,movementEnergyPerStep:1,chargeTimeModifierPct:0});
@@ -15,8 +18,8 @@ function source(){
  const actors=['player','opponent'];
  const teams={'player-team':['player'],'enemy-team':['opponent']};
  return {
-  battleFormat:{id:'arena',localActorId:'player',teams,actors:actors.map((id,index)=>({
-   ...member(id),actorId:id,teamId:index?'enemy-team':'player-team',controllerId:index?'ai':'human'}))},
+  battleFormat:normalizeBattleFormatDefinition({id:'arena',localActorId:'player',teams,actors:actors.map((id,index)=>({
+   ...member(id),actorId:id,teamId:index?'enemy-team':'player-team',controllerId:index?'ai':'human'}))}),
   fighters:actors.map(fighter),fighterConfigs:Object.fromEntries([...actors,'reserve'].map(id=>[id,fighter(id)])),
   roster:{teams:{player:team('player',['player']),opponent:team('opponent',['opponent','reserve'])}},
   skillIdsByActor:{player:['fireball'],opponent:['fireball']},skills:{fireball}

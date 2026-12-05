@@ -10,7 +10,12 @@ insert into public.gensrpg_capture_room_world_documents(room_id,world_id,world_f
 values(:'room','map','world-fingerprint',
  '{"id":"map","areas":[{"id":"ville","objects":[{"id":"gym","overrides":{"championArena":{"interiorId":"hall","guardianId":"coach","protectionMinutes":15}}}]},{"id":"hall","kind":"interior","actors":[{"id":"coach","npc":{"kind":"trainer","trainerRoster":[{"creatureId":"frog","level":4}]}}]}],"portals":[{"enabled":true,"sourceAreaId":"ville","targetAreaId":"hall","trigger":{"kind":"object-anchor","objectId":"gym"}}]}');
 set local role authenticated;
-select public.gensrpg_capture_arena_open(:'room','ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa') as challenge \gset
+reset role;
+set local role service_role;
+select public.gensrpg_capture_register_acquisition(:'room',auth.uid(),'event-1','{"instanceId":"frog-1","speciesId":"frog","level":4}');
+reset role;
+set local role authenticated;
+select public.gensrpg_capture_arena_open(:'room','ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',array['frog-1']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true),set_config('arena.test_room',:'room',true);
 do $$begin
  if has_function_privilege(current_user,'public.gensrpg_capture_arena_verified_result(uuid,boolean,jsonb)','execute')
@@ -34,15 +39,28 @@ select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'])=:'until'
 \endif
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
+reset role;
+set local role service_role;
+select public.gensrpg_capture_register_acquisition(:'room',auth.uid(),'event-2','{"instanceId":"frog-2","speciesId":"frog","level":4}');
+reset role;
+set local role authenticated;
+
 do $$begin
- begin perform public.gensrpg_capture_arena_open(current_setting('arena.test_room')::uuid,'ville','gym',gen_random_uuid());
+ if has_function_privilege(current_user,'public.gensrpg_capture_register_acquisition(uuid,uuid,text,jsonb)','execute') then raise exception 'Inscription exposée'; end if;
+ begin
+ perform public.gensrpg_capture_arena_open(current_setting('arena.test_room')::uuid,'ville','gym',gen_random_uuid(),array['frog-1']);
+ raise exception 'Créature étrangère admise';
+ exception when raise_exception then if sqlerrm<>'Acquisition non vérifiée' then raise; end if; end;
+end$$;
+do $$begin
+ begin perform public.gensrpg_capture_arena_open(current_setting('arena.test_room')::uuid,'ville','gym',gen_random_uuid(),array['frog-2']);
  raise exception 'protection ignorée';
  exception when raise_exception then if sqlerrm<>'Cette arène est protégée' then raise;end if;end;
 end$$;
 reset role;
 update gensrpg_capture_private.champion_arenas set acquired_at=now()-interval '16 minutes',protected_until=now();
 set local role authenticated;
-select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid()) as second \gset
+select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid(),array['frog-2']) as second \gset
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
 select public.gensrpg_capture_arena_reply(:'second',false)='ai' as ai \gset
 \if :ai
@@ -57,17 +75,17 @@ select public.gensrpg_capture_arena_verified_result(:'second',false,null);
 reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
-select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid()) as third \gset
+select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid(),array['frog-2']) as third \gset
 select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
-do $declare inbox jsonb;
+do $$declare inbox jsonb;
 begin
  inbox=public.gensrpg_capture_arena_inbox(current_setting('arena.test_room')::uuid);
  if jsonb_array_length(inbox)<>1 or inbox->0->>'phase' is distinct from 'invited' then raise exception 'Invitation absente'; end if;
  if public.gensrpg_capture_arena_reply((inbox->0->>'challengeId')::uuid,true) is distinct from 'live' then raise exception 'Acceptation perdue'; end if;
-end$;
+end$$;
 reset role;
-do $begin
+do $$begin
  if (select count(*) from gensrpg_capture_private.arena_challenges c join gensrpg_capture_private.champion_arenas a on a.id=c.arena
  where c.phase in ('lost','live') and c.defense=a.defense and a.revision=1)<>2 then raise exception 'Défense différente entre IA et direct'; end if;
-end$;
+end$$;
 rollback;

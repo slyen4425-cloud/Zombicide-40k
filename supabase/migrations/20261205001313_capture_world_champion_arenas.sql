@@ -1,3 +1,42 @@
+-- Only the trusted acquisition processor may append a creature after validating its source event.
+create table gensrpg_capture_private.registered_creatures (
+ owner_id uuid not null references auth.users on delete cascade,
+ session_id text not null, world_id text not null,
+ player uuid not null references auth.users on delete cascade,
+ event_id text not null check(length(trim(event_id))>0),
+ instance_id text not null check(length(trim(instance_id))>0),
+ creature jsonb not null,
+ registered_at timestamptz not null default clock_timestamp(),
+ primary key(owner_id,session_id,world_id,instance_id),
+ unique(owner_id,session_id,world_id,event_id),
+ check((creature->>'instanceId'=instance_id and length(trim(creature->>'speciesId'))>0
+ and jsonb_typeof(creature->'level')='number' and (creature->>'level')::integer>0) is true)
+);
+alter table gensrpg_capture_private.registered_creatures enable row level security;
+revoke all on gensrpg_capture_private.registered_creatures from public,anon,authenticated;
+
+create function gensrpg_capture_private.register_acquisition(p_room uuid,p_player uuid,p_event text,p_creature jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+declare r public.gensrpg_capture_rooms;
+begin
+ select rooms.* into strict r from public.gensrpg_capture_rooms rooms
+ join public.gensrpg_capture_room_members m on m.room_id=rooms.id
+ where rooms.id=p_room and rooms.open and m.user_id=p_player;
+ insert into gensrpg_capture_private.registered_creatures(owner_id,session_id,world_id,player,event_id,instance_id,creature)
+ values(r.owner_id,r.adventure_session_id,r.world_id,p_player,p_event,p_creature->>'instanceId',p_creature)
+ on conflict do nothing;
+ if not exists(select from gensrpg_capture_private.registered_creatures c
+ where c.owner_id=r.owner_id and c.session_id=r.adventure_session_id and c.world_id=r.world_id
+ and c.player=p_player and c.event_id=p_event and c.creature=p_creature)
+ then raise exception 'Acquisition contradictoire'; end if;
+end; $$;
+create function public.gensrpg_capture_register_acquisition(p_room uuid,p_player uuid,p_event text,p_creature jsonb)
+returns void language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.register_acquisition(p_room,p_player,p_event,p_creature)
+$$;
+revoke all on function public.gensrpg_capture_register_acquisition,gensrpg_capture_private.register_acquisition from public,anon,authenticated;
+grant execute on function public.gensrpg_capture_register_acquisition,gensrpg_capture_private.register_acquisition to service_role;
+
 create table gensrpg_capture_private.champion_arenas (
  id uuid primary key default gen_random_uuid(),
  owner_id uuid not null references auth.users on delete cascade,
@@ -14,7 +53,7 @@ create table gensrpg_capture_private.arena_challenges (
  arena uuid not null references gensrpg_capture_private.champion_arenas on delete cascade,
  room uuid not null references public.gensrpg_capture_rooms on delete cascade,
  challenger uuid not null references auth.users on delete cascade,
- defender uuid, revision bigint not null, defense jsonb not null, eligible_team jsonb,
+ defender uuid, revision bigint not null, defense jsonb not null, eligible_team jsonb, challenger_team jsonb not null,
  phase text not null check(phase in ('invited','live','ai','won','lost','claimed','expired')),
  cooldown bigint not null check(cooldown between 0 and 150119987579),
  invitation_until timestamptz not null, expires_at timestamptz not null,
@@ -34,14 +73,14 @@ language sql set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_member(uuid,uuid) from public,anon,authenticated;
 
-create function gensrpg_capture_private.arena_open(p_room uuid,p_area text,p_building text,p_request uuid) returns uuid
+create function gensrpg_capture_private.arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare
  r public.gensrpg_capture_rooms;
  world jsonb; spec jsonb; guardian jsonb;
  title gensrpg_capture_private.champion_arenas;
  prior gensrpg_capture_private.arena_challenges;
- stamp timestamptz; result uuid;
+ stamp timestamptz; result uuid; team jsonb;
 begin
  select * into strict r from public.gensrpg_capture_rooms where id=p_room and gensrpg_capture_private.arena_member(p_room,auth.uid());
  select d.document_text::jsonb into strict world from public.gensrpg_capture_room_world_documents d
@@ -60,9 +99,15 @@ begin
  values(r.owner_id,r.adventure_session_id,r.world_id,p_area,p_building) on conflict do nothing;
  select * into strict title from gensrpg_capture_private.champion_arenas t
  where (t.owner_id,t.session_id,t.world_id,t.area_id,t.building_id)=(r.owner_id,r.adventure_session_id::text,r.world_id,p_area,p_building) for update;
+ if p_members is null or cardinality(p_members) not between 1 and 6
+ or (select count(distinct id) from unnest(p_members) id)<>cardinality(p_members) then raise exception 'Équipe invalide'; end if;
+ select jsonb_agg(c.creature order by u.ord) into team from unnest(p_members) with ordinality u(id,ord)
+ join gensrpg_capture_private.registered_creatures c on c.instance_id=u.id
+ where c.owner_id=r.owner_id and c.session_id=r.adventure_session_id and c.world_id=r.world_id and c.player=auth.uid();
+ if team is null or jsonb_array_length(team)<>cardinality(p_members) then raise exception 'Acquisition non vérifiée'; end if;
  select * into prior from gensrpg_capture_private.arena_challenges where room=p_room and challenger=auth.uid() and request=p_request;
  if found then
-  if prior.arena<>title.id then raise exception 'Demande déjà utilisée'; end if;
+  if prior.arena<>title.id or prior.challenger_team<>team then raise exception 'Demande déjà utilisée'; end if;
   return prior.id;
  end if;
  stamp=clock_timestamp();
@@ -70,14 +115,14 @@ begin
  if title.champion_id=auth.uid() then raise exception 'Titre déjà détenu'; end if;
  update gensrpg_capture_private.arena_challenges set phase='expired' where arena=title.id and phase in ('invited','live','ai','won')
  and (expires_at<=stamp or not gensrpg_capture_private.arena_member(room,challenger));
- insert into gensrpg_capture_private.arena_challenges(arena,room,challenger,defender,revision,defense,phase,cooldown,invitation_until,expires_at,request)
+ insert into gensrpg_capture_private.arena_challenges(arena,room,challenger,defender,revision,defense,phase,cooldown,invitation_until,expires_at,request,challenger_team)
  values(title.id,p_room,auth.uid(),title.champion_id,title.revision,coalesce(title.defense,guardian),
  case when gensrpg_capture_private.arena_member(p_room,title.champion_id) then 'invited' else 'ai' end,
- (spec->>'protectionMinutes')::bigint,stamp+interval '60 seconds',stamp+interval '1 hour',p_request) returning id into result;
+ (spec->>'protectionMinutes')::bigint,stamp+interval '60 seconds',stamp+interval '1 hour',p_request,team) returning id into result;
  return result;
 end; $$;
-create function public.gensrpg_capture_arena_open(p_room uuid,p_area text,p_building text,p_request uuid) returns uuid
-language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_open(p_room,p_area,p_building,p_request) $$;
+create function public.gensrpg_capture_arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_open(p_room,p_area,p_building,p_request,p_members) $$;
 revoke all on function gensrpg_capture_private.arena_open,public.gensrpg_capture_arena_open from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_open,public.gensrpg_capture_arena_open to authenticated;
 
@@ -106,6 +151,7 @@ language plpgsql security definer set search_path='' as $$
 declare c gensrpg_capture_private.arena_challenges;
 begin
  select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge for update;
+ if p_won and p_team is distinct from c.challenger_team then raise exception 'Équipe différente du registre'; end if;
  if p_won is null then raise exception 'Verdict requis'; end if;
  if (c.phase in ('won','claimed') and p_won and c.eligible_team=p_team) or (c.phase='lost' and not p_won) then return; end if;
  if c.phase not in ('live','ai') or c.expires_at<=clock_timestamp() or not gensrpg_capture_private.arena_member(c.room,c.challenger)

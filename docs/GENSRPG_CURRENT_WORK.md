@@ -1,3 +1,9 @@
+## 5 décembre 2026 — Arbitre natif
+
+Départ sur #755 `3da7c23c15d505b09059d28dcf89e73cac68d36a`, cinq workflows verts dont 47498932664 avec Chromium et attribution depuis le Bestiaire livré. #753 verte sur `36fdbc6fe9948d14ce2e4803f5849a86b7905b8e`. Checkpoints `checkpoint/gensrpg-capture-arenes-menu-green-20261205` et `checkpoint/gensrpg-start-arbitre-natif-20261205`.
+
+Premier périmètre de l’arbitre en processus serveur. Tester les compétences et le remplacement après K.-O. avec le moteur officiel, en direct et contre l’IA. Les équipes du test sont des configurations de test, la compétence vient de la livraison. Le service réseau, la projection des équipes depuis le registre, la gestion des actions spatiales et la transmission du verdict restent à raccorder. En cas de double élimination, le challenger ne conquiert aucun titre.
+
 ## 5 décembre 2026 — Menu des titres partagés
 
 Départ sur `07fad17c77720f3d6ce11228e2c05abee356ea8c` de #753, checkpoint `checkpoint/gensrpg-start-capture-arenes-menu-20261205`. Le scénario PostgreSQL vérifie le propriétaire, la confidentialité de sa défense et la conservation de son échéance. Le scénario Chromium du panneau utilise un transport simulé pour répondre à une invitation et choisir une défense après un verdict. L’arbitre et le lancement du défi depuis le gardien restent à développer.

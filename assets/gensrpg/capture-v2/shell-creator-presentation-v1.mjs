@@ -28,6 +28,12 @@ const AUTO_WALLPAPER_CHOICE_V1='gensrpg:wallpaper:auto';
 const DEFAULT=Object.freeze({
  menuVolume:35,interfaceVolume:55,ambienceEnabled:false,backgroundShade:55
 });
+const SHOWCASE_SETTINGS=Object.freeze({...DEFAULT,menuVolume:10,ambienceEnabled:true});
+const SHOWCASE_AUDIO=Object.freeze({ambience:Object.freeze({assetId:'gensrpg:music:exploration:11',name:'Hymn of the Mountain Guardians'}),click:Object.freeze({assetId:'gensrpg:sound:divers_mp3-fe09528d',name:'Digital Click — Positive Notification 02'})});
+export function captureShowcaseAudioRecordV1(universe,slot,record){
+ if(record)return record.disabled?null:record;
+ return universe==='monster-invoc'&&Object.hasOwn(SHOWCASE_AUDIO,slot)?SHOWCASE_AUDIO[slot]:null;
+}
 const bounded=(n,low,high)=>Number.isSafeInteger(n)&&n>=low&&n<=high;
 export function normalizeCaptureShellCreatorSettingsV1(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||
@@ -113,6 +119,10 @@ export async function createCaptureShellMediaLibraryV1({
     .objectStore(STORE).put(record));
    return Object.freeze(record);
   },
+  async disableSound(universeId,slot){
+   if(slot==='background'||!CAPTURE_SHELL_MEDIA_SLOTS_V1.includes(slot))throw new RangeError('Son inconnu');
+   await requestDone(db.transaction(STORE,'readwrite').objectStore(STORE).put({key:key(universeId,slot),disabled:true}));
+  },
   async remove(universeId,slot){
    await requestDone(db.transaction(STORE,'readwrite')
     .objectStore(STORE).delete(key(universeId,slot)));
@@ -180,7 +190,7 @@ export function createCaptureShellCreatorV1({
  const themeView=createCaptureThemeMediaViewV1({root,target:host,readMedia:id=>media?.getThemeMedia(universe,id),report});
  const readSettings=()=>{
   const raw=root.localStorage?.getItem(captureShellCreatorSettingsKeyV1(universe));
-  if(!raw)return DEFAULT;
+  if(!raw)return universe==='monster-invoc'?SHOWCASE_SETTINGS:DEFAULT;
   try{return normalizeCaptureShellCreatorSettingsV1(JSON.parse(raw));}
   catch(error){report('Réglages non reconnus : valeurs par défaut en lecture, rien effacé.',true);
    return DEFAULT;}
@@ -294,12 +304,13 @@ export function createCaptureShellCreatorV1({
    ]);
    if(current!==epoch||disposed)return;
    for(let i=0;i<results.length;i++){
-    const record=results[i],slot=CAPTURE_SHELL_MEDIA_SLOTS_V1[i];
+    const slot=CAPTURE_SHELL_MEDIA_SLOTS_V1[i],record=captureShowcaseAudioRecordV1(universe,slot,results[i]);
     if(!record)continue;
     if(record.assetId){
      if(slot==='background')continue;
      try{
       const choice=(await officialCatalog()).get(record.assetId);
+      if(current!==epoch||disposed)return;
       if(!choice||choice.kind!==(slot==='ambience'?'music':'effect'))
        throw new TypeError('Référence absente du catalogue officiel');
       const player=audioFor(choice.url,slot==='ambience');
@@ -471,10 +482,11 @@ export function createCaptureShellCreatorV1({
    const group=make(doc,'div',undefined,'captureCreatorSoundSlot');
    const title=make(doc,'strong',label);
    group.append(title);
-   const current=media?await media.get(universe,slot):null;
+   const stored=media?await media.get(universe,slot):null;
+   const current=captureShowcaseAudioRecordV1(universe,slot,stored);
    if(disposed||renderEpoch!==epoch)return;
    const currentText=make(doc,'span',current?.name
-    ?'Actuel : '+current.name+(current.assetId?' · bibliothèque':' · importé')
+    ?'Actuel : '+current.name+(!stored?' · vitrine':current.assetId?' · bibliothèque':' · importé')
     :'Aucun son personnalisé');
    group.append(currentText);
    if(catalog){
@@ -568,7 +580,7 @@ export function createCaptureShellCreatorV1({
    });
    const reset=make(doc,'button','Retirer');reset.type='button';
    reset.addEventListener('click',async()=>{
-    try{await media.remove(universe,slot);await loadUniverse(universe,name);
+    try{await media.disableSound(universe,slot);await loadUniverse(universe,name);
      report('Son retiré : '+label);}
     catch(error){report(error.message,true);}
    });

@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='0bb7d253beeea6daf9f59d7533c933c89177f5d7';
+const certifiedEncouragerExplorationSha='ca1f1fd1e9131ab49172865aaa84e9391544a4b3';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'0bb7d253beeea6daf9f59d7533c933c89177f5d7',
+ assert.equal(source.exploration.sha,'ca1f1fd1e9131ab49172865aaa84e9391544a4b3',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1263,7 +1263,7 @@ test('all fourteen certified road border WebP files travel once through native E
 
 // Native immutable revision owners transported exactly; no separate Capture world writer.
 test('certified PWA ships native immutable revision owners byte-for-byte',()=>{
- for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","dc7321359b73637aebf1742d16d776373c979763"]]){
+ for(const [file,expected] of [["src/play/exploration-play-world-resolution-v1.js","4d114dbd8a43c3fa6389b41d73bde604f7131f32"],["src/storage/play-world-revision-archive-v1.js","171ed72e5ed65c604069c83c58c5faae50335144"],["src/storage/world-document-authoring-access-v1.js","e03360d6497745260277c46599dad6ce12dc4400"],["src/sculpt-lab-main.js","3f6ad40d406490a1c1b9db6310ca071d543c5fd1"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,file);
  }
@@ -1278,14 +1278,14 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,47405893828);
+ assert.equal(pins.exploration.certifiedCiRun,47439041742);
  for(const [file,expected] of [
-  ['vendor/exploration-lab/sculpt-lab.html','dd561e4384cd846ccaadacaa9c81733f33ee2673'],
+  ['vendor/exploration-lab/sculpt-lab.html','58358353d70101cb56f27b9fc360e3e8669d728e'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','8c54b3ebb38545ccdee508a2f2e714c94fe9c0cb'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','d4efa762ae117ca08c124429d7bc2cc6a8139bf3'],
   ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','a366873b8654cf210d62a5d755df55eb912d9f8c'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea'],
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','a9edb7a22297f573223498396ae9071d260828c2'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','45dd139fdfa98e715d37478cf3ac16f80cc58b4f']
  ]){
   const b=read(trial,file);
@@ -1295,7 +1295,7 @@ test('PWA transports exact native object interaction owners and transaction rece
 
 test('PWA ships the certified wet object and native city module owners without copying artwork',()=>{
  for(const [file,expected] of [
-  ['src/world/sculpt-scene-preview.js','0d6a33a1cbbb42ee6fdcf88c571e75db8405bc5d'],
+  ['src/world/sculpt-scene-preview.js','a2a2bbca38f575fbdad24e83b74a954d160e3935'],
   ['src/render/sculpt-object-picking.js','bd52890038df176c26612f13d92d20b0607aef5f'],
   ['src/materials/road-border-catalog-v1.js','652d1e2097e38f2a4a93a16cf15944bb21891686'],
   ['src/render/road-border-renderer-v1.js','fda9193636815d56bbdc3f5d90fe9fc0babd264f']
@@ -1325,7 +1325,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
 
 
 test('safe portal transition ships native owner byte-for-byte',()=>{
- for(const [file,expected] of [['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763'],['src/play/sculpt-play-visual-readiness-v1.js','0b9b0230794542ddaeb7270acf9426bcc6b8b7ef']]){
+ for(const [file,expected] of [['src/sculpt-lab-main.js','3f6ad40d406490a1c1b9db6310ca071d543c5fd1'],['src/play/sculpt-play-visual-readiness-v1.js','0b9b0230794542ddaeb7270acf9426bcc6b8b7ef']]){
   const b=read(trial,'vendor/exploration-lab/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
  }
@@ -1361,11 +1361,11 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
   ['src/core/sculpt-native-contact-library-v1.js','820d848b55392459b9c7715d679f162e78b06e97'],
   ['src/core/world-object-contact-mask-v1.js','5618bf23db28fc4dbf840ca6d99fd7d1afb6bf76'],
   ['src/assets/sculpt-contact-import-v1.js','5b70369e972144a2f0456bccfec41f8e46b5547a'],
-  ['src/world/world-object-placement-model.js','6255cb6dcebe4e2e0660ddf78df4ef99e0057457'],
+  ['src/world/world-object-placement-model.js','afc92aac000dd1330a3f8e29f44599f1cdf4c5b9'],
   ['src/render/sculpt-local-hero-occlusion-v1.js','4d1d53bd09f13f93a9171d223f82610c3d528fd8'],
-  ['src/core/sculpt-navigation-collision.js','0d54f5f1b8cb7c5618aed04ec397139ea5ea1a3e'],
+  ['src/core/sculpt-navigation-collision.js','60e567c1de7ef3841e822ea6c20cc363bf3430e8'],
   ['src/render/world-object-depth-v1.js','1a4a5e756dcbf18088927bd6d56821587c58db6a'],
-  ['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763']
+  ['src/sculpt-lab-main.js','3f6ad40d406490a1c1b9db6310ca071d543c5fd1']
  ]){
   const b=read(trial,owner+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
@@ -1404,7 +1404,7 @@ test('PWA ships the certified owned-stat projection, sheet and view from #727',(
  });
 
  test('certified native NPC readiness owners travel byte-for-byte in the PWA',()=>{
- for(const [rel,expected] of [['src/sculpt-lab-main.js','dc7321359b73637aebf1742d16d776373c979763'],['src/actors/npc-wander-runtime-v1.js','b7308ad8017a35a62abc3b3485b92607aee19338']]){
+ for(const [rel,expected] of [['src/sculpt-lab-main.js','3f6ad40d406490a1c1b9db6310ca071d543c5fd1'],['src/actors/npc-wander-runtime-v1.js','b7308ad8017a35a62abc3b3485b92607aee19338']]){
   const b=read(trial,'vendor/exploration-lab/'+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
@@ -1455,8 +1455,8 @@ test('native combat bridge authorizes only the immutable Adventure world, from c
 
 
 // Native passage owners are transported byte-for-byte, never duplicated in Capture.
-test('PWA ships native passage collision owners and zone occlusion instead of retired atelier',()=>{
- for(const [rel,expected] of [["sculpt-lab.html","dd561e4384cd846ccaadacaa9c81733f33ee2673"],["src/sculpt-lab-main.js","dc7321359b73637aebf1742d16d776373c979763"],["src/core/sculpt-navigation-collision.js","0d54f5f1b8cb7c5618aed04ec397139ea5ea1a3e"],["src/core/sculpt-object-passage-mask-v1.js","ae378a1c21cf698d562fddcf5cdf396993396c66"],["src/core/sculpt-stair-traversal.js","82d97ad60ea988994c3be448ce311e840bd369aa"],["src/ui/sculpt-object-passage-controls-v1.js","fe90aed9cf8fc0d175ea25dbc80bfb564cd0d685"],["src/objects/object-passage-model-library-v1.js","20dcff8602c3fb949ee6bfc1837d83dfffee92a6"],["src/objects/object-passage-model-library-controls-v1.js","1e427ab36b3bc338f2188a3360f64245d0806bd2"],["src/storage/object-library-layout-store-v1.js","7a7f65d7f03f07e6e42c3a428a5339f9b34ac9e1"],["src/world/sculpt-scene-preview.js","0d6a33a1cbbb42ee6fdcf88c571e75db8405bc5d"]]){
+test('PWA ships native passage owners, map occlusion and visual-only atelier',()=>{
+ for(const [rel,expected] of [["sculpt-lab.html","58358353d70101cb56f27b9fc360e3e8669d728e"],["src/sculpt-lab-main.js","3f6ad40d406490a1c1b9db6310ca071d543c5fd1"],["src/core/sculpt-navigation-collision.js","60e567c1de7ef3841e822ea6c20cc363bf3430e8"],["src/core/sculpt-object-passage-mask-v1.js","ae378a1c21cf698d562fddcf5cdf396993396c66"],["src/core/sculpt-stair-traversal.js","82d97ad60ea988994c3be448ce311e840bd369aa"],["src/ui/sculpt-object-passage-controls-v1.js","fe90aed9cf8fc0d175ea25dbc80bfb564cd0d685"],["src/objects/object-passage-model-library-v1.js","20dcff8602c3fb949ee6bfc1837d83dfffee92a6"],["src/objects/object-passage-model-library-controls-v1.js","1e427ab36b3bc338f2188a3360f64245d0806bd2"],["src/storage/object-library-layout-store-v1.js","555872ffe4be57c39ac488acf33a1a3913e82b32"],["src/world/sculpt-scene-preview.js","a2a2bbca38f575fbdad24e83b74a954d160e3935"]]){
   const bytes=read(trial,'vendor/exploration-lab/'+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),expected,rel);
  }
@@ -1471,8 +1471,8 @@ test('PWA ships native passage collision owners and zone occlusion instead of re
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'0bb7d253beeea6daf9f59d7533c933c89177f5d7');
- assert.equal(source.exploration.certifiedCiRun,47405893828);
+ assert.equal(source.exploration.sha,'ca1f1fd1e9131ab49172865aaa84e9391544a4b3');
+ assert.equal(source.exploration.certifiedCiRun,47439041742);
  assert.equal(source.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
 });
 
@@ -1510,7 +1510,7 @@ test('PWA ships the certified immediate Encourager decision and irreversible los
   ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','5e241d463bb13a777cea5a9725736780b7f7b8dd'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','ef8f27e1d6027c17c7509a45bf9d600475bef8ea']
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','a9edb7a22297f573223498396ae9071d260828c2']
  ]){
   const b=read(trial,rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
@@ -1631,11 +1631,11 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "npc-editor.html",
-  "c48852c3f99dc26f03c04ecf039f1f827f3986be"
+  "497eccffebeb7db2823ca26ed2e14d68e7c9aa0e"
  ],
  [
   "src/actors/npc-editor-v1.js",
-  "c5769947c359a1f7f74f535921db4789c662263c"
+  "64316b3ec99f71b34f01d234dbdbcee0d3b5b13c"
  ],
  [
   "src/actors/actor-animation-zip-import-v1.js",
@@ -1845,4 +1845,21 @@ test('Unified PWA transports certified local encounters, arena authoring and all
   const b=read(trial,'vendor/exploration-lab/'+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
+});
+
+
+test('PWA ships both trainer fragment selectors, the visual-only atelier and bank approach fix',()=>{
+ const root='vendor/exploration-lab/';
+ const map=read(trial,root+'sculpt-lab.html').toString('utf8');
+ const npc=read(trial,root+'npc-editor.html').toString('utf8');
+ const nav=read(trial,root+'src/core/sculpt-navigation-collision.js').toString('utf8');
+ assert.match(map,/id="npc-fragment-item"/);
+ assert.match(npc,/id="npc-fragment-choice"/);
+ assert.match(map,/id="object-occlusion-atelier"/);
+ for(const tool of ['canvas','save','save-model','export','import','undo','redo'])assert.ok(map.includes('data-occlusion="'+tool+'"'));
+ assert.doesNotMatch(map,/data-passage="dialog"/);
+ assert.match(nav,/railHalfLength/);
+ for(const rel of ['src/world/world-object-occlusion-mask-v1.js','src/ui/sculpt-object-occlusion-controls-v1.js','src/objects/object-occlusion-model-library-v1.js'])required(trial,root+rel);
+ const contract=read(trial,'assets/gensrpg/capture-v2/adventure-contract-v1.mjs').toString('utf8');
+ assert.match(contract,/Fragment de dresseur indisponible/);
 });

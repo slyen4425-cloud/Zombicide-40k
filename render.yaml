@@ -1,0 +1,28 @@
+# Standalone ZombifanMaker only. Never publish the Genesis RPG main branch.
+# Import this Blueprint from edition/zombifanmaker into a dedicated Render project.
+services:
+  - type: web
+    runtime: static
+    name: zombifanmaker
+    repo: https://github.com/slyen4425-cloud/Zombicide-40k
+    branch: edition/zombifanmaker
+    autoDeployTrigger: off
+    buildCommand: >-
+      test "$RENDER_GIT_BRANCH" = "edition/zombifanmaker" &&
+      python3 -m venv /tmp/zombifanmaker-venv &&
+      /tmp/zombifanmaker-venv/bin/python -m pip install Pillow==11.3.0 &&
+      /tmp/zombifanmaker-venv/bin/python tools/build_zombifanmaker.py _zombifanmaker "$RENDER_GIT_COMMIT"
+    staticPublishPath: ./_zombifanmaker
+    envVars:
+      - key: SKIP_INSTALL_DEPS
+        value: "true"
+    headers:
+      - path: /service-worker.js
+        name: Cache-Control
+        value: no-cache
+      - path: /index.html
+        name: Cache-Control
+        value: no-cache
+      - path: /manifest.webmanifest
+        name: Cache-Control
+        value: no-cache

@@ -2,6 +2,7 @@
 """Build a standalone candidate; never write to the source tree or Genesis Pages."""
 from pathlib import Path
 import json
+import hashlib
 import re
 import shutil
 import sys
@@ -26,20 +27,32 @@ with tempfile.TemporaryDirectory() as tmp:
     for audio in base.glob("sound_*.mp3"):
         shutil.copy2(audio, out / audio.name)
 for name in ("assets", "Icon"):
-    shutil.copytree(root / name, out / name, dirs_exist_ok=True)
+    shutil.copytree(root / name, out / name, dirs_exist_ok=True, ignore=shutil.ignore_patterns("Zombimaker-visuels.zip") if name == "Icon" else None)
 for audio in root.glob("sound_*.mp3"):
     shutil.copy2(audio, out / audio.name)
 (out / "icons").mkdir(exist_ok=True)
 for size in (192, 512):
     shutil.copy2(root / f"icon-{size}.png", out / "icons" / f"icon-{size}.png")
 # One author-approved source. Derive only icon sizes, never alter the source.
-logo_source = root / "Icon" / "zombimaker-official.png"
-for media in ("zombimaker-official.png", "zombimaker-background.webp", "zombimaker-40k.webp"):
-    asset = root / "Icon" / media
-    assert asset.is_file(), f"Missing approved homepage media: {media}"
-    with Image.open(asset) as im:
-        im.verify()
-    assert asset.stat().st_size <= 4 * 1024**2, media
+# The author deposited the ZIP intact. Extract only the three certified assets.
+# Keep the original ZIP in Git; never distribute the ZIP or duplicate the media.
+media_hashes = {
+    "zombimaker-official.png": "462fa502f4cde43aa5d58ef4674d2aed9c7c1c599796995431d32495831e87d3",
+    "zombimaker-background.webp": "a75b3b52d2e512c1f43ade65735710cc5e1d16b63707af49c02d7e4ccc1e79a9",
+    "zombimaker-40k.webp": "1390203e07f76320e740ab814e3efc4a0c39fed4a3648e4d853680e4d6425424",
+}
+with zipfile.ZipFile(root / "Icon" / "Zombimaker-visuels.zip") as media_zip:
+    assert sorted(media_zip.namelist()) == sorted(media_hashes), "Unexpected media ZIP contents"
+    for media, digest in media_hashes.items():
+        assert media_zip.getinfo(media).file_size <= 4 * 1024**2, media
+        data = media_zip.read(media)
+        assert hashlib.sha256(data).hexdigest() == digest, f"Uncertified media: {media}"
+        asset = out / "Icon" / media
+        asset.write_bytes(data)
+        with Image.open(asset) as im:
+            im.verify()
+assert not (out / "Icon" / "Zombimaker-visuels.zip").exists()
+logo_source = out / "Icon" / "zombimaker-official.png"
 with Image.open(logo_source) as original:
     original.load()
     logo = ImageOps.exif_transpose(original).convert("RGBA")

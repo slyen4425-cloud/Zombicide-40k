@@ -500,6 +500,22 @@ jobs:
             assets/library/capture/file_0000000090d481f48cc94001c7925590.png
             assets/library/capture/raiiven_sous_la_lune_violette.png
 
+      - name: Install Chromium for real nested Capture V2 browser proof
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
+          npx playwright install chromium
+
+      - name: Tester le vrai Shell Pages Dungeon — salles, donjons construits et Jouer (Chromium paysage)
+        run: node tests/gens_dungeon_root_authoring_play_browser_20261116.test.cjs _site
+
+      # Preserve the original four-mode source and its real Dungeon gate.
+      # Only the final published shell receives the author-approved menu mask,
+      # BEFORE the Capture staging owner records the root SHA256.
+      - name: Masquer Survie Donjon Duel dans le Shell public
+        run: |
+          node --test tests/gens_public_menu_capture_only_20261205.test.cjs
+          node tools/stage_genesis_public_menu.cjs _site/index.html
+
       - name: Stage isolated native preview under the existing Pages owner
         run: |
           test "$(git -C capture-v2-source rev-parse HEAD)" = "${{ steps.preview_pin.outputs.sha }}"
@@ -551,18 +567,12 @@ jobs:
           node --test tests/gensrpg_pages_release_budget.test.cjs
           node --test tests/gens_capture_lab_pages_pipeline_v1.test.cjs
 
-      - name: Install Chromium for real nested Capture V2 browser proof
-        run: |
-          npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
-          npx playwright install chromium
-
-      - name: Tester le vrai Shell Pages Dungeon — salles, donjons construits et Jouer (Chromium paysage)
-        run: node tests/gens_dungeon_root_authoring_play_browser_20261116.test.cjs _site
-
       - name: Test real native Combat arena and Exploration 2.5D at Pages nested URL
         run: node --test tests/gens_capture_v2_isolated_pages_browser.test.cjs
 
       - name: Tester MAIN → Capture V2 officiel → Jouer natif → MAIN en Chromium mobile
+        env:
+          GENSRPG_EXPECT_CAPTURE_ONLY: '1'
         run: node --test tests/gens_capture_v2_root_main_entry_browser_20261107.test.cjs
 
       - name: Tester la PWA installee, la mise a jour auto et l acces Builder Dungeon (Chromium mobile)

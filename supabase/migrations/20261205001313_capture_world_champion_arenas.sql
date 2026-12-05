@@ -348,10 +348,10 @@ grant execute on function gensrpg_capture_private.activate_starter_catalog to se
 
 create function gensrpg_capture_private.attach_starter_catalog()
 returns trigger language plpgsql security definer set search_path='' as $$
-declare current_catalog jsonb;
+declare release_document jsonb;
 begin
- select catalog into current_catalog from gensrpg_capture_private.current_starter_catalog;
- if found then perform gensrpg_capture_private.publish_starter_catalog(new.room_id,current_catalog); end if;
+ select catalog into release_document from gensrpg_capture_private.current_starter_catalog;
+ if found then perform gensrpg_capture_private.publish_starter_catalog(new.room_id,release_document); end if;
  return new;
 end; $$;
 revoke all on function gensrpg_capture_private.attach_starter_catalog from public,anon,authenticated;

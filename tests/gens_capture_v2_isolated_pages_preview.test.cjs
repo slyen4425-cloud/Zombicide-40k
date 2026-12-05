@@ -1570,7 +1570,7 @@ test('PWA delivers exact certified creator theme modules and styles',()=>{
  for(const [name,expected] of [
  ['capture-ui-theme-v1.mjs','9736a212dae213355d46ba4c859e0cd2f63a33b3'],
  ['capture-ui-theme-editor-v1.mjs','770efbc00ad7fc6ebbdc914521a174c28d90481f'],
- ['shell-creator-presentation-v1.mjs','2502d76c9b27011f2252f2343c71f1cf00500a46'],
+ ['shell-creator-presentation-v1.mjs','59c706f4abb1946d9e0c3afac7c6885c6a985c2a'],
  ['shell-style-v1.css','8f92c28408bdc88bb0167d3d082eb7011da0ff8e']
  ]){
   const b=read(trial,rel+name);
@@ -1862,4 +1862,21 @@ test('PWA ships both trainer fragment selectors, the visual-only atelier and ban
  for(const rel of ['src/world/world-object-occlusion-mask-v1.js','src/ui/sculpt-object-occlusion-controls-v1.js','src/objects/object-occlusion-model-library-v1.js'])required(trial,root+rel);
  const contract=read(trial,'assets/gensrpg/capture-v2/adventure-contract-v1.mjs').toString('utf8');
  assert.match(contract,/Fragment de dresseur indisponible/);
+});
+
+
+test('showcase menu audio defaults reference the certified existing catalog only',()=>{
+ const creator=read(trial,'assets/gensrpg/capture-v2/shell-creator-presentation-v1.mjs').toString('utf8');
+ assert.match(creator,/SHOWCASE_DEFAULT=Object\.freeze\(\{\.\.\.DEFAULT,menuVolume:10,ambienceEnabled:true\}\)/);
+ assert.match(creator,/interfaceVolume:55/);
+ assert.match(creator,/gensrpg:music:exploration:11/);
+ assert.match(creator,/gensrpg:sound:divers_mp3-fe09528d/);
+ assert.match(creator,/captureShellMediaChoiceV1\(requestedUniverse,slot,results\[i\]\)/);
+ const audio='vendor/exploration-lab/combat-preview/';
+ const metadata=JSON.parse(read(trial,audio+'data/presentation/audio/private-audio-runtime.v1.json').toString('utf8'));
+ const click=metadata.entries.find(x=>x.assetId==='gensrpg:sound:divers_mp3-fe09528d');
+ assert.equal(click?.label,'User Interface, Click, Digital, Video Game, Select, Positive, Notification 02');
+ required(trial,audio+'assets/runtime/audio/'+click.runtimeFile);
+ required(trial,'vendor/exploration-lab/assets/runtime/audio/exploration-v1/exploration-11.mp3');
+ assert.match(read(trial,'vendor/exploration-lab/src/audio/exploration-soundtrack-v1.js').toString('utf8'),/Hymn of the Mountain Guardians/);
 });

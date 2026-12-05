@@ -188,3 +188,25 @@ test('official item reward survives Core Storage reload without duplicate curren
  assert.equal(commitAdventureObjectInteractionV1({...args,store:open()}).applied,false);
  assert.deepEqual(open().load().inventory,{currency:12,items:{plume:3}});
 });
+
+
+test('repeatable rest heals active and KO reserve, persists and cannot mint loot or revive a loss',()=>{
+ const base=newGame();
+ const reserve={...base.party.active,instanceId:'owned-instance-rest-reserve',speciesId:'crea_dracendre',hp:0};
+ let saved={...base,status:'playing',world:{...base.world,mapRef:'world-rest'},
+  party:{...base.party,active:{...base.party.active,hp:3},reserve:[reserve]}};
+ let writes=0;const store={load:()=>saved,save:next=>{saved=next;writes++;}};
+ const placement={id:'bed-1',transform:{x:40,y:40},overrides:{interaction:{enabled:true,action:'rest',label:'Se reposer',message:'Repos',radius:64,once:false,currency:99,items:[]}}};
+ const world={id:'world-rest',areas:[{id:'room',objects:[placement]}]};
+ const args={store,world,navigation:{worldId:world.id,sessionId:saved.sessionId,currentAreaId:'room',x:50,y:40},areaId:'room',objectId:placement.id,sessionId:saved.sessionId,sampleLevel:()=>2,now:time()};
+ const inventory=saved.inventory;
+ assert.equal(commitAdventureObjectInteractionV1(args).applied,true);
+ assert.equal(saved.party.active.hp,null);assert.equal(saved.party.reserve[0].hp,null);
+ assert.equal(saved.party.reserve.length,1);assert.deepEqual(saved.inventory,inventory);
+ assert.deepEqual(saved.objectInteractions??[],[]);assert.equal(writes,1);
+ assert.equal(commitAdventureObjectInteractionV1(args).applied,true);assert.equal(writes,1);
+ saved={...saved,party:{...saved.party,active:{...saved.party.active,hp:0}}};
+ assert.throws(()=>commitAdventureObjectInteractionV1({...args,navigation:{...args.navigation,x:400}}),/éloigné/);
+ assert.equal(saved.party.active.hp,0);
+ assert.equal(commitAdventureObjectInteractionV1(args).applied,true);assert.equal(saved.party.active.hp,null);assert.equal(writes,2);
+});

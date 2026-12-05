@@ -1,5 +1,10 @@
 name: Capture shared arena database
 on:
+  workflow_call:
+    inputs:
+      delivered_catalog:
+        type: boolean
+        default: false
   pull_request:
     paths:
       - 'tests/capture-arena-starter-transport.test.mjs'
@@ -43,3 +48,11 @@ jobs:
           done
       - name: Verify the shared arena lifecycle and permissions
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena.test.sql
+      - name: Download the matching native catalog
+        if: inputs.delivered_catalog
+        uses: actions/download-artifact@v4
+        with:
+          name: capture-arena-starters
+      - name: Issue a published starter and admit it into an arena
+        if: inputs.delivered_catalog
+        run: psql -X -v ON_ERROR_STOP=1 -f capture-arena-starters.json.sql -f tests/database/capture-arena-delivered.test.sql

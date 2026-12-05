@@ -118,3 +118,9 @@ La **spécification et les critères de test uniques** sont inscrits dans [le ba
 Les maisons et arbres enneigés sont livrés et les visuels d'arènes sont réalisés : **ne pas les recréer**. Prochain lot visuel à concevoir : quai, capitainerie, phare, embarcations et accessoires portuaires ; cadrer simultanément la mécanique de navigation/bateaux (embarquement, traversée, débarquement, transitions et sauvegarde). Séparément, concevoir puis développer le gameplay des champions d'arène sans supposer le PvP existant.
 
 Liens associés : [Backlog Monster Capture V2 #230](https://github.com/slyen4425-cloud/Zombicide-40k/issues/230) · [Point d'entrée](GENSRPG_POINT_ENTREE.md).
+
+### Anciennes sauvegardes et accès aux titres partagés
+
+L’admissibilité dépend de chaque créature. Une aventure déjà commencée peut participer dès que le joueur y possède une créature dont le serveur a vérifié l’acquisition dans le monde partagé. Les créatures dont l’historique existe uniquement sur l’appareil restent disponibles dans l’aventure. Importer une sauvegarde ne crée aucune preuve d’acquisition.
+
+Avant le défi, le sélecteur doit indiquer les créatures admissibles et expliquer les exclusions. Le joueur confirme lui-même sa composition. Si une créature sélectionnée manque au registre du joueur dans ce monde, le serveur refuse toute la demande avant de réserver l’arène ou d’inviter le champion. Une nouvelle sélection valide permet de réessayer immédiatement. Cette règle s’applique aussi à la défense choisie après victoire.

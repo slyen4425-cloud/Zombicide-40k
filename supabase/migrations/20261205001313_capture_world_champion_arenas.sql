@@ -322,3 +322,38 @@ returns void language sql security invoker set search_path='' as $$
 $$;
 revoke all on function public.gensrpg_capture_publish_starter_catalog,gensrpg_capture_private.publish_starter_catalog from public,anon,authenticated;
 grant execute on function public.gensrpg_capture_publish_starter_catalog,gensrpg_capture_private.publish_starter_catalog to service_role;
+
+-- One catalog activation per official release. New shared setups inherit a
+-- snapshot, so updates cannot change species halfway through a room.
+create table gensrpg_capture_private.current_starter_catalog (
+ singleton boolean primary key default true check(singleton),
+ catalog jsonb not null
+);
+alter table gensrpg_capture_private.current_starter_catalog enable row level security;
+revoke all on gensrpg_capture_private.current_starter_catalog from public,anon,authenticated;
+
+create function gensrpg_capture_private.activate_starter_catalog(p_catalog jsonb)
+returns void language plpgsql security definer set search_path='' as $$
+begin
+ if (p_catalog->>'combat_sha' ~ '^[0-9a-f]{40}$' and jsonb_array_length(p_catalog->'species')>0) is not true
+ or exists(select from jsonb_to_recordset(p_catalog->'species') as x(species_id text,rarity text)
+ where nullif(trim(x.species_id),'') is null or nullif(trim(x.rarity),'') is null)
+ or (select count(distinct x.species_id) from jsonb_to_recordset(p_catalog->'species') as x(species_id text))<>jsonb_array_length(p_catalog->'species')
+ then raise exception 'Catalogue de départ invalide'; end if;
+ insert into gensrpg_capture_private.current_starter_catalog(catalog) values(p_catalog)
+ on conflict(singleton) do update set catalog=excluded.catalog;
+end; $$;
+revoke all on function gensrpg_capture_private.activate_starter_catalog from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.activate_starter_catalog to service_role;
+
+create function gensrpg_capture_private.attach_starter_catalog()
+returns trigger language plpgsql security definer set search_path='' as $$
+declare current_catalog jsonb;
+begin
+ select catalog into current_catalog from gensrpg_capture_private.current_starter_catalog;
+ if found then perform gensrpg_capture_private.publish_starter_catalog(new.room_id,current_catalog); end if;
+ return new;
+end; $$;
+revoke all on function gensrpg_capture_private.attach_starter_catalog from public,anon,authenticated;
+create trigger attach_starter_catalog after insert on public.gensrpg_capture_room_setups
+ for each row execute function gensrpg_capture_private.attach_starter_catalog();

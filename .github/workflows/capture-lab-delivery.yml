@@ -144,7 +144,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: capture-arena-starters
-          path: capture-arena-starters.json
+          path: capture-arena-starters.json*
           if-no-files-found: error
       - name: Preserve the COMPLETE native same-origin preview artifact (not deployed)
         if: success()

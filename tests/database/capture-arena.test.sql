@@ -106,11 +106,14 @@ do $$begin
  where c.phase in ('lost','live') and c.defense=a.defense and a.revision=1)<>2 then raise exception 'Défense différente entre IA et direct'; end if;
 end$$;
 
+set local role service_role;
+select gensrpg_capture_private.activate_starter_catalog(
+ '{"combat_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","species":[{"species_id":"frog","rarity":"rare"},{"species_id":"bird","rarity":"rare"},{"species_id":"dragon","rarity":"mythic"}]}');
+reset role;
 insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
 values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":3},"progression":{"maxLevel":10}}',2,'{}');
 set local role service_role;
-select public.gensrpg_capture_publish_starter_catalog(:'room',
- '{"combat_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","species":[{"species_id":"frog","rarity":"rare"},{"species_id":"bird","rarity":"rare"},{"species_id":"dragon","rarity":"mythic"}]}');
+select gensrpg_capture_private.activate_starter_catalog('{"combat_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","species":[{"species_id":"bird","rarity":"rare"}]}');
 reset role;
 set local role authenticated;
 do $$

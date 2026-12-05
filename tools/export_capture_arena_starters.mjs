@@ -32,3 +32,8 @@ if(!species.length||new Set(species.map(card=>card.species_id)).size!==species.l
 const catalog={combat_sha:sha,species};
 await writeFile(process.argv[3],JSON.stringify(catalog,null,2)+'\n');
 console.log('Published starter species',species.length,'Combat',sha);
+
+// The deployment operator applies this statement alongside the matching release.
+const literal=JSON.stringify(catalog).replaceAll("'","''");
+await writeFile(process.argv[3]+'.sql',
+ "set standard_conforming_strings=on;\nselect gensrpg_capture_private.activate_starter_catalog('"+literal+"'::jsonb);\n");

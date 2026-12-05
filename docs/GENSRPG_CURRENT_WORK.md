@@ -1,3 +1,7 @@
+## 5 décembre 2026 — Distribution du catalogue par version
+
+L’artefact de livraison contient le JSON et la requête SQL d’activation pour la version correspondante. Après activation, chaque nouveau salon copie automatiquement le catalogue lors de la publication des règles. Les salons déjà préparés gardent leur version. Le test change le catalogue actif après création du salon et vérifie l’attribution avec la version initiale. Activation en production encore à effectuer lors de la publication du jeu.
+
 ## 5 décembre 2026 — Catalogue de départ issu de la livraison native
 
 La CI extrait les espèces jouables avec les fonctions officielles du Bestiaire et conserve le catalogue avec la révision Combat après le test navigateur. Une fonction réservée au service publie ce catalogue dans un salon. Une publication identique peut être rejouée, une publication différente est refusée. Le déploiement du service qui distribue cet artefact aux salons est encore ouvert. Le scénario PostgreSQL utilise la fonction de publication avec un catalogue de test.

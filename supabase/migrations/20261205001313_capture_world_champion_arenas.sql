@@ -215,3 +215,22 @@ create function public.gensrpg_capture_arena_inbox(p_room uuid) returns jsonb
 language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_inbox(p_room) $$;
 revoke all on function gensrpg_capture_private.arena_inbox,public.gensrpg_capture_arena_inbox from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_inbox,public.gensrpg_capture_arena_inbox to authenticated;
+
+-- The picker intersects these identifiers with the local party. Admission checks ownership again.
+create function gensrpg_capture_private.arena_eligible_ids(p_room uuid)
+returns text[] language sql stable security definer set search_path='' as $$
+ select array(
+  select c.instance_id from gensrpg_capture_private.registered_creatures c
+  join public.gensrpg_capture_rooms r on r.owner_id=c.owner_id
+   and r.adventure_session_id=c.session_id and r.world_id=c.world_id
+  where r.id=p_room and c.player=auth.uid()
+   and gensrpg_capture_private.arena_member(p_room,auth.uid())
+  order by c.instance_id
+ )
+$$;
+create function public.gensrpg_capture_arena_eligible_ids(p_room uuid)
+returns text[] language sql stable security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_eligible_ids(p_room)
+$$;
+revoke all on function gensrpg_capture_private.arena_eligible_ids,public.gensrpg_capture_arena_eligible_ids from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_eligible_ids,public.gensrpg_capture_arena_eligible_ids to authenticated;

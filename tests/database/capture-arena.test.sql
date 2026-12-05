@@ -15,6 +15,22 @@ set local role service_role;
 select public.gensrpg_capture_register_acquisition(:'room',auth.uid(),'event-1','{"instanceId":"frog-1","speciesId":"frog","level":4}');
 reset role;
 set local role authenticated;
+select set_config('arena.test_room',:'room',true);
+do $$
+declare
+ room_id uuid=current_setting('arena.test_room')::uuid;
+begin
+ if public.gensrpg_capture_arena_eligible_ids(room_id) is distinct from array['frog-1'] then
+  raise exception 'Sélection admissible incorrecte';
+ end if;
+ begin
+  perform public.gensrpg_capture_arena_open(room_id,'ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',array['frog-1','legacy-1']);
+  raise exception 'Équipe mixte admise';
+ exception when raise_exception then
+  if sqlerrm<>'Acquisition non vérifiée' then raise; end if;
+ end;
+ if public.gensrpg_capture_arena_inbox(room_id)<>'[]'::jsonb then raise exception 'Défi créé après refus'; end if;
+end$$;
 select public.gensrpg_capture_arena_open(:'room','ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',array['frog-1']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true),set_config('arena.test_room',:'room',true);
 do $$begin
@@ -46,6 +62,7 @@ reset role;
 set local role authenticated;
 
 do $$begin
+ if public.gensrpg_capture_arena_eligible_ids(current_setting('arena.test_room')::uuid) is distinct from array['frog-2'] then raise exception 'Sélection étrangère'; end if;
  if has_function_privilege(current_user,'public.gensrpg_capture_register_acquisition(uuid,uuid,text,jsonb)','execute') then raise exception 'Inscription exposée'; end if;
  begin
  perform public.gensrpg_capture_arena_open(current_setting('arena.test_room')::uuid,'ville','gym',gen_random_uuid(),array['frog-1']);

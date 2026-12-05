@@ -1,3 +1,7 @@
+## 5 décembre 2026 — Admissibilité des anciennes équipes
+
+Décision de conception dans #234 (`ce7345367de76fe0fd618956f5c976d5af470f12`). Le serveur liste les identifiants inscrits pour le joueur dans le monde du salon. Le test couvre une sélection mixte refusée en entier puis une nouvelle sélection recevable avec le même identifiant de demande. Le sélecteur en jeu reste à raccorder.
+
 ## 5 décembre 2026 — Registre et admission des défis partagés (#753)
 
 L’auteur demande un registre serveur des acquisitions avant l’ouverture des défis. La migration réserve l’inscription au service de confiance. Chaque défi fige les créatures inscrites au joueur dans le monde de l’hôte. L’acceptation et le refus utilisent la même défense. Le transfert exige un verdict serveur puis une sélection de défense.

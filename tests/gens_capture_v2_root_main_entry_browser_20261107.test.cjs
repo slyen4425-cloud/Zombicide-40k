@@ -46,6 +46,17 @@ test('public main Capture click opens the ONE V2 owner, Jouer is native, return 
     typeof window.GensCaptureMainEntryV1?.open==='function' &&
     !!document.querySelector('script[data-gensrpg-main-capture-route="v2"]'),
     null,{timeout:30000});
+  await page.locator('button.gensRootModeCard.capture').waitFor({state:'visible'});
+  if(process.env.GENSRPG_EXPECT_CAPTURE_ONLY==='1'){
+   const cards=page.locator('#gensRootHome button.gensRootModeCard');
+   assert.equal(await cards.count(),4,'hidden modules remain in the original shell');
+   for(const mode of ['survival','adventure','pvp']){
+    const card=page.locator('#gensRootHome button.gensRootModeCard.'+mode);
+    assert.equal(await card.count(),1);
+    assert.equal(await card.isVisible(),false,'published mode must be hidden: '+mode);
+   }
+   assert.equal(await page.locator('#gensRootHome button.gensRootModeCard.capture').isVisible(),true);
+  }
   await page.locator('button.gensRootModeCard.capture').tap();
   await page.waitForURL(/\/preview\/capture-v2-pr225\/index\.html\?entry=gensrpg-main&launch=capture$/,{timeout:60000});
   const capture=page.locator('#gensCaptureV2Root');
@@ -88,6 +99,17 @@ test('public main Capture click opens the ONE V2 owner, Jouer is native, return 
   }else await back.tap();
   await page.waitForURL(base,{timeout:30000});
   await page.locator('button.gensRootModeCard.survival').waitFor({state:'attached'});
+  await page.locator('button.gensRootModeCard.capture').waitFor({state:'visible'});
+  if(process.env.GENSRPG_EXPECT_CAPTURE_ONLY==='1'){
+   const cards=page.locator('#gensRootHome button.gensRootModeCard');
+   assert.equal(await cards.count(),4,'hidden modules remain in the original shell');
+   for(const mode of ['survival','adventure','pvp']){
+    const card=page.locator('#gensRootHome button.gensRootModeCard.'+mode);
+    assert.equal(await card.count(),1);
+    assert.equal(await card.isVisible(),false,'published mode must be hidden: '+mode);
+   }
+   assert.equal(await page.locator('#gensRootHome button.gensRootModeCard.capture').isVisible(),true);
+  }
   assert.deepEqual(missing,[],'all main and V2 native resources must resolve from one publisher');
   assert.deepEqual(errors.filter(e=>/Duplicate Capture|GensCaptureV2/.test(e)),[],
     'no duplicate Capture runtime may become active');

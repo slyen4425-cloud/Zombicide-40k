@@ -41,3 +41,19 @@
  #gensFamilyHome .zmPlay{padding:0 10px;font-size:13px;min-height:44px}
 }
 @media(max-width:360px){#gensFamilyHome .zmUniverseCard{grid-template-columns:54px minmax(0,1fr);gap:8px}#gensFamilyHome .zmPlay{grid-column:1/-1;width:100%}}
+
+/* Explicit placement: legacy family-card spans otherwise occupy two implicit rows. */
+#gensFamilyHome .zmUniverseCard{grid-template-areas:"badge info play";grid-template-rows:auto;grid-template-columns:112px minmax(0,1fr) max-content}
+#gensFamilyHome .zmUniverseCard>.zmUniverseBadge,#gensFamilyHome .zmUniverseCard>.zmUniverseIcon{grid-area:badge;min-width:0;max-width:100%;display:block}
+#gensFamilyHome .zmUniverseCard>.zmUniverseInfo{grid-area:info;text-align:left;min-width:0}
+#gensFamilyHome .zmUniverseCard>.zmPlay{grid-area:play;width:auto;justify-self:end}
+#gensFamilyHome .zmCreateCard{grid-template-areas:"plus info";grid-template-rows:auto}
+#gensFamilyHome .zmCreateCard>.zmCreatePlus{grid-area:plus}
+#gensFamilyHome .zmCreateCard>span:last-child{grid-area:info;text-align:left;min-width:0;font-size:inherit}
+@media(max-width:600px){
+ #gensFamilyHome .zmUniverseCard{grid-template-columns:70px minmax(0,1fr) max-content}
+}
+@media(max-width:360px){
+ #gensFamilyHome .zmUniverseCard{grid-template-areas:"badge info" "play play";grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto}
+ #gensFamilyHome .zmUniverseCard>.zmPlay{width:100%;justify-self:stretch}
+}

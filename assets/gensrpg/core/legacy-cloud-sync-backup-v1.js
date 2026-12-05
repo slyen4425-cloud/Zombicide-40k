@@ -855,7 +855,7 @@ function z40kSettingsBackdrop(e){if(e.target?.id==='z40kSettingsModal')z40kClose
 async function z40kShareApp(){
   const u=new URL(window.location.href);u.search='';u.hash='';const url=u.toString();
   try{
-    if(navigator.share){await navigator.share({title:'GenSrpG',text:'Installe GenSrpG sur ton téléphone',url});}
+    if(navigator.share){await navigator.share({title:'ZombifanMaker',text:'Installe ZombifanMaker sur ton téléphone',url});}
     else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert('Lien de l’application copié.');}
     else{prompt('Copie ce lien :',url);}
   }catch(e){}
@@ -878,7 +878,7 @@ function z40kRefreshInstallButton(){
   if(z40kIsStandalone()){
     btn.textContent='✅ Application installée';btn.disabled=true;btn.style.opacity='.65';
   }else{
-    btn.textContent='📲 Installer GenSrpG';btn.disabled=false;btn.style.opacity='1';
+    btn.textContent='📲 Installer ZombifanMaker';btn.disabled=false;btn.style.opacity='1';
   }
 }
 window.addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();z40kInstallPrompt=e;z40kRefreshInstallButton();});
@@ -900,7 +900,7 @@ async function z40kInstallApp(){
       z40kRefreshInstallButton();
       return;
     }catch(e){
-      console.warn('Installation GenSrpG:',e);
+      console.warn('Installation ZombifanMaker:',e);
     }
   }
   z40kOpenShortcut();

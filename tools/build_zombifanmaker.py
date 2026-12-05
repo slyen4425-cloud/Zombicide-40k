@@ -7,6 +7,7 @@ import shutil
 import sys
 import tempfile
 import zipfile
+from PIL import Image, ImageOps
 
 root = Path(__file__).resolve().parents[1]
 out = Path(sys.argv[1]).resolve()
@@ -31,6 +32,26 @@ for audio in root.glob("sound_*.mp3"):
 (out / "icons").mkdir(exist_ok=True)
 for size in (192, 512):
     shutil.copy2(root / f"icon-{size}.png", out / "icons" / f"icon-{size}.png")
+# One author-approved source. Derive only icon sizes, never alter the source.
+logo_source = root / "Icon" / "Emblème post-apocalyptique ZombiMaker.png"
+with Image.open(logo_source) as original:
+    original.load()
+    logo = ImageOps.exif_transpose(original).convert("RGBA")
+    assert logo.width == logo.height and logo.width >= 512, "Expected square approved logo"
+    for filename, size, inset in (
+        ("zombimaker-192.png", 192, 0.05),
+        ("zombimaker-512.png", 512, 0.05),
+        ("zombimaker-maskable-512.png", 512, 0.23),
+    ):
+        icon = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+        max_side = round(size * (1 - 2 * inset))
+        scaled = ImageOps.contain(logo, (max_side, max_side), Image.Resampling.LANCZOS)
+        icon.alpha_composite(scaled, ((size-scaled.width)//2, (size-scaled.height)//2))
+        icon.convert("RGB").save(out / "Icon" / filename, optimize=True)
+# Preserve legacy source icons, but give delivered compatibility aliases the new branding.
+for size in (192, 512):
+    for folder in ("Icon", "icons"):
+        shutil.copy2(out / "Icon" / f"zombimaker-{size}.png", out / folder / f"icon-{size}.png")
 for name in ("manifest.webmanifest", "service-worker.js"):
     shutil.copy2(root / name, out / name)
 # The existing preview owns the ordered auxiliary script list. Reuse it,

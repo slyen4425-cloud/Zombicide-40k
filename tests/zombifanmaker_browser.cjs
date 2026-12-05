@@ -32,6 +32,22 @@ const server=http.createServer((req,res)=>{
       for(const mode of ['capture','adventure','pvp'])assert.equal(await page.locator('button.gensRootModeCard.'+mode).isVisible(),false);
       const manifest=await page.evaluate(async()=>await (await fetch(document.querySelector('link[rel=manifest]').href)).json());
       assert.equal(manifest.name,'ZombifanMaker');
+      const logo=page.locator('#gensFamilyHome img.zombifanmakerLogo');
+      assert.equal(await logo.count(),1);
+      await logo.waitFor({state:'visible'});
+      await page.waitForFunction(()=>{const img=document.querySelector('#gensFamilyHome img.zombifanmakerLogo');return img.complete && img.naturalWidth>=512});
+      assert.equal(await logo.getAttribute('src'),'Icon/Embl%C3%A8me%20post-apocalyptique%20ZombiMaker.png');
+      assert.equal(await page.locator('link[rel="apple-touch-icon"]').getAttribute('href'),'Icon/zombimaker-192.png');
+      assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'Icon/zombimaker-192.png');
+      assert.deepEqual(manifest.icons.map(i=>i.src),['./Icon/zombimaker-192.png','./Icon/zombimaker-512.png','./Icon/zombimaker-maskable-512.png']);
+      for(const icon of manifest.icons){
+        const dims=await page.evaluate(async src=>{
+          const img=new Image();img.src=src;await img.decode();return [img.naturalWidth,img.naturalHeight];
+        },icon.src);
+        const size=Number(icon.sizes.split('x')[0]);
+        assert.deepEqual(dims,[size,size]);
+      }
+      console.log('Logo auteur et 3 icônes PWA chargés',device.viewport);
       const base=page.locator('#gensFamilyGames button[onclick*="game_profile_zombicide_base"]');
       await base.click();
       await page.locator('#gensGameHome').waitFor({state:'visible'});

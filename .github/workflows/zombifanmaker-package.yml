@@ -16,7 +16,10 @@ jobs:
         with:
           node-version: '22'
       - name: Construire sans publier
-        run: python3 tools/build_zombifanmaker.py _zombifanmaker "$GITHUB_SHA"
+        run: |
+          python3 -m venv "$RUNNER_TEMP/zombifanmaker-venv"
+          "$RUNNER_TEMP/zombifanmaker-venv/bin/python" -m pip install Pillow==11.3.0
+          "$RUNNER_TEMP/zombifanmaker-venv/bin/python" tools/build_zombifanmaker.py _zombifanmaker "$GITHUB_SHA"
       - name: Installer Chromium
         run: |
           npm install --no-save --no-package-lock playwright@1.57.0

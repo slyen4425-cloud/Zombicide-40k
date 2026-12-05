@@ -234,3 +234,65 @@ returns text[] language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_eligible_ids,public.gensrpg_capture_arena_eligible_ids from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_eligible_ids,public.gensrpg_capture_arena_eligible_ids to authenticated;
+
+-- Provisioned by the trusted Bestiary publisher. Each entry represents a
+-- published species with a playable skill. Bind to the exact room setup.
+create table gensrpg_capture_private.arena_starter_catalog (
+ room_id uuid references public.gensrpg_capture_room_setups(room_id) on delete cascade,
+ species_id text not null, rarity text not null,
+ primary key(room_id,species_id)
+);
+alter table gensrpg_capture_private.arena_starter_catalog enable row level security;
+revoke all on gensrpg_capture_private.arena_starter_catalog from public,anon,authenticated;
+
+create function gensrpg_capture_private.issue_starters(p_room uuid,p_species text[])
+returns jsonb language plpgsql security definer set search_path='' as $$
+declare
+ r public.gensrpg_capture_rooms;
+ setup public.gensrpg_capture_room_setups;
+ starter_level integer;
+ species text;
+ slot integer=0;
+ event_prefix text='starter:'||auth.uid()::text||':';
+ creature jsonb;
+ team jsonb='[]';
+ previous_count integer;
+begin
+ select * into strict r from public.gensrpg_capture_rooms where id=p_room and world_id is not null
+ and gensrpg_capture_private.arena_member(p_room,auth.uid()) for share;
+ if not exists(select from gensrpg_capture_private.arena_starter_catalog where room_id=p_room) then return null; end if;
+ select * into strict setup from public.gensrpg_capture_room_setups where room_id=p_room and host_session_id=r.adventure_session_id;
+ starter_level=coalesce((setup.rules#>>'{starterSelection,startLevel}')::integer,1);
+ if cardinality(p_species) is distinct from setup.starter_count::integer or array_ndims(p_species)<>1
+ or starter_level not between 1 and least(9999,(setup.rules#>>'{progression,maxLevel}')::integer)
+ then raise exception 'Équipe de départ invalide'; end if;
+ perform pg_advisory_xact_lock(hashtextextended(jsonb_build_array(r.owner_id,r.adventure_session_id,r.world_id,auth.uid())::text,0));
+ select count(*) into previous_count from gensrpg_capture_private.registered_creatures c
+ where c.owner_id=r.owner_id and c.session_id=r.adventure_session_id and c.world_id=r.world_id
+ and c.player=auth.uid() and starts_with(c.event_id,event_prefix);
+ if previous_count>0 and previous_count<>setup.starter_count then raise exception 'Équipe déjà attribuée'; end if;
+ foreach species in array p_species loop
+  slot=slot+1;
+  if not exists(select from gensrpg_capture_private.arena_starter_catalog where room_id=p_room and species_id=species
+   and (rarity='rare' or setup.rules#>'{starterSelection,allowAllRarities}'='true'::jsonb))
+  then raise exception 'Espèce de départ indisponible'; end if;
+  if previous_count=0 then
+   creature=jsonb_build_object('instanceId',gen_random_uuid(),'speciesId',species,'level',starter_level);
+   perform gensrpg_capture_private.register_acquisition(p_room,auth.uid(),event_prefix||slot,creature);
+  else
+   select c.creature into strict creature from gensrpg_capture_private.registered_creatures c
+   where c.owner_id=r.owner_id and c.session_id=r.adventure_session_id and c.world_id=r.world_id
+   and c.player=auth.uid() and c.event_id=event_prefix||slot;
+   if creature->>'speciesId'<>species or (creature->>'level')::integer<>starter_level
+   then raise exception 'Équipe déjà attribuée'; end if;
+  end if;
+  team=team||jsonb_build_array(creature);
+ end loop;
+ return team;
+end; $$;
+create function public.gensrpg_capture_issue_starters(p_room uuid,p_species text[])
+returns jsonb language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.issue_starters(p_room,p_species)
+$$;
+revoke all on function public.gensrpg_capture_issue_starters,gensrpg_capture_private.issue_starters from public,anon,authenticated;
+grant execute on function public.gensrpg_capture_issue_starters,gensrpg_capture_private.issue_starters to authenticated;

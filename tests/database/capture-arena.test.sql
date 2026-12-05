@@ -105,4 +105,27 @@ do $$begin
  if (select count(*) from gensrpg_capture_private.arena_challenges c join gensrpg_capture_private.champion_arenas a on a.id=c.arena
  where c.phase in ('lost','live') and c.defense=a.defense and a.revision=1)<>2 then raise exception 'Défense différente entre IA et direct'; end if;
 end$$;
+
+insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
+values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":3},"progression":{"maxLevel":10}}',2,'{}');
+insert into gensrpg_capture_private.arena_starter_catalog values(:'room','frog','rare'),(:'room','bird','rare'),(:'room','dragon','mythic');
+set local role authenticated;
+do $$
+declare room uuid=current_setting('arena.test_room')::uuid; team jsonb; before_ids text[];
+begin
+ before_ids=public.gensrpg_capture_arena_eligible_ids(room);
+ begin
+  perform public.gensrpg_capture_issue_starters(room,array['frog','dragon']);
+  raise exception 'Espèce interdite attribuée';
+ exception when raise_exception then if sqlerrm<>'Espèce de départ indisponible' then raise; end if; end;
+ if before_ids is distinct from public.gensrpg_capture_arena_eligible_ids(room) then raise exception 'Attribution partielle'; end if;
+ team=public.gensrpg_capture_issue_starters(room,array['frog','bird']);
+ if jsonb_array_length(team) is distinct from 2 or team->0->>'level' is distinct from '3'
+ or team->1->>'speciesId' is distinct from 'bird' or cardinality(public.gensrpg_capture_arena_eligible_ids(room))<>cardinality(before_ids)+2
+ or team is distinct from public.gensrpg_capture_issue_starters(room,array['frog','bird']) then raise exception 'Attribution incorrecte'; end if;
+ begin
+  perform public.gensrpg_capture_issue_starters(room,array['bird','frog']);
+  raise exception 'Deuxième attribution';
+ exception when raise_exception then if sqlerrm<>'Équipe déjà attribuée' then raise; end if; end;
+end$$;
 rollback;

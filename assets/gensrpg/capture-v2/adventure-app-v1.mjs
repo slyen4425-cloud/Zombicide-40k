@@ -2226,15 +2226,42 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  const id=()=>crypto.randomUUID();
  const now=new Date().toISOString();
  const starterIds=getStarterSpeciesIds();
- const state=createAdventureSessionV1({
-  bestiaryCards:published,starterId:starterIds[0],starterIds,
+ const starterOptions={
+  bestiaryCards:published,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
   heroDisplayName:$('adventure-player-alias').value.trim()||null,
   cameraAngle:guest?setup.cameraPolicy.angleDeg:Number($('adventure-creator-camera-angle').value),
   cameraZoomPercent:guest?(setup.cameraPolicy.zoomPercent??175):Number($('adventure-creator-camera-zoom').value)
+ };
+ const createParty=(ids)=>createAdventureSessionV1({
+  ...starterOptions,starterId:starterIds[0],starterIds,ids
  });
+ let state=createParty(starterOptions.ids);
+ let registered=false;
+ if(guest&&selectedUniverseId===null){
+  const connection=activeCaptureRoom;
+  const worldId=lastCaptureRoomState.worldId;
+  const fingerprint=lastCaptureRoomState.worldFingerprint;
+  preparingGuestAdventure=true;
+  let team;
+  try{
+   team=await captureRoomTransport.issueStarters({roomId:connection.roomId,speciesIds:starterIds});
+  }finally{preparingGuestAdventure=false;}
+  if(activeCaptureRoom!==connection||captureSharedRoomSetup!==setup||
+     lastCaptureRoomState?.worldId!==worldId||lastCaptureRoomState?.worldFingerprint!==fingerprint||
+     $('adventure-world-select').value!==worldId||selectedUniverseId!==null)
+   throw new Error('Salon changé pendant l’attribution des créatures.');
+  if(team){
+   if(team.some(member=>member.level!==state.party.active.level))
+    throw new Error('Niveau de départ différent des règles du salon.');
+   state=createParty({...starterOptions.ids,
+    instanceId:team[0].instanceId,reserveInstanceIds:team.slice(1).map(member=>member.instanceId)
+   });
+   registered=true;
+  }
+ }
  const configured=guest?state:updateAdventureSessionControlV1({
   session:state,settings:sessionControlFromFields(),now
  });
@@ -2244,7 +2271,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  newlyCreatedAdventureId=created.sessionId;
  setSessionControlFields(created);
  stateMessage((guest?'Héros prêt pour la partie de l’hôte : ':'Partie ')+activeSaveTitle(created)+
-  ' · '+(guest?'Règles communes reçues.':'Tu peux entrer dans le monde.'));
+  ' · '+(guest?(registered?'Équipe inscrite au registre du monde.':'Règles communes reçues. Équipe locale.'):'Tu peux entrer dans le monde.'));
  showSave();updatePreview();
 }));
 $('adventure-world-builder').addEventListener('click',guarded(()=>{

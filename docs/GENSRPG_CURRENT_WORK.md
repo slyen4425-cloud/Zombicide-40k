@@ -1,3 +1,34 @@
+## 5 décembre 2026 — Distribution du catalogue par version
+
+L’artefact de livraison contient le JSON et la requête SQL d’activation pour la version correspondante. Après activation, chaque nouveau salon copie automatiquement le catalogue lors de la publication des règles. Les salons déjà préparés gardent leur version. Le test change le catalogue actif après création du salon et vérifie l’attribution avec la version initiale. Activation en production encore à effectuer lors de la publication du jeu.
+
+## 5 décembre 2026 — Catalogue de départ issu de la livraison native
+
+La CI extrait les espèces jouables avec les fonctions officielles du Bestiaire et conserve le catalogue avec la révision Combat après le test navigateur. Une fonction réservée au service publie ce catalogue dans un salon. Une publication identique peut être rejouée, une publication différente est refusée. Le déploiement du service qui distribue cet artefact aux salons est encore ouvert. Le scénario PostgreSQL utilise la fonction de publication avec un catalogue de test.
+
+## 5 décembre 2026 — Attribution initiale des invités (#753)
+
+La création du héros invité du Bestiaire commun demande une attribution au serveur après validation des choix. Dans un salon doté du catalogue de confiance, le serveur choisit les identifiants, applique le niveau et la rareté configurés et inscrit chaque acquisition. Un réessai identique retrouve les mêmes identifiants. La création locale reste possible sur les anciennes installations, dans les salons sans catalogue ou avec une autre sélection après attribution. Le message de création précise la portée de l’équipe.
+
+Scénario PostgreSQL 47498138727 sur `89d214298c4ce59db574b57ceeeb5e52b674a56f`. Catalogue injecté dans le test. La publication du catalogue certifié dans les salons réels, les acquisitions ultérieures, le parcours hôte et le test navigateur restent ouverts.
+
+## 5 décembre 2026 — Admissibilité des anciennes équipes
+
+Décision de conception dans #234 (`ce7345367de76fe0fd618956f5c976d5af470f12`). Le serveur liste les identifiants inscrits pour le joueur dans le monde du salon. Le test couvre une sélection mixte refusée en entier puis une nouvelle sélection recevable avec le même identifiant de demande. Le sélecteur en jeu reste à raccorder.
+
+## 5 décembre 2026 — Registre et admission des défis partagés (#753)
+
+L’auteur demande un registre serveur des acquisitions avant l’ouverture des défis. La migration réserve l’inscription au service de confiance. Chaque défi fige les créatures inscrites au joueur dans le monde de l’hôte. L’acceptation et le refus utilisent la même défense. Le transfert exige un verdict serveur puis une sélection de défense.
+
+Le test PostgreSQL 17 a échoué avant la migration (47453434176). Les trois workflows passent sur `670e88c7aa1f545f001ea0624b22ddbc1a068eee` dont le scénario à deux identités (47494556661). Le test simule l’acquisition et le verdict via le rôle serveur. La validation des événements d’acquisition et la résolution des tours avec Combat restent à implémenter. Les données historiques sont locales. La présence repose actuellement sur l’appartenance au salon. Valeurs provisoires de 60 secondes pour une invitation et une heure pour un défi. Le parcours jouable partagé, les récompenses périodiques et la publication restent ouverts. Migration testée en base jetable.
+
+## 5 décembre 2026 — Arènes partagées et validation serveur
+
+- START `checkpoint/gensrpg-start-capture-arenes-partagees-2026-12-05` sur `d633a1056410670c36576818348a9a8c62d4445f`, branche `work/capture-arenes-partagees-20261205`. Lot solo #751 validé sur ce SHA par quatre workflows, dont 47452068287 et 47452068422. Checkpoint `gensrpg-capture-arenes-conquete-locale-green-2026-12-05`.
+- Chaque monde partagé conserve un champion indépendant des sauvegardes solo, même lorsque l’hôte importe la même carte. Le joueur présent défend avec l’équipe enregistrée pour l’arène. Absence ou refus : la même équipe passe à l’IA.
+- Décision de l’auteur : le serveur doit vérifier le combat, y compris contre l’IA. Une victoire annoncée par le navigateur ne transfère aucun titre. Seule une victoire vérifiée ouvre le choix de la défense. Horloge serveur, concurrence, réessais et rotation du titre doivent être contrôlés avant publication.
+- Le serveur conserve les titres au-delà du salon. Le résultat et les équipes utilisent le moteur Combat officiel. Préserver les tables et RPC des salons existants, les inventaires et la progression locale. Valider les politiques d’accès et les transitions sur une base d’essai, puis le parcours navigateur à deux identités. Récompense périodique optionnelle, configurée par arène. Les duels ordinaires et la future réserve ne sont pas inclus.
+
 ## 5 décembre 2026 — Arènes à champions : conquête et titre dans Monster Capture
 
 - Checkpoint START `checkpoint/gensrpg-start-capture-arenes-champions-2026-12-05` sur `bf852814e1afe4338c0434030077863919890b78`. Branche `work/capture-arenes-champions-20261205`. La source certifiée de #750 descend du moteur publié et préserve les fragments PNJ. Validation source de départ : workflow 47439359525. Éditeur d’arènes Exploration #633 intégré par la publication #748.

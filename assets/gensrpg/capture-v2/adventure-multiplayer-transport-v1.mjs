@@ -436,7 +436,22 @@ export function createCaptureRoomTransportV1({client}={}){
   const previous=channel;channel=null;
   if(previous)await client.removeChannel(previous);
  }
- return Object.freeze({authenticatedUserId,create,join,inspectRoom,fetchRoomSetup,
+ async function issueStarters({roomId,speciesIds}){
+  const reply=await client.rpc('gensrpg_capture_issue_starters',{
+   p_room:checkUuid(roomId),p_species:speciesIds
+  });
+  // Older installations and rooms without a certified catalog support local parties.
+  if(reply.error?.code==='PGRST202')return null;
+  if(reply.error?.code==='P0001'&&reply.error.message==='Équipe déjà attribuée')return null;
+  const team=result(reply,'Attribuer les créatures de départ');
+  if(team===null)return null;
+  if(!Array.isArray(team)||team.length!==speciesIds.length||
+     team.some((member,index)=>member?.speciesId!==speciesIds[index]))
+   throw new Error('Équipe reçue du salon incohérente.');
+  for(const member of team)checkUuid(member.instanceId);
+  return team;
+ }
+ return Object.freeze({authenticatedUserId,create,join,inspectRoom,fetchRoomSetup,issueStarters,
   bindWorld,publishWorldDocument,fetchWorldDocument,
   ownPositionSequence,reportPosition,inspectPositions,observe,greet,leave,dispose});
 }

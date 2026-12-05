@@ -229,3 +229,38 @@ test('portrait Capture header retains one centered visible return and neutral un
  assert.match(shell,/data-menu="editors"\] > header > \[data-capture-v2-exit\]\{display:none!important\}/);
  assert.match(shell,/data-menu="universes"\]\{\s*background:radial-gradient/);
 });
+
+
+test('only the Monster InvoC showcase inherits the approved menu audio defaults',async()=>{
+ const {captureShellCreatorDefaultsV1,captureShellMediaChoiceV1,captureShellMediaRemovalV1}=
+  await import('../assets/gensrpg/capture-v2/shell-creator-presentation-v1.mjs');
+ const showcase='monster-invoc',personal='unv_12345678-aaaa';
+ assert.deepEqual(captureShellCreatorDefaultsV1(showcase),{
+  menuVolume:10,interfaceVolume:55,ambienceEnabled:true,backgroundShade:55
+ });
+ assert.deepEqual(captureShellCreatorDefaultsV1(personal),normalizeCaptureShellCreatorSettingsV1({}));
+ assert.deepEqual(normalizeCaptureShellCreatorSettingsV1({},showcase),captureShellCreatorDefaultsV1(showcase));
+ const saved={menuVolume:70,interfaceVolume:20,ambienceEnabled:false,backgroundShade:30};
+ assert.deepEqual(normalizeCaptureShellCreatorSettingsV1(saved,showcase),saved);
+ assert.equal(captureShellMediaChoiceV1(showcase,'ambience',null).assetId,'gensrpg:music:exploration:11');
+ assert.equal(captureShellMediaChoiceV1(showcase,'ambience',null).name,'Hymn of the Mountain Guardians');
+ assert.equal(captureShellMediaChoiceV1(showcase,'click',null).assetId,'gensrpg:sound:divers_mp3-fe09528d');
+ for(const slot of ['background','confirm','back','error'])
+  assert.equal(captureShellMediaChoiceV1(showcase,slot,null),null);
+ for(const slot of CAPTURE_SHELL_MEDIA_SLOTS_V1)
+  assert.equal(captureShellMediaChoiceV1(personal,slot,null),null);
+ const imported={name:'mon son',blob:{type:'audio/mpeg'}};
+ const chosen={name:'autre son',assetId:'gensrpg:sound:divers_mp3-a1ca84e9'};
+ assert.equal(captureShellMediaChoiceV1(showcase,'click',imported),imported);
+ assert.equal(captureShellMediaChoiceV1(showcase,'click',chosen),chosen);
+ for(const slot of ['ambience','click']){
+  assert.equal(captureShellMediaRemovalV1(showcase,slot),true);
+  assert.equal(captureShellMediaChoiceV1(showcase,slot,{removed:true}),null);
+  assert.equal(captureShellMediaRemovalV1(personal,slot),false);
+ }
+ const owner=read('shell-creator-presentation-v1.mjs');
+ assert.match(owner,/store\.put\(\{key:id,removed:true\}\)/);
+ assert.match(owner,/captureShellMediaChoiceV1\(requestedUniverse,slot,results\[i\]\)/);
+ assert.match(owner,/captureShellMediaChoiceV1\(universe,slot,media\?await media\.get/);
+ assert.match(owner,/if\(!active\|\|disposed\|\|!settings\.ambienceEnabled\)return false/);
+});

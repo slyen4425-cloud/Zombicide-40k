@@ -1,0 +1,38 @@
+name: Capture shared arena database
+on:
+  pull_request:
+    paths:
+      - 'supabase/migrations/*capture_world_champion_arenas.sql'
+      - 'tests/database/capture-arena*.sql'
+      - '.github/workflows/capture-shared-arena-database.yml'
+permissions:
+  contents: read
+jobs:
+  arena-database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: localtest
+        ports:
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: localtest
+      PGDATABASE: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up disposable Supabase interfaces
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena-fixture.sql
+      - name: Apply the actual Capture migrations
+        shell: bash
+        run: |
+          set -euo pipefail
+          for migration in supabase/migrations/*.sql; do
+            psql -X -v ON_ERROR_STOP=1 -f "$migration"
+          done
+      - name: Verify the shared arena lifecycle and permissions
+        run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena.test.sql

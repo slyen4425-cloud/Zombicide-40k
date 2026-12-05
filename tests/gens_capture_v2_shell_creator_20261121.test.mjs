@@ -229,3 +229,19 @@ test('portrait Capture header retains one centered visible return and neutral un
  assert.match(shell,/data-menu="editors"\] > header > \[data-capture-v2-exit\]\{display:none!important\}/);
  assert.match(shell,/data-menu="universes"\]\{\s*background:radial-gradient/);
 });
+
+
+test('official showcase audio is scoped, uses canonical IDs and honors personal choices and silence',async()=>{
+ const {captureShowcaseAudioRecordV1}=await import('../assets/gensrpg/capture-v2/shell-creator-presentation-v1.mjs');
+ assert.equal(captureShowcaseAudioRecordV1('monster-invoc','ambience',null).assetId,'gensrpg:music:exploration:11');
+ assert.equal(captureShowcaseAudioRecordV1('monster-invoc','click',null).assetId,'gensrpg:sound:divers_mp3-fe09528d');
+ for(const slot of ['background','confirm','back','error'])assert.equal(captureShowcaseAudioRecordV1('monster-invoc',slot,null),null);
+ assert.equal(captureShowcaseAudioRecordV1('unv_other','ambience',null),null);
+ const personal={blob:new Blob(['personal'])};
+ assert.equal(captureShowcaseAudioRecordV1('monster-invoc','ambience',personal),personal);
+ assert.equal(captureShowcaseAudioRecordV1('monster-invoc','click',{disabled:true}),null);
+ const source=read('shell-creator-presentation-v1.mjs');
+ assert.match(source,/SHOWCASE_SETTINGS=Object.freeze\(\{\.\.\.DEFAULT,menuVolume:10,ambienceEnabled:true\}\)/);
+ assert.match(source,/if\(!raw\)return universe==='monster-invoc'\?SHOWCASE_SETTINGS:DEFAULT/);
+ assert.match(source,/await media\.disableSound\(universe,slot\)/);
+});

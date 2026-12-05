@@ -33,21 +33,28 @@ for audio in root.glob("sound_*.mp3"):
 for size in (192, 512):
     shutil.copy2(root / f"icon-{size}.png", out / "icons" / f"icon-{size}.png")
 # One author-approved source. Derive only icon sizes, never alter the source.
-logo_source = root / "Icon" / "Emblème post-apocalyptique ZombiMaker.png"
+logo_source = root / "Icon" / "zombimaker-official.png"
+for media in ("zombimaker-official.png", "zombimaker-background.webp", "zombimaker-40k.webp"):
+    asset = root / "Icon" / media
+    assert asset.is_file(), f"Missing approved homepage media: {media}"
+    with Image.open(asset) as im:
+        im.verify()
+    assert asset.stat().st_size <= 4 * 1024**2, media
 with Image.open(logo_source) as original:
     original.load()
     logo = ImageOps.exif_transpose(original).convert("RGBA")
     assert logo.width == logo.height and logo.width >= 512, "Expected square approved logo"
+    assert logo.getchannel("A").getextrema()[0] == 0, "Official logo must retain transparency"
     for filename, size, inset in (
         ("zombimaker-192.png", 192, 0.05),
         ("zombimaker-512.png", 512, 0.05),
         ("zombimaker-maskable-512.png", 512, 0.23),
     ):
-        icon = Image.new("RGBA", (size, size), (255, 255, 255, 255))
+        icon = Image.new("RGBA", (size, size), (18, 24, 21, 255) if "maskable" in filename else (0, 0, 0, 0))
         max_side = round(size * (1 - 2 * inset))
         scaled = ImageOps.contain(logo, (max_side, max_side), Image.Resampling.LANCZOS)
         icon.alpha_composite(scaled, ((size-scaled.width)//2, (size-scaled.height)//2))
-        icon.convert("RGB").save(out / "Icon" / filename, optimize=True)
+        (icon.convert("RGB") if "maskable" in filename else icon).save(out / "Icon" / filename, optimize=True)
 # Preserve legacy source icons, but give delivered compatibility aliases the new branding.
 for size in (192, 512):
     for folder in ("Icon", "icons"):
@@ -57,6 +64,22 @@ for name in ("manifest.webmanifest", "service-worker.js"):
 # The existing preview owns the ordered auxiliary script list. Reuse it,
 # rather than maintaining a second list of runtime owners.
 html = (root / "index.html").read_text(encoding="utf-8")
+# Move real logo above existing multiplayer entry, only in Survie homepage.
+old_logo = "Icon/Embl%C3%A8me%20post-apocalyptique%20ZombiMaker.png"
+assert html.count(old_logo) == 2
+html = html.replace(old_logo, "Icon/zombimaker-official.png")
+a = html.index('<div id="gensFamilyHome"')
+b = html.index('<div id="gensGameHome"', a)
+family = html[a:b]
+match = re.search(r'<div class="gensWelcomeLogoWrap zombifanmakerLogoWrap">.*?</div>', family)
+assert match
+logo_markup = match.group()
+family = family[:match.start()] + family[match.end():]
+pos = family.index('</div>', family.index('class="homeTop"'))
+family = family[:pos] + logo_markup + family[pos:]
+html = html[:a] + family + html[b:]
+assert html.count('</head>') == 1
+html = html.replace('</head>', '<link rel="stylesheet" href="assets/gensrpg/shell/zombimaker-home.css">\n</head>')
 preview = (root / "preview.html").read_text(encoding="utf-8")
 block = preview.split("const tags=[", 1)[1].split("];", 1)[0]
 tags = re.findall(r"'(<script src=\"[^\"\n]+\"><\\/script>)'", block)

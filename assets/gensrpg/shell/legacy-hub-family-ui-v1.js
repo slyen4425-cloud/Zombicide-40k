@@ -44,13 +44,14 @@ function renderGensRpgUniverseCards(family="adventure"){
 }
 
 function renderGensSurvivalUniverseCards(){
-  const profiles=survivalProfiles(),cards=profiles.map(p=>{
+  const cards=survivalProfiles().map(p=>{
     ensureSurvivalProfileData(p);
-    const icon=p.survival?.icon||"🎮";
+    const isReference=p.id===GAME_PROFILE_BASE_ID;
+    const icon=isReference?'<img class="zmUniverseBadge" src="Icon/zombimaker-40k.webp" alt="" width="180" height="147">':'<span class="zmUniverseIcon" aria-hidden="true">'+z40kEscHtml(p.survival?.icon||"🎮")+'</span>';
     const meta=(p.heroPool?.length||0)+" héros · "+(p.objectPool?.length||0)+" objets · "+Object.keys(p.enemyConfig||{}).length+" ennemis · "+(p.survival?.levels?.length||1)+" niveau(x)";
-    return `<button type="button" class="gensFamilyGameCard" onclick="openGensBuiltInGame('${z40kEscAttr(p.id)}','survival')"><span>${z40kEscHtml(icon)}</span><b>${z40kEscHtml(p.name||'Univers Survie')}</b><small>${z40kEscHtml(meta)}</small></button>`;
+    return `<button type="button" class="gensFamilyGameCard zmUniverseCard" onclick="openGensBuiltInGame('${z40kEscAttr(p.id)}','survival')" aria-label="Jouer — ${z40kEscAttr(p.name||'Univers Survie')}">${icon}<span class="zmUniverseInfo"><b>${z40kEscHtml(p.name||'Univers Survie')}</b>${isReference?'<span class="zmReference">Univers de référence</span>':''}<small>${z40kEscHtml(meta)}</small></span><span class="zmPlay">▶ Jouer</span></button>`;
   }).join("");
-  return cards+'<button type="button" class="gensFamilyGameCard" onclick="createNewSurvivalUniverse(true)"><span>➕</span><b>NOUVEL UNIVERS</b><small>Partir de zéro : aucun héros, objet ou ennemi sélectionné.</small></button>';
+  return '<div class="zmExistingUniverses">'+cards+'</div><section class="zmNewUniverse"><h3>Nouvel univers</h3><button type="button" class="gensFamilyGameCard zmCreateCard" onclick="createNewSurvivalUniverse(true)"><span class="zmCreatePlus" aria-hidden="true">+</span><span><b>Créer un univers</b><small>Partir de zéro : aucun héros, objet ou ennemi sélectionné.</small></span></button></section>';
 }
 function renderGensFamilyGamesIfVisible(){
   if(document.getElementById("gensFamilyHome")?.style.display==="none")return;
@@ -67,7 +68,7 @@ function openGensFamily(family){
   const page=document.getElementById("gensFamilyHome");if(page)page.style.display="block";
   const title=document.getElementById("gensFamilyTitle"),heading=document.getElementById("gensFamilyHeading"),hint=document.getElementById("gensFamilyHint"),host=document.getElementById("gensFamilyGames");
   if(family==="survival"){
-    if(title)title.textContent="ZombifanMaker";if(heading)heading.textContent="Univers de survie";if(hint)hint.textContent="40K est un univers de référence. Tu peux créer autant d’univers indépendants que tu veux et partir totalement de zéro.";
+    if(title)title.textContent="ZombifanMaker";if(heading)heading.textContent="Univers";if(hint)hint.textContent="Choisis un univers existant.";
     if(host)host.innerHTML=renderGensSurvivalUniverseCards();
   }else if(family==="adventure"){
     if(title)title.textContent="🧭 Aventure RPG";if(heading)heading.textContent="Univers RPG";if(hint)hint.textContent="Dungeon est l’univers RPG de référence. Tu peux créer autant d’univers RPG indépendants que tu veux et partir totalement de zéro.";

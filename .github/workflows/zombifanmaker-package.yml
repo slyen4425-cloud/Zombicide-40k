@@ -1,13 +1,13 @@
 name: ZombifanMaker - paquet autonome de test
 on:
   push:
-    branches: [edition/zombifanmaker]
+    branches: [edition/zombifanmaker, work/zombifanmaker-home-20261205]
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   standalone:
-    if: github.ref == 'refs/heads/edition/zombifanmaker'
+    if: github.ref == 'refs/heads/edition/zombifanmaker' || github.ref == 'refs/heads/work/zombifanmaker-home-20261205'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -26,6 +26,12 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Tester le vrai accueil et la sélection Survie
         run: node tests/zombifanmaker_browser.cjs _zombifanmaker
+      - name: Captures PC et portrait
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zombimaker-home-screenshots
+          path: zombimaker-home-*.png
+          if-no-files-found: error
       - name: Paquet autonome
         uses: actions/upload-artifact@v4
         with:

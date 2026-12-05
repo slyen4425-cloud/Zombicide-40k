@@ -291,7 +291,7 @@ test('fixed trainer fragments are persisted in the same one-write CombatResult t
 });
 
 test('victoire d’arène, choix de défense et délai dans la sauvegarde du monde',async()=>{
- const {confirmArenaDefense,arenaProtectionRemaining}=await import('../assets/gensrpg/capture-v2/adventure-arena-v1.mjs');
+ const {confirmArenaDefense,updateArenaDefense,arenaProtectionRemaining}=await import('../assets/gensrpg/capture-v2/adventure-arena-v1.mjs');
  const fx=fixture(),raw=envelope();
  raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='lea';
  raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
@@ -314,4 +314,8 @@ test('victoire d’arène, choix de défense et délai dans la sauvegarde du mon
  assert.equal(arenaProtectionRemaining(title,Date.parse(timestamp)+12*60000),0);
  assert.throws(()=>submit([member]));
  assert.deepEqual(fx.store.load().arenaTitles[0],title);
+ const edit={store:fx.store,worldId:world.id,areaId:'ville',buildingId:'maison',instanceIds:[member],now:Date.parse(timestamp)+60000};
+ assert.throws(()=>updateArenaDefense({...edit,sessionId:'autre-joueur'}));
+ const changed=updateArenaDefense({...edit,sessionId:fx.store.load().sessionId});
+ assert.equal(changed.champion.protectedUntil,title.champion.protectedUntil);
 });

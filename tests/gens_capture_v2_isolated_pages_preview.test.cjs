@@ -1570,7 +1570,7 @@ test('PWA delivers exact certified creator theme modules and styles',()=>{
  for(const [name,expected] of [
  ['capture-ui-theme-v1.mjs','9736a212dae213355d46ba4c859e0cd2f63a33b3'],
  ['capture-ui-theme-editor-v1.mjs','770efbc00ad7fc6ebbdc914521a174c28d90481f'],
- ['shell-creator-presentation-v1.mjs','2502d76c9b27011f2252f2343c71f1cf00500a46'],
+ ['shell-creator-presentation-v1.mjs','d7777fe9daf46a837394731c8cb8a071d5e9dd73'],
  ['shell-style-v1.css','8f92c28408bdc88bb0167d3d082eb7011da0ff8e']
  ]){
   const b=read(trial,rel+name);
@@ -1655,7 +1655,7 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "src/world/world-area-model.js",
-  "fc89704355b54665da875c7d53ee038ce336102b"
+  "8bd4a2decb4856dbb7382bb2457fe734d66ac01e"
  ],
  [
   "assets/exploration/actors/animals/poule/E/01.png",

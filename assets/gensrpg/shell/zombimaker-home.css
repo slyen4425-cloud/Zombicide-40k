@@ -1,6 +1,6 @@
-/* ZombifanMaker — home only. */
+/* ZombifanMaker — universe selection and selected-universe home only. */
 #gensFamilyHome{isolation:isolate;position:relative;max-width:1060px;margin:0 auto;padding:10px 0 24px;color:#f2f4e8}
-#gensFamilyHome::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07120d38,#07100b50 46%,#07100b9e),url("../../../Icon/zombimaker-background.webp") center center/cover no-repeat;pointer-events:none}
+#gensFamilyHome::before,#gensGameHome::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07120d38,#07100b50 46%,#07100b9e),url("../../../Icon/zombimaker-background.webp") center center/cover no-repeat;pointer-events:none}
 #gensFamilyHome .homeTop{display:flex;flex-direction:column;justify-content:center;min-height:180px;margin:0 0 12px;padding:0 56px}
 #gensFamilyHome #gensFamilyTitle{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #gensFamilyHome .homeGear{top:0;right:0;transform:none;min-height:48px;min-width:48px;background:linear-gradient(#2c3b31,#0b1510);border:1px solid #9cad60;border-radius:8px;box-shadow:0 3px 12px #000a}
@@ -29,7 +29,7 @@
 #gensFamilyHome button:focus-visible{outline:3px solid #dcff81;outline-offset:3px}
 @media(max-width:600px){
  #gensFamilyHome{padding:8px 0 20px}
- #gensFamilyHome::before{background-position:66% center}
+ #gensFamilyHome::before,#gensGameHome::before{background-position:66% center}
  #gensFamilyHome .homeTop{min-height:140px;padding:0 42px;margin-bottom:8px}
  #gensFamilyHome .zombifanmakerLogoWrap{width:min(100%,240px)}
  #gensFamilyHome .zombifanmakerLogo{max-height:clamp(145px,27vh,225px)}
@@ -56,4 +56,112 @@
 @media(max-width:360px){
  #gensFamilyHome .zmUniverseCard{grid-template-areas:"badge info" "play play";grid-template-columns:54px minmax(0,1fr);grid-template-rows:auto auto}
  #gensFamilyHome .zmUniverseCard>.zmPlay{width:100%;justify-self:stretch}
+}
+
+/* Selected universe: same approved wallpaper, no new media or navigation owner.
+   All four actions remain the original native buttons and disabled state. */
+#gensGameHome{
+  isolation:isolate;position:relative;max-width:920px;margin:0 auto;
+  padding:clamp(12px,3vw,32px) 0 36px;color:#f2f4e8;
+}
+#gensGameHome .homeTop{
+  display:grid;grid-template-columns: minmax(74px,auto) minmax(0,1fr) minmax(48px,auto);
+  align-items:center;gap:14px;margin:0 0 20px;
+}
+#gensGameHome .homeTop>.back,#gensGameHome .homeTop>.homeGear{
+  position:static;transform:none;width:auto;min-width:48px;min-height:48px;
+  padding:10px 14px;margin:0;font-size:clamp(14px,2vw,18px);
+  color:#f0f3e7;background:linear-gradient(160deg,#444b44,#131d19 46%,#0d1410);
+  border:1px solid #a2b3a5;border-bottom-color:#b3d848;border-radius:8px;
+  box-shadow:inset 0 0 0 2px #0e1716,0 5px 13px #000b;white-space:nowrap;
+}
+#gensGameHome .homeTop>.homeGear{justify-self:end;font-size:22px;padding:8px 12px}
+#gensGameHome #gensGameHomeTitle{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:clamp(5px,2vw,18px);
+  min-width:0;color:#e8e9df;font-size:clamp(26px,5vw,55px);font-weight:950;
+  letter-spacing:.035em;text-shadow:0 2px 0 #141a16,0 4px 8px #000,0 0 16px #a6d83b40;
+  overflow-wrap:anywhere;line-height:1.12;
+}
+#gensGameHome #gensGameHomeTitle::before,#gensGameHome #gensGameHomeTitle::after{
+  content:"";height:8px;flex:0 1 66px;min-width:0;
+  background:repeating-linear-gradient(130deg,transparent 0 6px,#a9dd35b8 6px 12px,transparent 12px 17px);
+  filter:drop-shadow(0 0 7px #b1f13766);
+}
+#gensGameHome>.panel{
+  position:relative;border:1px solid #89998e;border-bottom-color:#b9e642;
+  border-radius:12px;padding:clamp(15px,3.8vw,32px);
+  background:linear-gradient(135deg,#101d1bf5,#0b1411f5 65%,#14221bf2);
+  box-shadow:0 15px 40px #000b,inset 0 0 0 3px #344038,inset 0 -3px 14px #b4e23b25,0 0 20px #b6e63329;
+}
+#gensGameHome>.panel::before,#gensGameHome>.panel::after{
+  content:"";position:absolute;top:11px;width:10px;height:10px;border-radius:50%;
+  border:1px solid #78877c;box-shadow:0 1px 3px #000;
+  background:linear-gradient(45deg,#16201a 41%,#a1aca2 44% 54%,#26342c 57%);
+  pointer-events:none;
+}
+#gensGameHome>.panel::before{left:11px}
+#gensGameHome>.panel::after{right:11px}
+#gensGameHome>.panel>h2{
+  display:flex;align-items:center;justify-content:center;gap:clamp(8px,2.4vw,25px);
+  font-weight:900;font-size:clamp(24px,3.7vw,34px);line-height:1.2;
+  margin:0 0 8px;color:#eff4e5;text-shadow:0 3px 4px #000;
+}
+#gensGameHome>.panel>h2::before,#gensGameHome>.panel>h2::after,
+#gensGameHome #noSaveHint::before,#gensGameHome #noSaveHint::after{
+  content:"";height:2px;max-width:125px;flex:1;background:linear-gradient(90deg,transparent,#a4d834);
+}
+#gensGameHome>.panel>h2::after,#gensGameHome #noSaveHint::after{transform:rotate(180deg)}
+#gensGameHome #z40kBuildVersion{font-size:12px;color:#b8c2b9;margin-bottom:18px}
+#gensGameHome #gensGameHomeActions{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin:0}
+#gensGameHome #gensGameHomeActions>button{
+  --zmEdge:#91acbc;--zmTop:#36525f;--zmMid:#1b303a;--zmBottom:#101e24;--zmGlow:#6c9baa26;
+  position:relative;isolation:isolate;overflow:hidden;min-width:0;min-height:67px;width:100%;
+  display:flex;align-items:center;justify-content:center;text-align:center;
+  padding:14px clamp(18px,5vw,60px);margin:0;
+  border:1px solid var(--zmEdge);border-radius:8px;
+  background:linear-gradient(160deg,#ffffff13,transparent 30%),linear-gradient(180deg,var(--zmTop),var(--zmMid) 48%,var(--zmBottom))!important;
+  box-shadow:inset 0 0 0 2px #101a1c66,inset 0 1px 0 #ffffff35,0 4px 9px #000b,0 0 13px var(--zmGlow);
+  color:#f2f3e9;font-size:clamp(15px,2.5vw,22px);font-weight:900;line-height:1.3;
+  white-space:normal;overflow-wrap:break-word;text-shadow:0 2px 3px #000;cursor:pointer;
+}
+#gensGameHome #gensGameHomeActions>button::before{
+  content:"";position:absolute;inset:2px;border-radius:6px;z-index:-1;pointer-events:none;
+  background:repeating-linear-gradient(130deg,#ffffff06 0 1px,transparent 1px 7px);
+}
+#gensGameHome #gensGameHomeActions>button::after{
+  content:"";position:absolute;right:9px;bottom:8px;width:clamp(20px,5vw,50px);height:22px;
+  z-index:-1;opacity:.38;pointer-events:none;
+  background:repeating-linear-gradient(130deg,transparent 0 7px,var(--zmEdge) 7px 13px,transparent 13px 18px);
+}
+#gensGameHome #gensGameHomeActions>.newGameBtn{
+  --zmEdge:#ff896d;--zmTop:#b33326;--zmMid:#7d201a;--zmBottom:#3c100e;--zmGlow:#fa372d55;
+}
+#gensGameHome #gensGameHomeActions>.homeEditorsBtn{
+  --zmEdge:#a8beca;--zmTop:#42616d;--zmMid:#243d4a;--zmBottom:#15232b;--zmGlow:#80abc43b;
+}
+#gensGameHome #gensGameHomeActions>.onlineBtn{
+  --zmEdge:#b3da67;--zmTop:#47672a;--zmMid:#2f451d;--zmBottom:#142612;--zmGlow:#a4ce3e42;
+}
+#gensGameHome #gensGameHomeActions>.resumeBtn:disabled{
+  cursor:not-allowed;opacity:.58!important;--zmGlow:transparent;
+}
+#gensGameHome button:focus-visible{outline:3px solid #e1fa95;outline-offset:3px}
+#gensGameHome #noSaveHint{color:#bdc9bd;font-size:13px;line-height:1.5;margin-top:22px!important;text-align:center}
+@media(hover:hover){
+  #gensGameHome #gensGameHomeActions>button:not(:disabled):hover{filter:brightness(1.14)}
+}
+#gensGameHome #gensGameHomeActions>button:not(:disabled):active{transform:translateY(1px)}
+@media(max-width:600px){
+  #gensGameHome{padding:10px 0 26px}
+  #gensGameHome .homeTop{grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;gap:8px;margin-bottom:14px}
+  #gensGameHome .homeTop>.back,#gensGameHome .homeTop>.homeGear{padding:7px 9px;min-height:44px;min-width:44px}
+  #gensGameHome #gensGameHomeTitle::before,#gensGameHome #gensGameHomeTitle::after{flex-basis:24px;height:5px}
+  #gensGameHome>.panel{padding:18px 12px 20px}
+  #gensGameHome #gensGameHomeActions{gap:12px}
+  #gensGameHome #gensGameHomeActions>button{min-height:61px;padding:12px 18px;font-size:clamp(14px,3.9vw,18px)}
+  #gensGameHome #gensGameHomeActions>button::after{opacity:.13;width:20px;right:4px;bottom:5px}
+}
+@media(max-width:360px){
+  #gensGameHome #gensGameHomeTitle::before,#gensGameHome #gensGameHomeTitle::after{display:none}
+  #gensGameHome #gensGameHomeActions>button{padding:12px 10px}
 }

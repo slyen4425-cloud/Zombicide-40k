@@ -28,12 +28,30 @@ const AUTO_WALLPAPER_CHOICE_V1='gensrpg:wallpaper:auto';
 const DEFAULT=Object.freeze({
  menuVolume:35,interfaceVolume:55,ambienceEnabled:false,backgroundShade:55
 });
+// Showcase-only defaults, using the existing certified audio catalog IDs.
+const SHOWCASE='monster-invoc';
+const SHOWCASE_DEFAULT=Object.freeze({...DEFAULT,menuVolume:10,ambienceEnabled:true});
+const SHOWCASE_AUDIO=Object.freeze({
+ ambience:Object.freeze({assetId:'gensrpg:music:exploration:11',name:'Hymn of the Mountain Guardians',source:'official-default'}),
+ click:Object.freeze({assetId:'gensrpg:sound:divers_mp3-fe09528d',name:'User Interface, Click, Digital, Video Game, Select, Positive, Notification 02',source:'official-default'})
+});
+export function captureShellCreatorDefaultsV1(universeId){
+ return universeId===SHOWCASE?SHOWCASE_DEFAULT:DEFAULT;
+}
+// An explicit removal is distinct from an absent (never configured) slot.
+export function captureShellMediaChoiceV1(universeId,slot,record){
+ if(record?.removed===true)return null;
+ return record??(universeId===SHOWCASE?SHOWCASE_AUDIO[slot]??null:null);
+}
+export function captureShellMediaRemovalV1(universeId,slot){
+ return universeId===SHOWCASE&&Object.hasOwn(SHOWCASE_AUDIO,slot);
+}
 const bounded=(n,low,high)=>Number.isSafeInteger(n)&&n>=low&&n<=high;
-export function normalizeCaptureShellCreatorSettingsV1(raw){
+export function normalizeCaptureShellCreatorSettingsV1(raw,universeId){
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||
     Object.keys(raw).some(k=>!Object.hasOwn(DEFAULT,k)))
   throw new TypeError('Réglages d’habillage invalides');
- const value={...DEFAULT,...raw};
+ const value={...captureShellCreatorDefaultsV1(universeId),...raw};
  if(!bounded(value.menuVolume,0,100)||
     !bounded(value.interfaceVolume,0,100)||
     !bounded(value.backgroundShade,0,85)||
@@ -114,8 +132,10 @@ export async function createCaptureShellMediaLibraryV1({
    return Object.freeze(record);
   },
   async remove(universeId,slot){
-   await requestDone(db.transaction(STORE,'readwrite')
-    .objectStore(STORE).delete(key(universeId,slot)));
+   const store=db.transaction(STORE,'readwrite').objectStore(STORE);
+   const id=key(universeId,slot);
+   await requestDone(captureShellMediaRemovalV1(universeId,slot)
+    ?store.put({key:id,removed:true}):store.delete(id));
   },
   // Keep the user's imported wallpaper Blob intact when choosing official art.
   async getVisualChoice(universeId){
@@ -154,7 +174,7 @@ export function createCaptureShellCreatorV1({
   throw new TypeError('Hôte Capture requis');
  const doc=root.document;
  let universe='monster-invoc',name='Monster InvoC';
- let settings=DEFAULT,media=null,loading=null,disposed=false;
+ let settings=captureShellCreatorDefaultsV1(universe),media=null,loading=null,disposed=false;
  let epoch=0,active=false,mediaUrls=new Map(),soundPlayers=new Map();
  let officialCatalogPromise=null,previewPlayer=null;
  const officialCatalog=()=>{
@@ -180,10 +200,10 @@ export function createCaptureShellCreatorV1({
  const themeView=createCaptureThemeMediaViewV1({root,target:host,readMedia:id=>media?.getThemeMedia(universe,id),report});
  const readSettings=()=>{
   const raw=root.localStorage?.getItem(captureShellCreatorSettingsKeyV1(universe));
-  if(!raw)return DEFAULT;
-  try{return normalizeCaptureShellCreatorSettingsV1(JSON.parse(raw));}
+  if(!raw)return captureShellCreatorDefaultsV1(universe);
+  try{return normalizeCaptureShellCreatorSettingsV1(JSON.parse(raw),universe);}
   catch(error){report('Réglages non reconnus : valeurs par défaut en lecture, rien effacé.',true);
-   return DEFAULT;}
+   return captureShellCreatorDefaultsV1(universe);}
  };
  const persist=()=>{
   root.localStorage?.setItem(captureShellCreatorSettingsKeyV1(universe),
@@ -294,12 +314,13 @@ export function createCaptureShellCreatorV1({
    ]);
    if(current!==epoch||disposed)return;
    for(let i=0;i<results.length;i++){
-    const record=results[i],slot=CAPTURE_SHELL_MEDIA_SLOTS_V1[i];
+    const slot=CAPTURE_SHELL_MEDIA_SLOTS_V1[i],record=captureShellMediaChoiceV1(requestedUniverse,slot,results[i]);
     if(!record)continue;
     if(record.assetId){
      if(slot==='background')continue;
      try{
       const choice=(await officialCatalog()).get(record.assetId);
+      if(current!==epoch||disposed)return;
       if(!choice||choice.kind!==(slot==='ambience'?'music':'effect'))
        throw new TypeError('Référence absente du catalogue officiel');
       const player=audioFor(choice.url,slot==='ambience');
@@ -471,10 +492,10 @@ export function createCaptureShellCreatorV1({
    const group=make(doc,'div',undefined,'captureCreatorSoundSlot');
    const title=make(doc,'strong',label);
    group.append(title);
-   const current=media?await media.get(universe,slot):null;
+   const current=captureShellMediaChoiceV1(universe,slot,media?await media.get(universe,slot):null);
    if(disposed||renderEpoch!==epoch)return;
    const currentText=make(doc,'span',current?.name
-    ?'Actuel : '+current.name+(current.assetId?' · bibliothèque':' · importé')
+    ?'Actuel : '+current.name+(current.source==='official-default'?' · vitrine par défaut':current.assetId?' · bibliothèque':' · importé')
     :'Aucun son personnalisé');
    group.append(currentText);
    if(catalog){

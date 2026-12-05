@@ -1,3 +1,4 @@
+import {recordArenaVictory} from './adventure-arena-v1.mjs';
 // GenSRPG Capture owns the durable AdventureSession commit; Exploration and
 // Combat own the snapshot and battle result. This adapter never determines an
 // outcome, damage, level, loot roll, encounter location or movement position.
@@ -6,7 +7,7 @@
 import {ADVENTURE_SAVE_SCHEMA_V1,applyAdventureCombatResultV1} from './adventure-contract-v1.mjs';
 
 export function commitAdventureCombatResultV1({
- store,envelope,bestiaryCards,progressionCore,random,now
+ store,envelope,bestiaryCards,progressionCore,random,now,world
 }={}){
  if(typeof store?.load!=='function'||typeof store?.save!=='function')
   throw new TypeError('Authoritative GenSRPG Adventure Core Storage required');
@@ -32,7 +33,7 @@ export function commitAdventureCombatResultV1({
  if(result.applied){
   // If Core Storage throws, this method must throw too; it must NEVER
   // delete/consume Combat's pending result or mark a success elsewhere.
-  store.save(result.session);
+  store.save(recordArenaVictory(result.session,world,envelope));
  }
  // Verify the same canonical Core Storage service can actually reopen the
  // committed record. If write succeeded but readback fails, caller will not

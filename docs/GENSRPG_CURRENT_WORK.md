@@ -1,3 +1,10 @@
+## 5 décembre 2026 — Arènes à champions : conquête et titre dans Monster Capture
+
+- Checkpoint START `checkpoint/gensrpg-start-capture-arenes-champions-2026-12-05` sur `bf852814e1afe4338c0434030077863919890b78`. Branche `work/capture-arenes-champions-20261205`. La source certifiée de #750 descend du moteur publié et préserve les fragments PNJ. Validation source de départ : workflow 47439359525. Éditeur d’arènes Exploration #633 intégré par la publication #748.
+- Monster Capture possède le titre. Exploration identifie un bâtiment posé, son intérieur et le dresseur. Combat décide de la victoire. Seul l’enregistrement de la défense après une victoire acquise transfère le titre et démarre la protection. Les duels ordinaires et toute nouvelle réserve sont hors périmètre.
+- Protéger les sauvegardes historiques, les dresseurs ordinaires, fragments, résultats rejoués, autres mondes, contrôle de session et inventaire. Tester le chemin de victoire, l’enregistrement de la défense, le rechargement, les doubles soumissions et l’échéance. Le multijoueur requiert un état partagé par monde persistant et la validation de deux joueurs distincts.
+- Avant publication réconcilier la source avec le dernier pin et contrôler la CI de chaque propriétaire. Le 5 décembre : PWA main d276abd6, Exploration main ca1f1fd1, Combat gh-pages cb9befb. Les publications concurrentes ne sont pas interrompues.
+
 # 2026-12-04 — Raccord unifié Exploration + typographie (NON GREEN)
 - Exploration #636, #633 et #637 fusionnés. Main 0bb7d253beeea6daf9f59d7533c933c89177f5d7, arbre b0b0e6a5311a6e6b4bfa95c2605fd54c1d862d6c identique au candidat #637 certifié 4eb32096 (4 workflows SUCCESS). CI main 47405893828 et Pages 47405894205 en cours ; ce raccord est un candidat de test, interdiction de promotion avant succès des deux. Combat et visuels inchangés. Publication unique PR #748. Arènes = éditeur, pas gameplay complet. Aucun effet feu supplémentaire.
 

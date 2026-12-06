@@ -150,7 +150,7 @@ const certifiedNpcReadinessSha='f8b5f52aa38d397a2c371b20191f5f42b3e59b7a';
 const certifiedWildFullHealthSha='8eb8afc091aecf8de2f19b0eadeaf1bfa14d2e17'; // #621, CI 46910901866; identical to merged main 4156ab9.
 const certifiedBoundCombatWorldSha='02f8dcf40678909522e1b70eaf634f1a3f707786'; // #622, CI 46985118032, identical to merged main cf2b448.
 const certifiedPassageModelsSha='ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b'; // Native #624 + #623 + #626, main CI 47100991535; passage owners unchanged.
-const certifiedImmediateEncouragerSha='1ee20b520db476532705df092539b73e2b9c7b3f'; // Exploration main map UX/rest release, CI 47526622129; terrain renderer unchanged.
+const certifiedImmediateEncouragerSha='8053b20b278c1801565158b5ce8dc760bd3b36af'; // Exploration #646 merged; require exact main CI 47651273740 and Pages 47651273730 before publication; native terrain renderer blob unchanged.
 const officialCityAssetReleases=[certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
@@ -189,6 +189,8 @@ fs.mkdirSync(exploreDest,{recursive:true});
 // the live sheets and frames, not the ZIPs originally used to build them.
 const explorationSourceArchivePattern=
   /^exploration\/objects\/animated\/(windmill|wind_turbine)\/(front|three_quarters_left|three_quarters_right)\/source\.zip$/;
+const merchantSourceArchive='exploration/actors/GenSRPG_6_marchands_face.zip';
+const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha;
 const excludedSourceArchives=[];
 for(const folder of ['src','assets']){
   const sourceDir=path.join(exploration,folder);
@@ -197,7 +199,7 @@ for(const folder of ['src','assets']){
       if(fs.lstatSync(p).isSymbolicLink())
         throw Error('Symlink in official Exploration: '+p);
       const relative=path.relative(sourceDir,p).split(path.sep).join('/');
-      if(folder==='assets'&&explorationSourceArchivePattern.test(relative)){
+      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive)){
         if(!fs.statSync(p).isFile())throw Error('Expected source ZIP file: '+relative);
         excludedSourceArchives.push(relative);
         return false;
@@ -219,9 +221,10 @@ if(modernRoadWater){
  for(const rel of roadBorderFiles){const file=roadBorderDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Road border transport drift: '+rel);}
  if(fs.existsSync(path.join(exploreDest,'Genesis_Bordures_Routes_v1.zip')))throw Error('Road border source ZIP must remain outside PWA');
 }
-if(excludedSourceArchives.length!==6)
-  throw Error('Unexpected official Exploration author ZIP count: '+excludedSourceArchives.length);
-console.log('Excluded 6 non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
+const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive);
+if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive)
+  throw Error('Unexpected official Exploration author ZIP inventory: '+excludedSourceArchives.join(', '));
+console.log('Excluded '+expectedSourceArchiveCount+' non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
 for(const filename of ['index.html','builder.html','world-assembler.html','sculpt-lab.html','hero-editor.html','npc-editor.html','play.html','manifest.webmanifest']){
   const from=path.join(exploration,filename);
   if(filename==='npc-editor.html'&&!fs.existsSync(from))

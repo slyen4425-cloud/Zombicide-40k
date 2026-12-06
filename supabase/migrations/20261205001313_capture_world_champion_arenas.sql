@@ -430,3 +430,138 @@ returns jsonb language sql stable security invoker set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_match_context,public.gensrpg_capture_arena_match_context from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_match_context,public.gensrpg_capture_arena_match_context to service_role;
+
+create table gensrpg_capture_private.arena_matches (
+ challenge uuid primary key references gensrpg_capture_private.arena_challenges on delete cascade,
+ lease uuid not null default gen_random_uuid(), lease_until timestamptz not null,
+ display jsonb, consumed bigint not null default 0
+);
+create table gensrpg_capture_private.arena_commands (
+ seq bigint generated always as identity primary key,
+ challenge uuid not null references gensrpg_capture_private.arena_matches on delete cascade,
+ player uuid not null references auth.users on delete cascade, request uuid not null,
+ skill text not null check(length(skill) between 1 and 200),
+ unique(challenge,player,request)
+);
+alter table gensrpg_capture_private.arena_matches enable row level security;
+alter table gensrpg_capture_private.arena_commands enable row level security;
+revoke all on gensrpg_capture_private.arena_matches,gensrpg_capture_private.arena_commands from public,anon,authenticated;
+
+create function gensrpg_capture_private.arena_take_match(p_sha text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare id uuid; ticket uuid; ctx jsonb;
+begin
+ -- A worker crash voids the uncompleted match. No replay or inferred victory.
+ update gensrpg_capture_private.arena_challenges c set phase='expired'
+ from gensrpg_capture_private.arena_matches m where c.id=m.challenge and c.phase in ('live','ai') and m.lease_until<=clock_timestamp();
+ update gensrpg_capture_private.arena_challenges c set phase='ai'
+ where c.phase='invited' and c.expires_at>clock_timestamp() and
+ (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_member(c.room,c.defender));
+ select c.id into id from gensrpg_capture_private.arena_challenges c
+ where c.phase in ('ai','live') and c.expires_at>clock_timestamp()
+ and exists(select from gensrpg_capture_private.arena_starter_catalog cat where cat.room_id=c.room and cat.combat_sha=p_sha)
+ and gensrpg_capture_private.arena_member(c.room,c.challenger)
+ and not exists(select from gensrpg_capture_private.arena_matches m where m.challenge=c.id)
+ order by c.expires_at,c.id limit 1 for update of c skip locked;
+ if id is null then return null; end if;
+ ctx=gensrpg_capture_private.arena_match_context(id);
+ if ctx is null then return null; end if;
+ insert into gensrpg_capture_private.arena_matches(challenge,lease_until)
+ values(id,clock_timestamp()+interval '30 seconds') returning lease into ticket;
+ return jsonb_build_object('lease',ticket,'context',ctx);
+end; $$;
+create function public.gensrpg_capture_arena_take_match(p_sha text) returns jsonb
+language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_take_match(p_sha)
+$$;
+revoke all on function gensrpg_capture_private.arena_take_match,public.gensrpg_capture_arena_take_match from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_take_match,public.gensrpg_capture_arena_take_match to service_role;
+
+create function gensrpg_capture_private.arena_command(p_challenge uuid,p_request uuid,p_skill text) returns bigint
+language plpgsql security definer set search_path='' as $$
+declare c gensrpg_capture_private.arena_challenges; m gensrpg_capture_private.arena_matches; previous gensrpg_capture_private.arena_commands; id bigint;
+begin
+ select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge;
+ if not gensrpg_capture_private.arena_member(c.room,auth.uid()) or
+ (auth.uid()<>c.challenger and (c.phase<>'live' or c.defender is distinct from auth.uid()))
+ then raise exception 'Participant interdit'; end if;
+ select * into strict m from gensrpg_capture_private.arena_matches where challenge=c.id for update;
+ select * into previous from gensrpg_capture_private.arena_commands where challenge=c.id and player=auth.uid() and request=p_request;
+ if found then
+  if previous.skill<>p_skill then raise exception 'Demande déjà utilisée'; end if;
+  return previous.seq;
+ end if;
+ if m.lease_until<=clock_timestamp() or c.expires_at<=clock_timestamp() or c.phase not in ('ai','live')
+ then raise exception 'Combat terminé'; end if;
+ if not coalesce(m.display->'actions'->auth.uid()::text ? p_skill,false) then raise exception 'Compétence indisponible'; end if;
+ if exists(select from gensrpg_capture_private.arena_commands where challenge=c.id and player=auth.uid() and seq>m.consumed)
+ then raise exception 'Action en attente'; end if;
+ insert into gensrpg_capture_private.arena_commands(challenge,player,request,skill) values(c.id,auth.uid(),p_request,p_skill) returning seq into id;
+ return id;
+end; $$;
+create function public.gensrpg_capture_arena_command(p_challenge uuid,p_request uuid,p_skill text) returns bigint
+language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_command(p_challenge,p_request,p_skill)
+$$;
+revoke all on function gensrpg_capture_private.arena_command,public.gensrpg_capture_arena_command from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_command,public.gensrpg_capture_arena_command to authenticated;
+
+create function gensrpg_capture_private.arena_exchange(p_challenge uuid,p_lease uuid,p_consumed bigint,p_display jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare m gensrpg_capture_private.arena_matches; commands jsonb;
+begin
+ select * into strict m from gensrpg_capture_private.arena_matches where challenge=p_challenge and lease=p_lease for update;
+ if m.lease_until<=clock_timestamp() or not exists(select from gensrpg_capture_private.arena_challenges c where c.id=p_challenge
+ and c.phase in ('ai','live') and c.expires_at>clock_timestamp() and gensrpg_capture_private.arena_member(c.room,c.challenger))
+ then raise exception 'Combat expiré'; end if;
+ if p_consumed<m.consumed or (p_consumed<>m.consumed and not exists(select from gensrpg_capture_private.arena_commands
+ where challenge=p_challenge and seq=p_consumed)) then raise exception 'Séquence inconnue'; end if;
+ update gensrpg_capture_private.arena_matches set display=p_display,consumed=p_consumed,lease_until=clock_timestamp()+interval '30 seconds' where challenge=p_challenge;
+ select coalesce(jsonb_agg(jsonb_build_object('seq',seq,'player',player,'skill',skill) order by seq),'[]'::jsonb) into commands
+ from gensrpg_capture_private.arena_commands where challenge=p_challenge and seq>p_consumed;
+ return commands;
+end; $$;
+create function public.gensrpg_capture_arena_exchange(p_challenge uuid,p_lease uuid,p_consumed bigint,p_display jsonb) returns jsonb
+language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_exchange(p_challenge,p_lease,p_consumed,p_display)
+$$;
+revoke all on function gensrpg_capture_private.arena_exchange,public.gensrpg_capture_arena_exchange from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_exchange,public.gensrpg_capture_arena_exchange to service_role;
+
+create function gensrpg_capture_private.arena_finish_match(p_challenge uuid,p_lease uuid,p_verdict text) returns void
+language plpgsql security definer set search_path='' as $$
+declare c gensrpg_capture_private.arena_challenges;
+begin
+ select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge for update;
+ perform 1 from gensrpg_capture_private.arena_matches where challenge=c.id and lease=p_lease and lease_until>clock_timestamp() for update;
+ if not found then raise exception 'Combat expiré'; end if;
+ if p_verdict='expired' and c.phase in ('ai','live','expired') then
+  update gensrpg_capture_private.arena_challenges set phase='expired' where id=c.id;
+ elsif p_verdict in ('won','lost') then
+  perform gensrpg_capture_private.arena_verified_result(c.id,p_verdict='won',case when p_verdict='won' then c.challenger_team end);
+ else raise exception 'Verdict invalide'; end if;
+end; $$;
+create function public.gensrpg_capture_arena_finish_match(p_challenge uuid,p_lease uuid,p_verdict text) returns void
+language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_finish_match(p_challenge,p_lease,p_verdict)
+$$;
+revoke all on function gensrpg_capture_private.arena_finish_match,public.gensrpg_capture_arena_finish_match from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_finish_match,public.gensrpg_capture_arena_finish_match to service_role;
+
+create function gensrpg_capture_private.arena_match_view(p_challenge uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare c gensrpg_capture_private.arena_challenges; view jsonb;
+begin
+ select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge;
+ if not gensrpg_capture_private.arena_member(c.room,auth.uid()) or
+ (c.challenger<>auth.uid() and c.defender is distinct from auth.uid()) then raise exception 'Participant interdit'; end if;
+ select display into view from gensrpg_capture_private.arena_matches where challenge=c.id;
+ return jsonb_build_object('phase',c.phase,'state',view-'actions','skills',coalesce(view->'actions'->auth.uid()::text,'[]'::jsonb));
+
+end; $$;
+create function public.gensrpg_capture_arena_match_view(p_challenge uuid) returns jsonb
+language sql security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_match_view(p_challenge)
+$$;
+revoke all on function gensrpg_capture_private.arena_match_view,public.gensrpg_capture_arena_match_view from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_match_view,public.gensrpg_capture_arena_match_view to authenticated;

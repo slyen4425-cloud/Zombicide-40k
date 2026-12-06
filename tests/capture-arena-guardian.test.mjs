@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {loadGuardianMatchFactory} from '../server/capture-arena/guardian-match.mjs';
+test('the official Exploration bridge projects registered creatures and the friendly guardian into Combat',async()=>{
+ const bundle=JSON.parse(await readFile(process.env.ENCOUNTER_BUNDLE,'utf8'));
+ const species=JSON.parse(await readFile(process.env.STARTER_CATALOG,'utf8')).species.map(c=>c.species_id);
+ const build=await loadGuardianMatchFactory({combatRoot:process.env.COMBAT_ROOT,
+  encounterBundle:process.env.ENCOUNTER_BUNDLE,combatSha:bundle.engineSha});
+ const context={challengeId:'arena-test',phase:'ai',defender:null,challenger:'guest',
+  combatSha:bundle.engineSha,rules:{combat:{hpMultiplier:0.25}},
+  challengerTeam:[{instanceId:'owned',speciesId:species[0],level:4}],
+  defense:{npc:{kind:'trainer',trainerRoster:[{creatureId:species[1],level:2},{creatureId:species[1],level:3}]}}};
+ assert.throws(()=>build({...context,combatSha:'wrong'}),/indisponible/);
+ const match=build(context);
+ try{
+  assert.deepEqual(match.actions('spectator'),[]);
+  const skills=match.actions('guest');
+  assert.ok(skills.length);
+  assert.equal(match.snapshot().roster['opponent-1'].members.length,2);
+  assert.equal(match.snapshot().roster['local-1'].members[0].creatureId,species[0]);
+  match.useSkill('guest',skills[0]);
+  for(let n=0;n<40&&!match.snapshot().verdict;n++)match.step();
+  assert.ok(match.snapshot().time>0);
+ }finally{match.dispose();}
+});

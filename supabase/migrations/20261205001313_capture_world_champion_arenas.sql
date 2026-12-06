@@ -411,3 +411,22 @@ language sql security invoker set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_edit_defense,public.gensrpg_capture_arena_edit_defense from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_edit_defense,public.gensrpg_capture_arena_edit_defense to authenticated;
+
+create function gensrpg_capture_private.arena_match_context(p_challenge uuid)
+returns jsonb language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('challengeId',c.id,'phase',c.phase,'challenger',c.challenger,
+  'defender',c.defender,'defense',c.defense,'challengerTeam',c.challenger_team,
+  'rules',setup.rules,'combatSha',catalog.combat_sha,'expiresAt',c.expires_at)
+ from gensrpg_capture_private.arena_challenges c
+ join public.gensrpg_capture_rooms r on r.id=c.room and r.open
+ join public.gensrpg_capture_room_setups setup on setup.room_id=c.room and setup.host_session_id=r.adventure_session_id
+ join lateral(select distinct x.combat_sha from gensrpg_capture_private.arena_starter_catalog x where x.room_id=c.room) catalog on true
+ where c.id=p_challenge and c.phase in ('live','ai') and c.expires_at>statement_timestamp()
+ and gensrpg_capture_private.arena_member(c.room,c.challenger)
+$$;
+create function public.gensrpg_capture_arena_match_context(p_challenge uuid)
+returns jsonb language sql stable security invoker set search_path='' as $$
+ select gensrpg_capture_private.arena_match_context(p_challenge)
+$$;
+revoke all on function gensrpg_capture_private.arena_match_context,public.gensrpg_capture_arena_match_context from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_match_context,public.gensrpg_capture_arena_match_context to service_role;

@@ -71,6 +71,11 @@ export async function loadNativeMatchFactory(combatRoot){
     settle();
     return result.ok;
    },
+   actions(player){
+    if(disposed||verdict)return [];
+    const actorId=player===challenger?local:phase==='live'&&player===defender?enemy:null;
+    return actorId?[...skills(actorId)]:[];
+   },
    snapshot:()=>({time,verdict,roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}
   });

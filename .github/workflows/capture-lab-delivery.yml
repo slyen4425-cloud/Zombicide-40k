@@ -76,6 +76,7 @@ jobs:
             hero-editor.html
             play.html
             scripts
+            integration/combat-bridge/exploration-native-source-v1.js
       - name: Read the certified public Capture visual approval (immutable)
         uses: actions/checkout@v4
         with:
@@ -136,6 +137,14 @@ jobs:
         run: COMBAT_ROOT=_site/vendor/combat-lab node --test tests/capture-arena-native-match.test.mjs
       - name: Export playable species for the arena acquisition service
         run: node tools/export_capture_arena_starters.mjs _site capture-arena-starters.json
+      - name: Run the guardian with registered creatures from the delivered Bestiary
+        env:
+          COMBAT_ROOT: combat-lab
+          ENCOUNTER_BUNDLE: _site/vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json
+          STARTER_CATALOG: capture-arena-starters.json
+        run: |
+          cp exploration-lab/integration/combat-bridge/exploration-native-source-v1.js combat-lab/examples/dom-demo/
+          node --test tests/capture-arena-guardian.test.mjs
       - name: Install real Chromium for the actual four-mode app, landscape touch
         run: |
           npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0

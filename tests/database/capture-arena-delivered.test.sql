@@ -16,9 +16,14 @@ select species_id from gensrpg_capture_private.arena_starter_catalog where room_
 update public.gensrpg_capture_room_world_documents
 set document_text=jsonb_set(document_text::jsonb,'{areas,1,actors,0,npc,trainerRoster,0,creatureId}',to_jsonb((select species_id from gensrpg_capture_private.arena_starter_catalog where room_id=:'room' order by (species_id='crea_mossback') desc,species_id limit 1)))::text
 where room_id=:'room';
+select combat_sha from gensrpg_capture_private.arena_starter_catalog where room_id=:'room' limit 1 \gset
+set local role service_role;
+select public.gensrpg_capture_arena_take_match(:'combat_sha');
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
+select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
 select public.gensrpg_capture_issue_starters(:'room',array[:'species_id'])->0->>'instanceId' as issued \gset
 select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid(),array[:'issued']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true);

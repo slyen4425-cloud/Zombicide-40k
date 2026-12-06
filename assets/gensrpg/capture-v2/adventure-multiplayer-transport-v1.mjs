@@ -457,6 +457,12 @@ export function createCaptureRoomTransportV1({client}={}){
   return result(reply,'Arènes');
  }
  return Object.freeze({authenticatedUserId,create,join,inspectRoom,fetchRoomSetup,issueStarters,
+  arenaOpen:(room,area,building,request,members)=>arenaRpc('open',{
+   p_room:checkUuid(room),p_area:area,p_building:building,p_request:checkUuid(request),p_members:members
+  }),
+  arenaMatch:id=>arenaRpc('match_view',{p_challenge:checkUuid(id)}),
+  arenaCommand:(id,request,skill)=>arenaRpc('command',{p_challenge:checkUuid(id),p_request:checkUuid(request),p_skill:skill}),
+  arenaHeartbeat:room=>arenaRpc('heartbeat',{p_room:checkUuid(room)}),
   arenaOverview:room=>arenaRpc('overview',{p_room:checkUuid(room)}),
   arenaReply:(challenge,accept)=>arenaRpc('reply',{p_challenge:checkUuid(challenge),p_accept:accept}),
   arenaClaim:(challenge,ids)=>arenaRpc('claim',{p_challenge:checkUuid(challenge),p_members:ids}),

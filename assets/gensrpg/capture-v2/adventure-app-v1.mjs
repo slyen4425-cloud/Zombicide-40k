@@ -1,4 +1,4 @@
-import {renderArenaClaims,renderSharedArenas} from './adventure-arena-panel-v1.mjs';
+import {renderArenaClaims,renderSharedArenas,observeArenaInvitations} from './adventure-arena-panel-v1.mjs';
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
@@ -1623,7 +1623,7 @@ window.addEventListener('pagehide',()=>{
 
 // The Exploration iframe remains mounted; only this Capture-owned view
 // consumes the already persisted AdventureSession. No second player state.
-let activePlayingSheet=null,activeCombatHost=null;
+let activePlayingSheet=null,activeCombatHost=null,stopArenaInvitations=null;
 let activeCombatOverlayId=null;
 let activeZoneLoading=false;
 function setShellAdventureLoadingVisibility(visible){
@@ -1707,7 +1707,7 @@ $('adventure-open-arenas').addEventListener('click',guarded(()=>{
   $('adventure-arena-empty').hidden=true;
   $('adventure-play-menu').close();
   dialog.showModal();
-  return renderSharedArenas({root,transport:captureRoomTransport,room,session,bestiaryCards:published,
+  return renderSharedArenas({root,transport:captureRoomTransport,room,session,bestiaryCards:published,world:activePlayingSheet?.world,
    isCurrent:()=>activeCaptureRoom===room&&dialog.open});
  }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
@@ -2039,7 +2039,7 @@ window.addEventListener('message',event=>{
  activeCombatHost?.dispose();activeCombatHost=null;
  activeCaptureExplorationEvents?.dispose();activeCaptureExplorationEvents=null;
  activeCapturePeerRelay?.dispose();activeCapturePeerRelay=null;
- activePlayingSheet=null;currentSheetCreatureId=null;
+ activePlayingSheet=null;stopArenaInvitations?.();stopArenaInvitations=null;currentSheetCreatureId=null;
  resetAdventureCombatHud();
  dismissJourneyLoading();
  frame.hidden=true;frame.src='about:blank';
@@ -2478,7 +2478,7 @@ function cancelPendingAdventureLaunch(){
  activeCombatHost?.dispose();activeCombatHost=null;
  activeCaptureExplorationEvents?.dispose();activeCaptureExplorationEvents=null;
  activeCapturePeerRelay?.dispose();activeCapturePeerRelay=null;
- activePlayingSheet=null;currentSheetCreatureId=null;
+ activePlayingSheet=null;stopArenaInvitations?.();stopArenaInvitations=null;currentSheetCreatureId=null;
  activeZoneLoading=false;
  document.body.dataset.adventureZoneLoading='false';
  resetAdventureCombatHud();
@@ -2693,7 +2693,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   onGameOver:session=>{
    dismissJourneyLoading();
    activeCombatHost?.dispose();activeCombatHost=null;
-   activePlayingSheet=null;
+   activePlayingSheet=null;stopArenaInvitations?.();stopArenaInvitations=null;
    window.sessionStorage.removeItem(ADVENTURE_PLAYING_PARTY_SCHEMA_V1+':'+sessionId);
    resetAdventureCombatHud();
    activeCaptureExplorationEvents?.dispose();
@@ -2711,6 +2711,13 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.
  activePlayingSheet={sessionId,worldId:world.id,world,refreshParty};
+ stopArenaInvitations?.();
+ if(onlineContext){
+  const room=activeCaptureRoom;
+  stopArenaInvitations=observeArenaInvitations({room,transport:captureRoomTransport,
+   isCurrent:()=>activeCaptureRoom===room&&activePlayingSheet?.sessionId===sessionId,
+   onOpen:()=>$('adventure-open-arenas').click()});
+ }
  $('adventure-open-arenas').hidden=false;
  currentSheetCreatureId=result.session.party.active.instanceId;
  $('adventure-open-last-result').hidden=!result.session.lastAward;

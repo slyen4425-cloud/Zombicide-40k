@@ -39,7 +39,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,isCurrent}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,isCurrent}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -51,7 +51,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  const current=()=>isCurrent()&&view.parentNode===root;
  const party=[session.party.active,...session.party.reserve];
  const roomId=room.roomId;
- let busy=false;
+ let busy=false,combatTimer=null;
+ let selectedChallenge=null;
  async function run(action){
   if(busy||!current())return;
   busy=true;
@@ -101,11 +102,27 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   });
  }
  function draw(data){
+  if(combatTimer!==null){clearTimeout(combatTimer);combatTimer=null;}
   view.replaceChildren();
   const eligible=party.filter(member=>data.eligibleIds.includes(member.instanceId));
   const summary=document.createElement('p');
   summary.textContent=eligible.length+' / '+party.length+' créatures de ton équipe inscrites dans ce monde.';
   view.append(summary);
+  for(const area of world?.areas??[]){
+   for(const building of area.objects??[]){
+    const arena=building.overrides?.championArena;
+    if(!arena||arena.interiorId!==data.currentAreaId)continue;
+    const title=data.titles.find(entry=>entry.areaId===area.id&&entry.buildingId===building.id);
+    if(title?.owned||Date.parse(title?.protectedUntil)>Date.parse(data.serverTime)||
+       data.inbox.some(entry=>entry.areaId===area.id&&entry.buildingId===building.id))continue;
+    const group=section('Défier '+(title?.champion??'le gardien')+' · '+building.id);
+    if(!data.refereeReady)group.append(document.createTextNode("L’arbitre de ce monde est indisponible. Actualise pour réessayer."));
+    else if(eligible.length){
+     const key=crypto.randomUUID();
+     picker(group,eligible,eligible,ids=>transport.arenaOpen(roomId,area.id,building.id,key,ids),'Lancer le défi');
+    }else group.append(document.createTextNode('Une créature inscrite dans ce monde est requise.'));
+   }
+  }
   for(const request of data.inbox){
    const group=section('Défi · '+request.buildingId);
    if(request.phase==='invited'&&Date.parse(request.invitationUntil)<=Date.parse(data.serverTime)){
@@ -115,6 +132,10 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     button(group,'Confier la défense à l’IA',()=>transport.arenaReply(request.challengeId,false));
    }else if(request.phase==='won'&&request.challenger===room.userId){
     picker(group,request.eligibleTeam,[],ids=>transport.arenaClaim(request.challengeId,ids),'Enregistrer la défense et prendre le titre');
+   }else if(['ai','live'].includes(request.phase)&&
+      (request.challenger===room.userId||request.phase==='live'&&request.defender===room.userId)){
+    button(group,'Entrer dans le combat',async()=>{selectedChallenge=request.challengeId;});
+    if(selectedChallenge===request.challengeId)void showCombat(group,request.challengeId);
    }else{
     const labels={invited:'Réponse du champion attendue',live:'Défi accepté',ai:'Défense automatique',won:'Choix de défense en cours'};
     group.append(document.createTextNode(labels[request.phase]??'Défi en cours'));
@@ -132,6 +153,77 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
    }
   }
  }
+ async function showCombat(parent,id){
+  const area=document.createElement('div'),health=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);area.append(health,controls,notice);notice.setAttribute('role','status');
+  let loadout='',sending=false;
+  async function poll(){
+   if(!current()||!view.contains(area))return;
+   try{
+    const match=await transport.arenaMatch(id);
+    if(!current()||!view.contains(area))return;
+    if(!['live','ai'].includes(match.phase)){selectedChallenge=null;await run();return;}
+    if(!match.state){health.textContent='En attente de l’arbitre…';}
+    else{
+     const fighters=Object.values(match.state.fighters);
+     health.textContent=fighters.map((f,index)=>(index?'Défense':'Challenger')+' · '+Math.ceil(f.hp)+' / '+Math.ceil(f.maxHp)+' PV').join('   ');
+     if(loadout!==JSON.stringify(match.skills)){
+      loadout=JSON.stringify(match.skills);controls.replaceChildren();
+      for(const skill of match.skills){
+       const command=document.createElement('button');command.type='button';command.textContent=skill;
+       command.addEventListener('click',async()=>{
+        if(sending)return;
+        sending=true;
+        try{await transport.arenaCommand(id,crypto.randomUUID(),skill);notice.textContent='Action envoyée.';}
+        catch(error){notice.textContent=error.message;}finally{sending=false;}
+       });
+       controls.append(command);
+      }
+     }
+    }
+   }catch(error){if(current()&&view.contains(area))notice.textContent=error.message;}
+   if(current()&&view.contains(area))combatTimer=setTimeout(poll,650);
+  }
+  await poll();
+ }
  refresh.addEventListener('click',()=>run());
  await run();
+}
+
+export function observeArenaInvitations({room,transport,isCurrent,onOpen}){
+ const seen=new Set();
+ let stopped=false,timer,dialog=null;
+ async function check(){
+  if(stopped||!isCurrent())return;
+  try{
+   const inbox=await transport.arenaHeartbeat(room.roomId);
+   if(stopped||!isCurrent())return;
+   const invitation=inbox.find(item=>item.defender===room.userId&&item.phase==='invited'&&Date.parse(item.invitationUntil)>Date.now());
+   if(dialog&&(!invitation||!seen.has(invitation.challengeId))){dialog.remove();dialog=null;}
+   if(invitation&&!seen.has(invitation.challengeId)&&!document.querySelector('dialog[open]')){
+    seen.add(invitation.challengeId);
+    dialog=document.createElement('dialog');
+    const message=document.createElement('p'),accept=document.createElement('button'),refuse=document.createElement('button');
+    message.textContent='On défie ton arène '+invitation.buildingId+'. Veux-tu défendre avec ton équipe enregistrée ?';
+    accept.textContent='Défendre mon titre';refuse.textContent='Confier la défense à l’IA';
+    async function reply(choice){
+     accept.disabled=refuse.disabled=true;
+     try{
+      const phase=await transport.arenaReply(invitation.challengeId,choice);
+      if(stopped||!isCurrent())return;
+      dialog?.remove();dialog=null;
+      if(phase==='live')onOpen();
+     }catch(error){message.textContent=error.message;accept.disabled=refuse.disabled=false;}
+    }
+    accept.addEventListener('click',()=>reply(true));refuse.addEventListener('click',()=>reply(false));
+    dialog.addEventListener('cancel',event=>{event.preventDefault();void reply(false);});
+    dialog.setAttribute('aria-label','Défi d’arène');
+    dialog.append(message,accept,refuse);document.body.append(dialog);dialog.showModal();
+   }
+   for(const id of seen)if(!inbox.some(request=>request.challengeId===id&&request.phase==='invited'))seen.delete(id);
+  }catch{/* The shared menu reports errors and remains available on retry. */}
+  if(!stopped&&isCurrent())timer=setTimeout(check,10000);
+ }
+ void check();
+ return ()=>{stopped=true;clearTimeout(timer);dialog?.remove();dialog=null;};
 }

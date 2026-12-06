@@ -1,3 +1,7 @@
+## 6 décembre 2026 — Défi depuis le bâtiment
+
+Départ sur #767 `1aa3f9ac592b9bf8e88bdc05e888f8ead675013d`. Le test Chromium ouvre le défi depuis l’intérieur configuré, choisit une créature vérifiée et transmet une compétence. Le test PostgreSQL utilise la position officielle du salon. La présence est renouvelée toutes les dix secondes pendant le jeu et expire après trente-cinq secondes. Le délai de réponse reste de soixante secondes. Aucune modification du délai de protection choisi par le créateur.
+
 ## 6 décembre 2026 — Service de traitement des défis
 
 Checkpoint `checkpoint/gensrpg-start-capture-arenes-service-20261206` sur #756 `8a305d21a3df41e71bbc5df078a1733f0f75853b`. Un processus Node exécute un défi à la fois, lit les actions authentifiées dans la base et y dépose le verdict natif. Le test utilise PostgreSQL jetable et l’artefact Combat de la même livraison. L’horloge est accélérée uniquement pour le test. Le service reste à déployer. Les commandes spatiales et la connexion de l’interface de jeu sont ouvertes.

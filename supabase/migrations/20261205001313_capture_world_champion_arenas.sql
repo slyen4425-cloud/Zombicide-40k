@@ -479,7 +479,7 @@ grant execute on function gensrpg_capture_private.arena_take_match,public.gensrp
 
 create function gensrpg_capture_private.arena_command(p_challenge uuid,p_request uuid,p_skill text) returns bigint
 language plpgsql security definer set search_path='' as $$
-declare c gensrpg_capture_private.arena_challenges; m gensrpg_capture_private.arena_matches; previous gensrpg_capture_private.arena_commands; id bigint;
+declare c gensrpg_capture_private.arena_challenges; m gensrpg_capture_private.arena_matches; previous gensrpg_capture_private.arena_commands; command_seq bigint;
 begin
  select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge;
  if not gensrpg_capture_private.arena_member(c.room,auth.uid()) or
@@ -496,8 +496,8 @@ begin
  if not coalesce(m.display->'actions'->auth.uid()::text ? p_skill,false) then raise exception 'Compétence indisponible'; end if;
  if exists(select from gensrpg_capture_private.arena_commands where challenge=c.id and player=auth.uid() and seq>m.consumed)
  then raise exception 'Action en attente'; end if;
- insert into gensrpg_capture_private.arena_commands(challenge,player,request,skill) values(c.id,auth.uid(),p_request,p_skill) returning seq into id;
- return id;
+ insert into gensrpg_capture_private.arena_commands(challenge,player,request,skill) values(c.id,auth.uid(),p_request,p_skill) returning seq into command_seq;
+ return command_seq;
 end; $$;
 create function public.gensrpg_capture_arena_command(p_challenge uuid,p_request uuid,p_skill text) returns bigint
 language sql security invoker set search_path='' as $$

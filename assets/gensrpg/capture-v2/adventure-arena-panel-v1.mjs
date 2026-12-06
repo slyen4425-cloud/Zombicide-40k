@@ -116,7 +116,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     if(title?.owned||Date.parse(title?.protectedUntil)>Date.parse(data.serverTime)||
        data.inbox.some(entry=>entry.areaId===area.id&&entry.buildingId===building.id))continue;
     const group=section('Défier '+(title?.champion??'le gardien')+' · '+building.id);
-    if(eligible.length){
+    if(!data.refereeReady)group.append(document.createTextNode("L’arbitre de ce monde est indisponible. Actualise pour réessayer."));
+    else if(eligible.length){
      const key=crypto.randomUUID();
      picker(group,eligible,eligible,ids=>transport.arenaOpen(roomId,area.id,building.id,key,ids),'Lancer le défi');
     }else group.append(document.createTextNode('Une créature inscrite dans ce monde est requise.'));

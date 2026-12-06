@@ -87,6 +87,13 @@ returns boolean language sql stable set search_path='' as $$
  where room_id=p_room and player=p_player and last_seen>statement_timestamp()-interval '35 seconds')
 $$;
 revoke all on function gensrpg_capture_private.arena_present from public,anon,authenticated;
+
+create table gensrpg_capture_private.arena_service_presence(
+ combat_sha text primary key check(combat_sha ~ '^[0-9a-f]{40}$'),
+ last_poll timestamptz not null
+);
+alter table gensrpg_capture_private.arena_service_presence enable row level security;
+revoke all on gensrpg_capture_private.arena_service_presence from public,anon,authenticated;
 create function gensrpg_capture_private.arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare
@@ -126,6 +133,10 @@ begin
  end if;
  stamp=clock_timestamp();
  if title.protected_until>stamp then raise exception 'Cette arène est protégée'; end if;
+ if not exists(select from gensrpg_capture_private.arena_starter_catalog cat
+ join gensrpg_capture_private.arena_service_presence w using(combat_sha)
+ where cat.room_id=p_room and w.last_poll>clock_timestamp()-interval '30 seconds')
+ then raise exception 'Arbitre indisponible pour ce monde'; end if;
  if title.champion_id=auth.uid() then raise exception 'Titre déjà détenu'; end if;
  if not exists(select from public.gensrpg_capture_peer_positions pos where pos.room_id=p_room and pos.user_id=auth.uid()
    and pos.world_id=r.world_id and pos.world_fingerprint=r.world_fingerprint and pos.area_id=spec->>'interiorId')
@@ -391,7 +402,8 @@ begin
  from gensrpg_capture_private.champion_arenas a
  join public.gensrpg_capture_rooms r on r.owner_id=a.owner_id and r.adventure_session_id=a.session_id and r.world_id=a.world_id
  where r.id=p_room and a.champion_id is not null;
- return jsonb_build_object('currentAreaId',(select pos.area_id from public.gensrpg_capture_peer_positions pos
+ return jsonb_build_object('refereeReady',exists(select from gensrpg_capture_private.arena_starter_catalog cat
+ join gensrpg_capture_private.arena_service_presence w using(combat_sha) where cat.room_id=p_room and w.last_poll>clock_timestamp()-interval '30 seconds'),'currentAreaId',(select pos.area_id from public.gensrpg_capture_peer_positions pos
  join public.gensrpg_capture_rooms r on r.id=pos.room_id and r.world_id=pos.world_id and r.world_fingerprint=pos.world_fingerprint
  where pos.room_id=p_room and pos.user_id=auth.uid()),'titles',titles,'inbox',gensrpg_capture_private.arena_inbox(p_room),
  'eligibleIds',gensrpg_capture_private.arena_eligible_ids(p_room),'serverTime',statement_timestamp());
@@ -470,6 +482,8 @@ create function gensrpg_capture_private.arena_take_match(p_sha text) returns jso
 language plpgsql security definer set search_path='' as $$
 declare id uuid; ticket uuid; ctx jsonb;
 begin
+ insert into gensrpg_capture_private.arena_service_presence values(p_sha,clock_timestamp())
+ on conflict(combat_sha) do update set last_poll=excluded.last_poll;
  -- A worker crash voids the uncompleted match. No replay or inferred victory.
  update gensrpg_capture_private.arena_challenges c set phase='expired'
  from gensrpg_capture_private.arena_matches m where c.id=m.challenge and c.phase in ('live','ai') and m.lease_until<=clock_timestamp();

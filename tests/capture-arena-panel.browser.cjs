@@ -56,7 +56,7 @@ test('from inside the arena the guest selects a registered fighter and sends a s
    const {renderSharedArenas}=await import('/assets/gensrpg/capture-v2/adventure-arena-panel-v1.mjs');
    const me={instanceId:'verified',speciesId:'bird'};
    const local={instanceId:'offline',speciesId:'bird'};
-   const data={currentAreaId:'hall',titles:[],eligibleIds:['verified'],inbox:[],serverTime:new Date().toISOString()};
+   const data={currentAreaId:'hall',refereeReady:true,titles:[],eligibleIds:['verified'],inbox:[],serverTime:new Date().toISOString()};
    window.recorded=[];
    await renderSharedArenas({root:document.querySelector('main'),room:{roomId:'room',userId:'guest'},
     session:{party:{active:me,reserve:[local]}},bestiaryCards:[{id:'bird',name:'Oiseau'}],

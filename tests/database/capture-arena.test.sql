@@ -12,6 +12,12 @@ values(:'room','map','world-fingerprint',
 set local role authenticated;
 reset role;
 set local role service_role;
+select gensrpg_capture_private.activate_starter_catalog(
+ '{"combat_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","species":[{"species_id":"frog","rarity":"rare"},{"species_id":"bird","rarity":"rare"},{"species_id":"dragon","rarity":"mythic"}]}');
+reset role;
+insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
+values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":3},"progression":{"maxLevel":10}}',2,'{}');
+set local role service_role;
 select public.gensrpg_capture_register_acquisition(:'room',auth.uid(),'event-1','{"instanceId":"frog-1","speciesId":"frog","level":4}');
 reset role;
 set local role authenticated;
@@ -32,6 +38,15 @@ begin
  if public.gensrpg_capture_arena_inbox(room_id)<>'[]'::jsonb then raise exception 'Défi créé après refus'; end if;
 end$$;
 select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
+do $$begin
+ begin perform public.gensrpg_capture_arena_open(current_setting('arena.test_room')::uuid,'ville','gym',gen_random_uuid(),array['frog-1']);
+ raise exception 'Défi sans arbitre'; exception when raise_exception then if sqlerrm<>'Arbitre indisponible pour ce monde' then raise; end if; end;
+end$$;
+reset role;
+set local role service_role;
+select public.gensrpg_capture_arena_take_match(repeat('a',40));
+reset role;
+set local role authenticated;
 select public.gensrpg_capture_arena_open(:'room','ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',array['frog-1']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true),set_config('arena.test_room',:'room',true);
 do $$begin
@@ -109,12 +124,6 @@ do $$begin
  where c.phase in ('lost','live') and c.defense=a.defense and a.revision=1)<>2 then raise exception 'Défense différente entre IA et direct'; end if;
 end$$;
 
-set local role service_role;
-select gensrpg_capture_private.activate_starter_catalog(
- '{"combat_sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","species":[{"species_id":"frog","rarity":"rare"},{"species_id":"bird","rarity":"rare"},{"species_id":"dragon","rarity":"mythic"}]}');
-reset role;
-insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
-values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":3},"progression":{"maxLevel":10}}',2,'{}');
 set local role service_role;
 select gensrpg_capture_private.activate_starter_catalog('{"combat_sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","species":[{"species_id":"bird","rarity":"rare"}]}');
 reset role;

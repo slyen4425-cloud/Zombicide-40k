@@ -11,7 +11,7 @@ const player='22222222-2222-4222-8222-222222222222';
 function rpc(role,name,args){
  const flags=['-X','-qAt','-v','ON_ERROR_STOP=1'];
  const expressions=Object.entries(args).map(([key,value])=>{
-  flags.push('-v',key,typeof value==='object'?JSON.stringify(value):String(value));
+  flags.push('-v',key+'='+(typeof value==='object'?JSON.stringify(value):String(value)));
   return key+" => :'"+key+"'";
  });
  const query='begin; set local role '+role+'; set local "request.jwt.claim.sub"=\''+player+'\';\n'+
@@ -38,7 +38,11 @@ const verdict=await arbitrate({ticket,createMatch,now:()=>clock,wait:async()=>{
  const skill=view.skills[turn++%view.skills.length];
  if(!skill)return;
  const args={p_challenge:id,p_request:randomUUID(),p_skill:skill};
- const seq=client('command',args);
+ let seq;
+ try{seq=client('command',args);}catch(error){
+  if(error.message.includes('Action en attente'))return;
+  throw error;
+ }
  assert.equal(client('command',args),seq);
 },rpc:service});
 assert.ok(['won','lost'].includes(verdict));

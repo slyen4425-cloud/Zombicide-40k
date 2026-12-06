@@ -41,3 +41,41 @@ test('shared panel handles an invitation and requires a selected defense after a
   assert.deepEqual(await page.evaluate(()=>window.actions),[['first',false],['second',['one']]]);
  }finally{await browser.close();}
 });
+
+test('from inside the arena the guest selects a registered fighter and sends a skill to the referee',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage();
+  await page.route('https://arena.test/**',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+   return route.fulfill({contentType:'text/javascript',path:path.join(process.env.CAPTURE_V2_SITE,url.pathname)});
+  });
+  await page.goto('https://arena.test/');
+  await page.evaluate(async()=>{
+   const {renderSharedArenas}=await import('/assets/gensrpg/capture-v2/adventure-arena-panel-v1.mjs');
+   const me={instanceId:'verified',speciesId:'bird'};
+   const local={instanceId:'offline',speciesId:'bird'};
+   const data={currentAreaId:'hall',titles:[],eligibleIds:['verified'],inbox:[],serverTime:new Date().toISOString()};
+   window.recorded=[];
+   await renderSharedArenas({root:document.querySelector('main'),room:{roomId:'room',userId:'guest'},
+    session:{party:{active:me,reserve:[local]}},bestiaryCards:[{id:'bird',name:'Oiseau'}],
+    world:{areas:[{id:'town',objects:[{id:'tour',overrides:{championArena:{interiorId:'hall'}}}]}]},
+    isCurrent:()=>true,transport:{
+     arenaOverview:async()=>data,
+     arenaOpen:async(room,area,building,request,members)=>{
+      window.recorded.push([room,area,building,members]);
+      data.inbox=[{challengeId:'fight',challenger:'guest',phase:'ai',areaId:area,buildingId:building}];
+     },
+     arenaMatch:async()=>({phase:'ai',state:{fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}}},skills:['flamme']}),
+     arenaCommand:async(id,request,skill)=>window.recorded.push([id,skill])
+    }});
+  });
+  assert.equal(await page.getByRole('checkbox').count(),1);
+  await page.getByRole('button',{name:'Lancer le défi'}).click();
+  await page.getByRole('button',{name:'Entrer dans le combat'}).click();
+  await page.getByRole('button',{name:'flamme'}).click();
+  await page.getByText('Action envoyée.').waitFor();
+  assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme']]);
+ }finally{await browser.close();}
+});

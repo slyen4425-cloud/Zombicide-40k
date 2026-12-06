@@ -31,6 +31,7 @@ begin
  end;
  if public.gensrpg_capture_arena_inbox(room_id)<>'[]'::jsonb then raise exception 'Défi créé après refus'; end if;
 end$$;
+select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
 select public.gensrpg_capture_arena_open(:'room','ville','gym','aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',array['frog-1']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true),set_config('arena.test_room',:'room',true);
 do $$begin
@@ -48,6 +49,7 @@ reset role;
 do $$begin if exists(select from gensrpg_capture_private.champion_arenas where champion_id is not null) then raise exception 'victoire seule a attribué le titre';end if;end$$;
 set local role authenticated;
 select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1']) as until \gset
+select public.gensrpg_capture_arena_heartbeat(:'room');
 select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'])=:'until'::timestamptz as same_deadline \gset
 \if :same_deadline
 \else
@@ -55,6 +57,7 @@ select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'])=:'until'
 \endif
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
+select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
 reset role;
 set local role service_role;
 select public.gensrpg_capture_register_acquisition(:'room',auth.uid(),'event-2','{"instanceId":"frog-2","speciesId":"frog","level":4}');

@@ -19,6 +19,7 @@ where room_id=:'room';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
+select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
 select public.gensrpg_capture_issue_starters(:'room',array[:'species_id'])->0->>'instanceId' as issued \gset
 select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid(),array[:'issued']) as challenge \gset
 select set_config('arena.test_challenge',:'challenge',true);

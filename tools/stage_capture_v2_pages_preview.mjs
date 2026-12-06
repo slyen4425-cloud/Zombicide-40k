@@ -189,6 +189,8 @@ fs.mkdirSync(exploreDest,{recursive:true});
 // the live sheets and frames, not the ZIPs originally used to build them.
 const explorationSourceArchivePattern=
   /^exploration\/objects\/animated\/(windmill|wind_turbine)\/(front|three_quarters_left|three_quarters_right)\/source\.zip$/;
+const merchantSourceArchive='exploration/actors/GenSRPG_6_marchands_face.zip';
+const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha;
 const excludedSourceArchives=[];
 for(const folder of ['src','assets']){
   const sourceDir=path.join(exploration,folder);
@@ -197,7 +199,7 @@ for(const folder of ['src','assets']){
       if(fs.lstatSync(p).isSymbolicLink())
         throw Error('Symlink in official Exploration: '+p);
       const relative=path.relative(sourceDir,p).split(path.sep).join('/');
-      if(folder==='assets'&&explorationSourceArchivePattern.test(relative)){
+      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive)){
         if(!fs.statSync(p).isFile())throw Error('Expected source ZIP file: '+relative);
         excludedSourceArchives.push(relative);
         return false;
@@ -219,9 +221,10 @@ if(modernRoadWater){
  for(const rel of roadBorderFiles){const file=roadBorderDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Road border transport drift: '+rel);}
  if(fs.existsSync(path.join(exploreDest,'Genesis_Bordures_Routes_v1.zip')))throw Error('Road border source ZIP must remain outside PWA');
 }
-if(excludedSourceArchives.length!==6)
-  throw Error('Unexpected official Exploration author ZIP count: '+excludedSourceArchives.length);
-console.log('Excluded 6 non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
+const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive);
+if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive)
+  throw Error('Unexpected official Exploration author ZIP inventory: '+excludedSourceArchives.join(', '));
+console.log('Excluded '+expectedSourceArchiveCount+' non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
 for(const filename of ['index.html','builder.html','world-assembler.html','sculpt-lab.html','hero-editor.html','npc-editor.html','play.html','manifest.webmanifest']){
   const from=path.join(exploration,filename);
   if(filename==='npc-editor.html'&&!fs.existsSync(from))

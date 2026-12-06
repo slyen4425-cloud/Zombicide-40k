@@ -1520,3 +1520,5 @@ START publisher 2341bc51accf8dacb29a477b73f8f4a30668d547 (#726 Alpha et brouilla
 
 ## PWA — délai de transition 60 s (03/12, NON GREEN)
 Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI 47100991535 et Pages 47100991341 success. Candidat Capture `61a6f886d76fd822713c56abf3aedc9ad01c4559` descendant du candidat atelier #738, pin Exploration et sentinelle historique actualisés. Aucun changement de Combat/visuels/sauvegardes. Contrôle du blob natif 60 s dans la PWA. Dépend de #738 et doit préserver #739 ; fusion seulement après CI et contrôle des autres publications en cours.
+
+- **06/12 — correctif publisher #766 :** CI Exploration main 47651273740 et Pages 47651273730 verts. Le run PWA 47651581446 a échoué uniquement à la sentinelle #74 : archive auteur des six marchands incluse par le filtre (1 124 439 octets). Corriger le transport en excluant explicitement ce ZIP et vérifier les six PNG et le catalogue par leurs blobs Git natifs ; source et contrôles historiques inchangés. Nouvelle CI exact SHA obligatoire avant fusion.

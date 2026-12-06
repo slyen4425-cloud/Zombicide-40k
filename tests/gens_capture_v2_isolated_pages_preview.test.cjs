@@ -1907,4 +1907,18 @@ test('aquatic immersion native owners travel byte-for-byte; validated terrain re
  }
  assert.match(read(trial,owner+'sculpt-lab.html').toString('utf8'),/id="object-immersion-details"/);
  assert.equal(fs.existsSync(path.join(trial,owner+'assets/exploration/actors/GenSRPG_6_marchands_face.zip')),false);
+ const dir=owner+'assets/exploration/actors/merchants/';
+ const files=Object.freeze({
+  '01_marchand_generaliste_face.png':'4ef8efdd8a01c159f327a715eb234efd9a2735f6',
+  '02_herboriste_face.png':'5100f2ba198d1c3b6a6ff6796af679c0373ac6d6',
+  '03_forgeron_face.png':'811829a3831f2c0c6f05c666003df86dfc133827',
+  '04_marchande_textile_face.png':'cc052564e2a1e7651f7c68510171cf2469165253',
+  '05_marchand_itinerant_face.png':'58a2a12bd4f664b50cf157070b687ac71751c24c',
+  '06_marchande_magique_face.png':'32731e8e51ac120f7a50a08300047b6e31fa5dd8',
+  'catalog.json':'75167b0d47bc62460dab915e2759c1fbbbb6eec9'
+ });
+ for(const [file,expected] of Object.entries(files)){
+  const b=read(trial,dir+file);assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
+ }
+ assert.deepEqual(json(trial,dir+'catalog.json').merchants.map(m=>m.file),Object.keys(files).filter(f=>f.endsWith('.png')));
 });

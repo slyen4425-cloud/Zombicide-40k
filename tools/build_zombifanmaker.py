@@ -77,6 +77,9 @@ for name in ("manifest.webmanifest", "service-worker.js"):
 # The existing preview owns the ordered auxiliary script list. Reuse it,
 # rather than maintaining a second list of runtime owners.
 html = (root / "index.html").read_text(encoding="utf-8")
+# Scope the global skin to the standalone output only.
+assert html.count('<html lang="fr">') == 1
+html = html.replace('<html lang="fr">', '<html lang="fr" class="zmTheme">', 1)
 # Move real logo above existing multiplayer entry, only in Survie homepage.
 old_logo = "Icon/Embl%C3%A8me%20post-apocalyptique%20ZombiMaker.png"
 assert html.count(old_logo) == 2

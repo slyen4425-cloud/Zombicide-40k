@@ -1,6 +1,9 @@
-/* ZombifanMaker — universe selection and selected-universe home only. */
+/* ZombifanMaker — shared visual theme for every screen in the standalone edition. */
 #gensFamilyHome{isolation:isolate;position:relative;max-width:1060px;margin:0 auto;padding:10px 0 24px;color:#f2f4e8}
-#gensFamilyHome::before,#gensGameHome::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07120d38,#07100b50 46%,#07100b9e),url("../../../Icon/zombimaker-background.webp") center center/cover no-repeat;pointer-events:none}
+html.zmTheme{min-height:100%;background:#08120e;--zm-panel:linear-gradient(145deg,#172822f2,#0c1612f5 72%,#14221bf2);--zm-line:#778e7b;--zm-accent:#b6ed35;--zm-steel:linear-gradient(165deg,#40515a,#1e3036 48%,#101e23);--zm-green:linear-gradient(160deg,#47672a,#2c411e 48%,#162913);--zm-red:linear-gradient(160deg,#a83b2d,#70231d 48%,#3e1412)}
+html.zmTheme::before{content:"";position:fixed;inset:0;z-index:-1;background:linear-gradient(180deg,#07120d38,#07100b50 46%,#07100b9e),url("../../../Icon/zombimaker-background.webp") center center/cover no-repeat;pointer-events:none}
+html.zmTheme body{min-height:100vh;min-height:100dvh;background:transparent!important;--bg:#0b1410;--panel:#172720;--panel2:#1d3028;--line:#526c59;--text:#f2f4e8;--muted:#c0ccbf}
+html.zmTheme .wrap{min-height:100vh;min-height:100dvh}
 #gensFamilyHome .homeTop{display:flex;flex-direction:column;justify-content:center;min-height:180px;margin:0 0 12px;padding:0 56px}
 #gensFamilyHome #gensFamilyTitle{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #gensFamilyHome .homeGear{top:0;right:0;transform:none;min-height:48px;min-width:48px;background:linear-gradient(#2c3b31,#0b1510);border:1px solid #9cad60;border-radius:8px;box-shadow:0 3px 12px #000a}
@@ -29,7 +32,7 @@
 #gensFamilyHome button:focus-visible{outline:3px solid #dcff81;outline-offset:3px}
 @media(max-width:600px){
  #gensFamilyHome{padding:8px 0 20px}
- #gensFamilyHome::before,#gensGameHome::before{background-position:66% center}
+ html.zmTheme::before{background-position:66% center}
  #gensFamilyHome .homeTop{min-height:140px;padding:0 42px;margin-bottom:8px}
  #gensFamilyHome .zombifanmakerLogoWrap{width:min(100%,240px)}
  #gensFamilyHome .zombifanmakerLogo{max-height:clamp(145px,27vh,225px)}
@@ -164,4 +167,36 @@
 @media(max-width:360px){
   #gensGameHome #gensGameHomeTitle::before,#gensGameHome #gensGameHomeTitle::after{display:none}
   #gensGameHome #gensGameHomeActions>button{padding:12px 10px}
+}
+
+/* Shared skin: existing navigation, artwork, layout and game states stay native. */
+:where(html.zmTheme) :is(.panel,.modalBox,.z40kDialog,.eqEditorCard,.enemyEditorCard,.creatorBox,.skillPickerBox,.effectBox,.cropBox,.spawnCard,.turnCard,.diceBox,.gameProfileBox,.waveProfileBox,.dicePanel){
+ background:var(--zm-panel);border:1px solid var(--zm-line);border-bottom-color:#b2d849;border-radius:12px;
+ box-shadow:0 10px 24px #0008,inset 0 0 0 2px #73846c26,inset 0 -2px 9px #a5c74613;
+}
+:where(html.zmTheme) :is(.stat,.smodCard,.equipLibCard,.deckRow,.zombieRow,.eqSection,.ruleEntry,.syncSummary,.waveBox,.waveResult,.participantRow,.gameProfileModule,.gameCfgRow,.shieldPanel,.weaponAmmo,.diceResult,.attackMeta span,.activeEnemyHpBox,.turnSetupNotice){
+ background-color:#16251eea;border-color:#607663;box-shadow:inset 0 1px 0 #ffffff0b;
+}
+:where(html.zmTheme) :is(.modal,.z40kOverlay,.eqEditorOverlay,.creatorModal,.skillPickerOverlay,.effectModal,.cropOverlay,.spawnModal,.turnOverlay,.diceModal){background-color:#040c09bd}
+:where(html.zmTheme) :is(.modalHeader,.eqEditorHead,.creatorHead,.z40kDialogHead,.skillPickerHead,.diceHeader,.topbar,.deckTopBar){border-bottom:1px solid #9ab55772;padding-bottom:9px}
+:where(html.zmTheme) .modalHeader{background:#15251f}
+:where(html.zmTheme) :is(h1,h2,h3){text-shadow:0 2px 4px #000a}
+:where(html.zmTheme) :is(.topbar,.deckTopBar){background:linear-gradient(140deg,#1d3029e8,#0b1713e8);padding:9px;border:1px solid #677c68;border-bottom-color:#a6cb46;border-radius:10px;box-shadow:0 3px 12px #0006}
+:where(html.zmTheme) button{border:1px solid #7c9184;border-radius:8px;background:var(--zm-steel);box-shadow:inset 0 1px 0 #ffffff23,0 2px 5px #0005}
+:where(html.zmTheme) :is(.back,.pregameBackStep,.editorHubCard,.sessionSetupBtn,.settingsActions button,.syncActions button,.syncShare button,.smodActions button,.smodTabs button){
+ border:1px solid #8da49e;border-radius:8px;background:var(--zm-steel);box-shadow:inset 0 1px 0 #ffffff25,0 4px 10px #0006;color:#f2f4e8;
+}
+:where(html.zmTheme) :is(.startGameBtn,.pregameContinue,.resumeBtn,.liveEditResumeBtn){background:var(--zm-green);border:1px solid #a6cb57;box-shadow:inset 0 1px 0 #eaffce35,0 3px 9px #0007}
+:where(html.zmTheme) :is(.danger,.closeBtn,.z40kDialogClose,.creatorDelete,.zombieBtn){background:var(--zm-red);border-color:#cf7b67}
+:where(html.zmTheme) :is(.smodTabs button.active,.pregameStepPill.active,.sessionSetupBtn.active){border-color:#b6ed35;box-shadow:inset 0 0 0 1px #b6ed3566}
+:where(html.zmTheme) .editorHubCard small{color:#c9d6cb}
+:where(html.zmTheme) :is(input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]):not([type=file]),select,textarea){border-color:#778e7b;accent-color:#b6ed35}
+:where(html.zmTheme) :is(input[type=checkbox],input[type=radio],input[type=range]){accent-color:#a6d63d}
+:where(html.zmTheme) :is(button,input,select,textarea):focus-visible{outline:2px solid #d5f883;outline-offset:2px}
+:where(html.zmTheme) button:disabled{cursor:not-allowed}
+@media(hover:hover){:where(html.zmTheme) :is(.back,.editorHubCard,.sessionSetupBtn,.startGameBtn,.pregameContinue,.smodActions button,.settingsActions button):not(:disabled):hover{filter:brightness(1.13)}}
+@media(max-width:600px){
+ :where(html.zmTheme) :is(.editorHubCard,.sessionSetupBtn,.settingsActions button,.syncActions button,.smodActions button){min-height:44px}
+ :where(html.zmTheme) :is(.topbar,.deckTopBar){gap:6px;padding:8px}
+ :where(html.zmTheme) .topbar h2{min-width:0;overflow-wrap:anywhere}
 }

@@ -55,4 +55,17 @@ jobs:
           name: capture-arena-starters
       - name: Issue a published starter and admit it into an arena
         if: inputs.delivered_catalog
-        run: psql -X -v ON_ERROR_STOP=1 -f capture-arena-starters.json.sql -f tests/database/capture-arena-delivered.test.sql
+        run: psql -X -v ON_ERROR_STOP=1 -v worker_fixture=1 -f capture-arena-starters.json.sql -f tests/database/capture-arena-delivered.test.sql
+      - name: Download the tested server engine
+        if: inputs.delivered_catalog
+        uses: actions/download-artifact@v4
+        with:
+          name: capture-arena-runtime
+      - name: Persist a native verdict from authenticated actions
+        if: inputs.delivered_catalog
+        env:
+          ARENA_RUNTIME_ROOT: arena-runtime
+        run: |
+          mkdir -p arena-runtime
+          tar xzf capture-arena-runtime.tar.gz -C arena-runtime
+          node tests/capture-arena-worker.integration.mjs

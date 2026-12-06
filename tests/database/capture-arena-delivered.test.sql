@@ -12,7 +12,10 @@ values(:'room','map','world-fingerprint',
 
 insert into public.gensrpg_capture_room_setups(room_id,host_session_id,rules,starter_count,camera_policy)
 values(:'room','session-a','{"schema":"gensrpg-capture-adventure-rules-v1","version":1,"starterSelection":{"startLevel":2,"allowAllRarities":true},"progression":{"maxLevel":10}}',1,'{}');
-select species_id from gensrpg_capture_private.arena_starter_catalog where room_id=:'room' order by species_id limit 1 \gset
+select species_id from gensrpg_capture_private.arena_starter_catalog where room_id=:'room' order by (species_id='crea_nat_1') desc,species_id limit 1 \gset
+update public.gensrpg_capture_room_world_documents
+set document_text=jsonb_set(document_text::jsonb,'{areas,1,actors,0,npc,trainerRoster,0,creatureId}',to_jsonb((select species_id from gensrpg_capture_private.arena_starter_catalog where room_id=:'room' order by (species_id='crea_mossback') desc,species_id limit 1)))::text
+where room_id=:'room';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
@@ -37,4 +40,8 @@ select challenger_team->0->>'instanceId'=:'issued' and challenger_team->0->>'spe
 \else
  select 1/0;
 \endif
-rollback;
+\if :{?worker_fixture}
+ commit;
+\else
+ rollback;
+\endif

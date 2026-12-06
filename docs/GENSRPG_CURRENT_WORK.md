@@ -1,3 +1,7 @@
+## 6 décembre 2026 — Service de traitement des défis
+
+Checkpoint `checkpoint/gensrpg-start-capture-arenes-service-20261206` sur #756 `8a305d21a3df41e71bbc5df078a1733f0f75853b`. Un processus Node exécute un défi à la fois, lit les actions authentifiées dans la base et y dépose le verdict natif. Le test utilise PostgreSQL jetable et l’artefact Combat de la même livraison. L’horloge est accélérée uniquement pour le test. Le service reste à déployer. Les commandes spatiales et la connexion de l’interface de jeu sont ouvertes.
+
 ## 6 décembre 2026 — Défense de champion arbitrée
 
 Le serveur projette aussi l’équipe enregistrée du champion avec le chemin Combat réservé aux créatures possédées. Le changement de camp conserve la configuration individuelle et les compétences de chaque membre. Le test vérifie les mêmes PV maximum et compétences pour deux créatures identiques de même niveau, le banc du champion et les droits en défense directe ou automatique. Test local avec les données officielles. Aucun service en production.

@@ -73,6 +73,20 @@ language sql set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_member(uuid,uuid) from public,anon,authenticated;
 
+
+create table gensrpg_capture_private.arena_presence (
+ room_id uuid not null references public.gensrpg_capture_rooms on delete cascade,
+ player uuid not null references auth.users on delete cascade,
+ last_seen timestamptz not null, primary key(room_id,player)
+);
+alter table gensrpg_capture_private.arena_presence enable row level security;
+revoke all on gensrpg_capture_private.arena_presence from public,anon,authenticated;
+create function gensrpg_capture_private.arena_present(p_room uuid,p_player uuid)
+returns boolean language sql stable set search_path='' as $$
+ select gensrpg_capture_private.arena_member(p_room,p_player) and exists(select from gensrpg_capture_private.arena_presence
+ where room_id=p_room and player=p_player and last_seen>statement_timestamp()-interval '35 seconds')
+$$;
+revoke all on function gensrpg_capture_private.arena_present from public,anon,authenticated;
 create function gensrpg_capture_private.arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare
@@ -113,11 +127,14 @@ begin
  stamp=clock_timestamp();
  if title.protected_until>stamp then raise exception 'Cette arène est protégée'; end if;
  if title.champion_id=auth.uid() then raise exception 'Titre déjà détenu'; end if;
+ if not exists(select from public.gensrpg_capture_peer_positions pos where pos.room_id=p_room and pos.user_id=auth.uid()
+   and pos.world_id=r.world_id and pos.world_fingerprint=r.world_fingerprint and pos.area_id=spec->>'interiorId')
+ then raise exception 'Entre dans le bâtiment de l’arène pour défier le gardien'; end if;
  update gensrpg_capture_private.arena_challenges set phase='expired' where arena=title.id and phase in ('invited','live','ai','won')
  and (expires_at<=stamp or not gensrpg_capture_private.arena_member(room,challenger));
  insert into gensrpg_capture_private.arena_challenges(arena,room,challenger,defender,revision,defense,phase,cooldown,invitation_until,expires_at,request,challenger_team)
  values(title.id,p_room,auth.uid(),title.champion_id,title.revision,coalesce(title.defense,guardian),
- case when gensrpg_capture_private.arena_member(p_room,title.champion_id) then 'invited' else 'ai' end,
+ case when gensrpg_capture_private.arena_present(p_room,title.champion_id) then 'invited' else 'ai' end,
  (spec->>'protectionMinutes')::bigint,stamp+interval '60 seconds',stamp+interval '1 hour',p_request,team) returning id into result;
  return result;
 end; $$;
@@ -135,7 +152,7 @@ begin
  if auth.uid() is distinct from c.defender and auth.uid()<>c.challenger then raise exception 'Invitation privée'; end if;
  if c.expires_at<=clock_timestamp() then return 'expired'; end if;
  if c.phase<>'invited' then return c.phase; end if;
- if c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_member(c.room,c.defender) then mode='ai';
+ if c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_present(c.room,c.defender) then mode='ai';
  elsif auth.uid()=c.defender and p_accept is not null then mode=case when p_accept then 'live' else 'ai' end;
  else return 'invited'; end if;
  update gensrpg_capture_private.arena_challenges set phase=mode where id=c.id;
@@ -365,7 +382,7 @@ begin
  if not gensrpg_capture_private.arena_member(p_room,auth.uid()) then raise exception 'Salon inaccessible'; end if;
  update gensrpg_capture_private.arena_challenges c set phase='ai'
  where c.room=p_room and auth.uid() in (c.challenger,c.defender) and c.phase='invited'
- and c.expires_at>clock_timestamp() and (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_member(c.room,c.defender));
+ and c.expires_at>clock_timestamp() and (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_present(c.room,c.defender));
  select coalesce(jsonb_agg(jsonb_build_object(
  'id',a.id,'areaId',a.area_id,'buildingId',a.building_id,'champion',a.champion_name,
  'owned',a.champion_id=auth.uid(),'defense',case when a.champion_id=auth.uid() then a.defense end,
@@ -374,7 +391,9 @@ begin
  from gensrpg_capture_private.champion_arenas a
  join public.gensrpg_capture_rooms r on r.owner_id=a.owner_id and r.adventure_session_id=a.session_id and r.world_id=a.world_id
  where r.id=p_room and a.champion_id is not null;
- return jsonb_build_object('titles',titles,'inbox',gensrpg_capture_private.arena_inbox(p_room),
+ return jsonb_build_object('currentAreaId',(select pos.area_id from public.gensrpg_capture_peer_positions pos
+ join public.gensrpg_capture_rooms r on r.id=pos.room_id and r.world_id=pos.world_id and r.world_fingerprint=pos.world_fingerprint
+ where pos.room_id=p_room and pos.user_id=auth.uid()),'titles',titles,'inbox',gensrpg_capture_private.arena_inbox(p_room),
  'eligibleIds',gensrpg_capture_private.arena_eligible_ids(p_room),'serverTime',statement_timestamp());
 end; $$;
 create function public.gensrpg_capture_arena_overview(p_room uuid) returns jsonb
@@ -456,7 +475,7 @@ begin
  from gensrpg_capture_private.arena_matches m where c.id=m.challenge and c.phase in ('live','ai') and m.lease_until<=clock_timestamp();
  update gensrpg_capture_private.arena_challenges c set phase='ai'
  where c.phase='invited' and c.expires_at>clock_timestamp() and
- (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_member(c.room,c.defender));
+ (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_present(c.room,c.defender));
  select c.id into id from gensrpg_capture_private.arena_challenges c
  where c.phase in ('ai','live') and c.expires_at>clock_timestamp()
  and exists(select from gensrpg_capture_private.arena_starter_catalog cat where cat.room_id=c.room and cat.combat_sha=p_sha)
@@ -565,3 +584,16 @@ language sql security invoker set search_path='' as $$
 $$;
 revoke all on function gensrpg_capture_private.arena_match_view,public.gensrpg_capture_arena_match_view from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_match_view,public.gensrpg_capture_arena_match_view to authenticated;
+
+create function gensrpg_capture_private.arena_heartbeat(p_room uuid) returns jsonb
+language plpgsql security definer set search_path='' as $$
+begin
+ if not gensrpg_capture_private.arena_member(p_room,auth.uid()) then raise exception 'Salon inaccessible'; end if;
+ insert into gensrpg_capture_private.arena_presence(room_id,player,last_seen) values(p_room,auth.uid(),clock_timestamp())
+ on conflict(room_id,player) do update set last_seen=excluded.last_seen;
+ return gensrpg_capture_private.arena_inbox(p_room);
+end; $$;
+create function public.gensrpg_capture_arena_heartbeat(p_room uuid) returns jsonb
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_heartbeat(p_room) $$;
+revoke all on function gensrpg_capture_private.arena_heartbeat,public.gensrpg_capture_arena_heartbeat from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_heartbeat,public.gensrpg_capture_arena_heartbeat to authenticated;

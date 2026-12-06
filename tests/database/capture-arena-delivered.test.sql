@@ -18,6 +18,17 @@ select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222'
 select * from public.gensrpg_capture_join_room(:'code','Noé');
 select public.gensrpg_capture_issue_starters(:'room',array[:'species_id'])->0->>'instanceId' as issued \gset
 select public.gensrpg_capture_arena_open(:'room','ville','gym',gen_random_uuid(),array[:'issued']) as challenge \gset
+select set_config('arena.test_challenge',:'challenge',true);
+do $$begin
+ if has_function_privilege(current_user,'public.gensrpg_capture_arena_match_context(uuid)','execute') then raise exception 'Contexte arbitre exposé'; end if;
+end$$;
+reset role;
+set local role service_role;
+do $$declare ctx jsonb=public.gensrpg_capture_arena_match_context(current_setting('arena.test_challenge')::uuid);
+begin
+ if ctx->>'phase' is distinct from 'ai' or ctx->'defender' is distinct from 'null'::jsonb or ctx#>>'{defense,npc,kind}' is distinct from 'trainer'
+ or ctx#>>'{challengerTeam,0,level}' is distinct from '2' or ctx->>'combatSha' is null then raise exception 'Contexte arbitre incomplet'; end if;
+end$$;
 reset role;
 select challenger_team->0->>'instanceId'=:'issued' and challenger_team->0->>'speciesId'=:'species_id'
  and challenger_team->0->>'level'='2' and phase='ai' as valid

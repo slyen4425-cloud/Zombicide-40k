@@ -1,3 +1,17 @@
+## 6 décembre 2026 — Défense de champion arbitrée
+
+Le serveur projette aussi l’équipe enregistrée du champion avec le chemin Combat réservé aux créatures possédées. Le changement de camp conserve la configuration individuelle et les compétences de chaque membre. Le test vérifie les mêmes PV maximum et compétences pour deux créatures identiques de même niveau, le banc du champion et les droits en défense directe ou automatique. Test local avec les données officielles. Aucun service en production.
+
+## 6 décembre 2026 — Combat du gardien depuis les équipes du monde
+
+Suite de #756 verte sur `c45e7952ea63e47f4b248e2754e9af260ca45477`. L’arbitre lit par RPC privé la composition figée, le gardien, les règles du salon et la révision du catalogue. Le chargement refuse une livraison incompatible. Le constructeur réutilise le pont officiel Exploration et le moteur Combat. Son test charge les transferts publiés et engage une compétence contre un dresseur à deux créatures. Le test PostgreSQL vérifie l’accès par le seul service. Le raccordement au réseau, le traitement des actions spatiales, les équipes de champions et la publication restent en cours.
+
+## 5 décembre 2026 — Arbitre natif
+
+Départ sur #755 `3da7c23c15d505b09059d28dcf89e73cac68d36a`, cinq workflows verts dont 47498932664 avec Chromium et attribution depuis le Bestiaire livré. #753 verte sur `36fdbc6fe9948d14ce2e4803f5849a86b7905b8e`. Checkpoints `checkpoint/gensrpg-capture-arenes-menu-green-20261205` et `checkpoint/gensrpg-start-arbitre-natif-20261205`.
+
+Premier périmètre de l’arbitre en processus serveur. Tester les compétences et le remplacement après K.-O. avec le moteur officiel, en direct et contre l’IA. Les équipes du test sont des configurations de test, la compétence vient de la livraison. Le service réseau, la projection des équipes depuis le registre, la gestion des actions spatiales et la transmission du verdict restent à raccorder. En cas de double élimination, le challenger ne conquiert aucun titre.
+
 ## 5 décembre 2026 — Menu des titres partagés
 
 Départ sur `07fad17c77720f3d6ce11228e2c05abee356ea8c` de #753, checkpoint `checkpoint/gensrpg-start-capture-arenes-menu-20261205`. Le scénario PostgreSQL vérifie le propriétaire, la confidentialité de sa défense et la conservation de son échéance. Le scénario Chromium du panneau utilise un transport simulé pour répondre à une invitation et choisir une défense après un verdict. L’arbitre et le lancement du défi depuis le gardien restent à développer.

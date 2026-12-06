@@ -145,6 +145,18 @@ jobs:
         run: |
           cp exploration-lab/integration/combat-bridge/exploration-native-source-v1.js combat-lab/examples/dom-demo/
           node --test tests/capture-arena-guardian.test.mjs
+      - name: Assemble the matching arena referee
+        run: |
+          mkdir -p arena-runtime/combat/examples/dom-demo arena-runtime/combat/data/{combat/fighters,combat/skills,capture}
+          cp -a combat-lab/src arena-runtime/combat/
+          cp combat-lab/examples/dom-demo/exploration-native-source-v1.js arena-runtime/combat/examples/dom-demo/
+          cp combat-lab/data/combat/fighters/maraileron.combat.json arena-runtime/combat/data/combat/fighters/
+          cp combat-lab/data/combat/skills/catalog.v1.json arena-runtime/combat/data/combat/skills/
+          cp combat-lab/data/capture/monster-capture-{stat-registry,progression-rules}.v1.json arena-runtime/combat/data/capture/
+          cp _site/vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json arena-runtime/encounter-bundle.json
+          cp server/capture-arena/*.mjs arena-runtime/
+          node -e "const fs=require('node:fs');fs.writeFileSync('arena-runtime/manifest.json',JSON.stringify({combatSha:require('./capture-arena-starters.json').combat_sha}));fs.writeFileSync('arena-runtime/combat/package.json',JSON.stringify({type:'module'}))"
+          tar czf capture-arena-runtime.tar.gz -C arena-runtime .
       - name: Install real Chromium for the actual four-mode app, landscape touch
         run: |
           npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
@@ -153,6 +165,11 @@ jobs:
         env:
           CAPTURE_V2_SITE: ${{ github.workspace }}/_site
         run: node --test tests/gens_capture_v2_root_browser.test.cjs tests/capture-arena-panel.browser.cjs
+      - name: Preserve the server runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: capture-arena-runtime
+          path: capture-arena-runtime.tar.gz
       - name: Preserve the verified starter catalog
         uses: actions/upload-artifact@v4
         with:

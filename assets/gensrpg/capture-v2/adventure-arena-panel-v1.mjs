@@ -1,4 +1,4 @@
-import {arenaProtectionRemaining,confirmArenaDefense,updateArenaDefense} from './adventure-arena-v1.mjs';
+import {arenaProtectionRemaining,collectSoloArenaReward,creditArenaReward,confirmArenaDefense,updateArenaDefense} from './adventure-arena-v1.mjs';
 
 export function renderArenaClaims({root,store,session,bestiaryCards,locks,includeChampions=false}) {
  const pending=(session.arenaTitles??[]).filter(title=>title.worldId===session.world.mapRef && (title.victoryKey || includeChampions && title.champion?.sessionId===session.sessionId));
@@ -24,6 +24,19 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
    status.textContent=remaining?'Protection jusqu’au '+new Date(title.champion.protectedUntil).toLocaleString('fr-FR'):'La période de protection est terminée.';
   }
   form.append(group,submit,status);root.append(form);
+  if(title.champion&&title.reward){
+   const collect=document.createElement('button');collect.type='button';
+   collect.textContent='Réclamer la récompense ('+title.rewardIntervalMinutes+' min)';
+   form.append(collect);
+   collect.addEventListener('click',async()=>{
+    collect.disabled=true;
+    try{
+     const periods=await locks.request('gensrpg.capture.v2.adventure-combat:'+session.sessionId,()=>
+      collectSoloArenaReward({store,sessionId:session.sessionId,...title,bestiaryCards,now:Date.now()}));
+     status.textContent=periods?'Récompense ajoutée à ton inventaire · '+periods+' période(s).':'La prochaine période est en cours.';
+    }catch(error){status.textContent=error.message;}finally{collect.disabled=false;}
+   });
+  }
   form.onsubmit=async event=>{
    event.preventDefault();submit.disabled=true;
    try{
@@ -39,7 +52,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,isCurrent}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -59,9 +72,11 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   feedback.textContent='Chargement…';
   try{
    if(action)await action();
-   const data=await transport.arenaOverview(roomId);
+   const [data,rewards]=await Promise.all([transport.arenaOverview(roomId),
+    transport.arenaRewards(roomId,session.sessionId)]);
+
    if(!current())return;
-   draw(data);
+   draw({...data,rewards});
    feedback.textContent='';
   }catch(error){
    if(current())feedback.textContent=error.message;
@@ -108,6 +123,34 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   const summary=document.createElement('p');
   summary.textContent=eligible.length+' / '+party.length+' créatures de ton équipe inscrites dans ce monde.';
   view.append(summary);
+  for(const reward of data.rewards){
+   const group=section('Récompense · '+reward.buildingId);
+   group.append(document.createTextNode(reward.reward.currency+' monnaie · '+
+    reward.reward.items.map(item=>item.quantity+' × '+item.itemId).join(', ')+' · toutes les '+reward.minutes+' min'));
+   if(!reward.pending.length&&reward.through<=reward.claimed)continue;
+   button(group,'Ajouter à mon inventaire',async()=>{
+    const save=session.sessionId;
+    await locks.request('gensrpg.capture.v2.adventure-combat:'+save,async()=>{
+     const before=store.load();
+     if(!current()||before?.sessionId!==save)throw Error('La partie a changé.');
+     // Verify the item catalog and inventory capacity before assigning the delivery to this save.
+     const periods=reward.pending.reduce((sum,p)=>sum+p.periods,0)+Math.max(0,reward.through-reward.claimed);
+     creditArenaReward(before,reward.reward,periods,bestiaryCards);
+     const receipts=[...reward.pending];
+     if(reward.through>reward.claimed)receipts.push(await transport.arenaRewardCollect(roomId,reward.reign,reward.through,save));
+     for(const receipt of receipts){
+      const state=store.load();
+      if(!current()||state?.sessionId!==save)throw Error('Récompense en attente pour la sauvegarde du héros.');
+      const applied=state.arenaPrizeReceipts??[];
+      if(!applied.includes(receipt.id)){
+       const inventory=creditArenaReward(state,reward.reward,receipt.periods,bestiaryCards);
+       store.save({...state,inventory,arenaPrizeReceipts:[...applied,receipt.id],updatedAt:new Date().toISOString()});
+      }
+      await transport.arenaRewardAck(receipt.id,save);
+     }
+    });
+   });
+  }
   for(const area of world?.areas??[]){
    for(const building of area.objects??[]){
     const arena=building.overrides?.championArena;

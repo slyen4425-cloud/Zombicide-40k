@@ -24,7 +24,7 @@ test('shared panel handles an invitation and requires a selected defense after a
     room:{roomId:'room',userId:'me'},session:{party:{active:member,reserve:[]}},
     bestiaryCards:[{id:'bird',name:'Oiseau'}],
     transport:{
-     arenaOverview:async()=>data,
+     arenaRewards:async()=>[],arenaOverview:async()=>data,
      arenaReply:async(id,accept)=>{window.actions.push([id,accept]);invitation.phase='ai';},
      arenaClaim:async(id,ids)=>{window.actions.push([id,ids]);data.inbox=[invitation];}
     }
@@ -62,7 +62,7 @@ test('from inside the arena the guest selects a registered fighter and sends a s
     session:{party:{active:me,reserve:[local]}},bestiaryCards:[{id:'bird',name:'Oiseau'}],
     world:{areas:[{id:'town',objects:[{id:'tour',overrides:{championArena:{interiorId:'hall'}}}]}]},
     isCurrent:()=>true,transport:{
-     arenaOverview:async()=>data,
+     arenaRewards:async()=>[],arenaOverview:async()=>data,
      arenaOpen:async(room,area,building,request,members)=>{
       window.recorded.push([room,area,building,members]);
       data.inbox=[{challengeId:'fight',challenger:'guest',phase:'ai',areaId:area,buildingId:building}];

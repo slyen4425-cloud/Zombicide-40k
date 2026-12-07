@@ -36,7 +36,7 @@ jobs:
       - name: Check guest starter transport
         run: |
           node --check assets/gensrpg/capture-v2/adventure-app-v1.mjs
-          node --test tests/capture-arena-starter-transport.test.mjs
+          node --test tests/capture-arena-starter-transport.test.mjs tests/capture-arena-reward.test.mjs
       - name: Set up disposable Supabase interfaces
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena-fixture.sql
       - name: Apply the actual Capture migrations

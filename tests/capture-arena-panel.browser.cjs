@@ -67,7 +67,7 @@ test('from inside the arena the guest selects a registered fighter and sends a s
       window.recorded.push([room,area,building,members]);
       data.inbox=[{challengeId:'fight',challenger:'guest',phase:'ai',areaId:area,buildingId:building}];
      },
-     arenaMatch:async()=>({phase:'ai',state:{fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}}},skills:['flamme','capture-game-dodge:bird','capture-game-defense:bird','arena:self:soin']}),
+     arenaMatch:async()=>({phase:'ai',state:{sides:{challenger:'one',defender:'two'},fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}},roster:{one:{activeMemberId:'verified',voluntarySwitchCooldownRemainingMs:0,members:[{id:'verified',displayName:'Oiseau',hp:9,maxHp:12},{id:'bench',displayName:'Renard',hp:10,maxHp:10}]},two:{activeMemberId:'enemy',members:[{id:'enemy',displayName:'Loup',hp:7,maxHp:10}]}}},skills:['flamme','capture-game-dodge:bird','capture-game-defense:bird','arena:self:soin','arena:switch:bench']}),
      arenaCommand:async(id,request,skill)=>window.recorded.push([id,skill])
     }});
   });
@@ -82,6 +82,9 @@ test('from inside the arena the guest selects a registered fighter and sends a s
   await page.waitForFunction(()=>window.recorded.length===4);
   await page.getByRole('button',{name:'soin · Sur moi',exact:true}).click();
   await page.waitForFunction(()=>window.recorded.length===5);
-  assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme'],['fight','capture-game-dodge:bird'],['fight','capture-game-defense:bird'],['fight','arena:self:soin']]);
+  await page.getByText('Réserve : Renard', {exact:false}).waitFor();
+  await page.getByRole('button',{name:'Invoquer Renard',exact:true}).click();
+  await page.waitForFunction(()=>window.recorded.length===6);
+  assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme'],['fight','capture-game-dodge:bird'],['fight','capture-game-defense:bird'],['fight','arena:self:soin'],['fight','arena:switch:bench']]);
  }finally{await browser.close();}
 });

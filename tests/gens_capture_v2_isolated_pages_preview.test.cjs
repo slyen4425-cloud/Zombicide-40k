@@ -1974,9 +1974,12 @@ test('Unified PWA carries both exact optional Ronso listening copies',()=>{
 });
 
 
+// Authoring metadata stays in the source library; the Pages staging contract uses runtime PNGs and the canonical catalog.
 test('PWA stages all fifteen approved humanoid PNGs byte-identically through canonical catalog',()=>{
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ assert.equal(catalog.counts.portraits,31);
+ assert.equal(catalog.counts.portraits,catalog.assets.filter(a=>a.assetType==='portrait').length);
  const fixtures=[
   [
     "lupacier",

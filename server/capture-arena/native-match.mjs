@@ -1,4 +1,5 @@
 import {resolve} from 'node:path';
+import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 // combatRoot is the immutable release directory selected by the service.
@@ -12,6 +13,8 @@ export async function loadNativeMatchFactory(combatRoot){
   {normalizeCaptureCreatureDefensiveReactionV1,captureCreatureReactionActionIdV1}]=await Promise.all([
   contract('capture-game-options-v1'),contract('capture-creature-defensive-reaction-v1')]);
 
+ const {normalizeCombatCommandDefinition,configureCombatRecallCommandsV1}=await contract('combat-command-definition');
+ const switchDefinition=normalizeCombatCommandDefinition(JSON.parse(await readFile(resolve(combatRoot,'data/combat/commands/switch.command.json'),'utf8')));
  return function createMatch({source,challenger,defender,phase}){
   if(!challenger||!['ai','live'].includes(phase)||(phase==='live'&&(!defender||defender===challenger)))
    throw Error('Participants invalides');
@@ -20,15 +23,20 @@ export async function loadNativeMatchFactory(combatRoot){
   if(!local||!enemy||local===enemy)throw Error('Format d’arène invalide');
   const session=createCombatSession({fighters:source.fighters,battleFormat:source.battleFormat,
    skillSpeedMultiplier:source.skillSpeedMultiplier});
+  const options=normalizeCaptureGameOptionsV1(source.gameOptions);
+  const switchCommand=configureCombatRecallCommandsV1({switch:switchDefinition},source.recallPreparationMs).switch;
   let time=0,tick=null,verdict=null,disposed=false;
   const runtime=createCombatRuntime({session,now:()=>time,
-   setTimer:callback=>{tick=callback;return 1;},clearTimer:()=>{tick=null;}});
+   setTimer:callback=>{tick=callback;return 1;},clearTimer:()=>{tick=null;},
+   onResolved(resolution){
+    if(resolution.actionType==='command'&&resolution.commandKind==='switch'&&resolution.ok&&resolution.outcome==='completed')
+     roster.applyCommandResolution(resolution.actorId,resolution);
+   }});
   const roster=createRosterSession({combatSession:session,roster:source.roster,
-   fighterConfigs:source.fighterConfigs,battleFormat:source.battleFormat,
+   fighterConfigs:source.fighterConfigs,battleFormat:source.battleFormat,recallCooldownMs:options.recallCooldownMs,
    cancelActiveActionForForcedSwitch:actorId=>runtime.cancelActionsForActor(actorId)});
   const current=id=>roster.snapshot()[id].activeMemberId;
   const skills=id=>source.skillIdsByRosterMember?.[id]?.[current(id)]??source.skillIdsByActor[id];
-  const options=normalizeCaptureGameOptionsV1(source.gameOptions);
   const legacySkill=buildCaptureDodgeReactionSkillV1(options);
   const actorFor=player=>player===challenger?local:phase==='live'&&player===defender?enemy:null;
   // A command identifies an equipped skill and a relative, permitted active
@@ -47,6 +55,19 @@ export async function loadNativeMatchFactory(combatRoot){
     const self=allowed(actorId),opponent=allowed(rival);
     if(opponent)commands.set(id,{skill,targetId:rival});
     if(self)commands.set(opponent?'arena:self:'+id:id,{skill,targetId:actorId});
+   }
+   return commands;
+  }
+  // Only the native roster can permit a switch. Preparation and interruption
+  // are owned by CombatRuntime; no actor is replaced before native completion.
+  function switchCommands(actorId){
+   const commands=new Map();
+   if(runtime.hasActiveActionFor(actorId))return commands;
+   for(const member of roster.snapshot()[actorId].members){
+    if(!roster.previewSwitch(actorId,member.id).ok)continue;
+    const command=normalizeCombatCommandDefinition({...switchCommand,
+     effect:{...switchCommand.effect,rosterMemberId:member.id}});
+    if(session.previewCommand({actorId,command}).ok)commands.set('arena:switch:'+member.id,command);
    }
    return commands;
   }
@@ -127,6 +148,13 @@ export async function loadNativeMatchFactory(combatRoot){
      settle();
      return result.ok;
     }
+    if(skillId.startsWith('arena:switch:')){
+     const command=switchCommands(actorId).get(skillId);
+     if(!command)throw Error('Compétence indisponible');
+     const result=runtime.startCommand({actorId,command});
+     settle();
+     return result.ok;
+    }
     const command=activeSkillCommands(actorId).get(skillId);
     if(!command)throw Error('Compétence indisponible');
     const result=runtime.startSkill({actorId,...command});
@@ -138,7 +166,7 @@ export async function loadNativeMatchFactory(combatRoot){
     const actorId=actorFor(player);
     if(!actorId)return [];
     const reaction=reactionFor(actorId);
-    return [...activeSkillCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
+    return [...activeSkillCommands(actorId).keys(),...switchCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}

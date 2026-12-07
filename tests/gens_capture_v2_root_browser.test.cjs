@@ -181,6 +181,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   }));
   assert.match(await nativeNew.evaluate(el=>getComputedStyle(el).backgroundImage),/blob:/);
   assert.equal(await nativeDialog.evaluate(el=>getComputedStyle(el).getPropertyValue('--capture-theme-window-bg').trim()),'#123456');
+  // Preserve the actual imported game image's reference; no synthetic CSS,
+  // media bytes or fake postMessage is injected into the native Lab.
+  const importedGameWindow=await page.evaluate(async()=>{
+    const owner=await import('/assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs');
+    return owner.readCaptureUiThemeV1(localStorage,'monster-invoc').gameWindow;
+  });
+  assert.equal(importedGameWindow.windowBg,'#123456');
+  assert.ok(importedGameWindow.windowImage);
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   await themeEditor.locator('summary').tap();
@@ -188,6 +196,12 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await themeEditor.getByRole('button',{name:'Enregistrer le thème',exact:true}).tap();
   await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel button.gensCaptureV2MenuBack').tap();
   assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-capture-theme'),null);
+  // Retain only the game-window settings for the subsequent real Adventure
+  // and Tester flows, independently of the reset menu presentation.
+  await page.evaluate(async gameWindow=>{
+    const owner=await import('/assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs');
+    owner.writeCaptureUiThemeV1(localStorage,'monster-invoc',{gameWindow});
+  },importedGameWindow);
   await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
   assert.equal(await page.locator('#gensCaptureV2Root [data-editor-group="heroes"] [data-capture-v2-view="heroes"]').count(),1,
    'hero editor appears once, in the Héros editor group');
@@ -607,6 +621,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    'The exact saved hero nickname must reach the official Exploration renderer');
   assert.match(launched.src,/vendor\/exploration-lab\/sculpt-lab\.html$/);
   assert.equal(launched.probe.editorHidden,true);
+  await page.waitForFunction(()=>{
+    const d=document.querySelector('#gensCaptureV2Root iframe')?.contentDocument?.querySelector('#adventure-play-frame')?.contentDocument;
+    const panel=d?.querySelector('.npc-dialogue-panel');
+    return d?.documentElement.dataset.sculptGameWindowTheme==='true'&&
+      d.documentElement.style.getPropertyValue('--sculpt-game-window-bg')==='#123456'&&
+      panel&&d.defaultView.getComputedStyle(panel).backgroundImage.includes('blob:');
+  },null,{timeout:10000});
+  console.log('GREEN native Adventure window theme from imported Capture media');
   const playArea=await resumed.locator('#adventure-play-frame').evaluate(frame=>{
     const rect=frame.getBoundingClientRect();
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
@@ -1088,6 +1110,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // No GenSrpg-supplied actor, gameplay rules or synthetic terrain.
   const sculptFrame=page.frameLocator('#gensCaptureV2Root iframe');
   const tester=sculptFrame.locator('#navigation-toggle');
+  await page.waitForFunction(()=>{
+    const d=document.querySelector('#gensCaptureV2Root iframe')?.contentDocument;
+    const panel=d?.querySelector('.npc-dialogue-panel');
+    return d?.documentElement.dataset.sculptGameWindowTheme==='true'&&
+      d.documentElement.style.getPropertyValue('--sculpt-game-window-bg')==='#123456'&&
+      panel&&d.defaultView.getComputedStyle(panel).backgroundImage.includes('blob:');
+  },null,{timeout:10000});
+  console.log('GREEN native Tester window theme from imported Capture media');
   await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:15000});
   await tester.tap();
   await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>a.src.startsWith('blob:'))&&window.__captureRootAudioProbe().every(a=>a.paused),null,{timeout:10000});

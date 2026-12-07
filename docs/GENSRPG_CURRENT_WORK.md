@@ -1,3 +1,10 @@
+## 7 décembre 2026 — Arènes : arbitrage simultané borné (C2, NON GREEN)
+
+- START `111e2a3563a4e24a2140c370c54064c550963394` (#773, cinq workflows verts) ; main observé `b368b0c032a15226db3ca7ce18756c44b2721507`. Checkpoint `checkpoint/gensrpg-start-capture-arenes-worker-parallel-2026-12-07`, branche `work/capture-arenes-worker-parallel-20261207`. Aucun merge, pin public ou déploiement de production : recette labo avant publication, demandée par l’auteur.
+- Propriétaire : service Capture `server/capture-arena/worker.mjs`, réutilisation de la réservation SQL par lease et du moteur natif. Concurrence bornée configurable côté service ; isolation des erreurs et arrêt propre. Aucun changement de règles, sauvegardes, schéma SQL, clés, UI ou moteurs.
+- RED : test du vrai worker avec RPC contrôlées, deux défis actifs en parallèle, un défi bloqué ne retarde pas le suivant ; vérifier les verdicts et l’expiration sur erreur. Puis tests existants PostgreSQL/moteur natif et CI exacte. Risques : contention SQL, saturation CPU/réseau, abandon d’un match à l’arrêt. Charge réelle encore à mesurer.
+- Suite après validation : commandes spatiales du propriétaire Combat, projection UI native, registre des acquisitions, intégration et recette isolées. Pas de publication PWA.
+
 ## 7 décembre 2026 — Récompenses périodiques des champions
 
 START sur #768 `9a2ff5f53ddd5266bde2cc01960ee9a01c674983`, cinq workflows verts. Le test intégré 47673495721 a enregistré la victoire native puis attribué le titre après choix de la défense. Checkpoint `checkpoint/gensrpg-start-capture-arenes-recompenses-20261207`. Configuration du bâtiment dans Exploration #649.

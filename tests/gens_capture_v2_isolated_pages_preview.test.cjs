@@ -661,8 +661,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  assert.equal(pins.combat.certifiedCiRun,47798015072);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,47095379955);
+ assert.equal(previewPin.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,47880920974);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -673,7 +673,7 @@ test('PWA stages Vipfer five Steel skills and exactly the eight approved author 
  assert.equal(source.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
  assert.equal(source.combat.certifiedCiRun,47798015072);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
+ assert.equal(previewPin.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');

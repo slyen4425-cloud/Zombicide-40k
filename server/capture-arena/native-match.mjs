@@ -168,7 +168,7 @@ export async function loadNativeMatchFactory(combatRoot){
     const reaction=reactionFor(actorId);
     return [...activeSkillCommands(actorId).keys(),...switchCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
-   snapshot:()=>({time,verdict,roster:roster.snapshot(),combat:session.snapshot()}),
+   snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}
   });
  };

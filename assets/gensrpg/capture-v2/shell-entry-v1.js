@@ -181,10 +181,29 @@
       if(!editorDoc)return; // Cross-origin previews remain isolated.
       // Parent document events do not bubble out of an iframe. Reuse the
       // existing creator audio player, not the editor's gameplay audio.
-      const onGesture=()=>creatorOwner?.startAmbient?.();
+      // Native navigation's existing aria-pressed state is the explicit
+      // owner signal. Fullscreen Combat tests also suspend shell ambience.
+      // Observe only the declared test control, never the whole Lab DOM.
+      const navigationToggle=editorDoc.getElementById('navigation-toggle');
+      const testing=()=>Boolean(editorDoc.fullscreenElement)||
+        navigationToggle?.getAttribute('aria-pressed')==='true';
+      let suspended=null;
+      const syncTesting=()=>{
+        if(frame!==nativeFrame||current!==nativeKind||!host)return;
+        const next=testing();
+        if(next===suspended)return;
+        suspended=next;
+        if(next)creatorOwner?.leaveHome();
+        else creatorOwner?.enterHome();
+      };
+      const watcher=navigationToggle&&typeof root.MutationObserver==='function'
+        ?new root.MutationObserver(syncTesting):null;
+      watcher?.observe(navigationToggle,{attributes:true,attributeFilter:['aria-pressed']});
+      editorDoc.addEventListener('fullscreenchange',syncTesting);
+      const onGesture=()=>{syncTesting();if(!testing())creatorOwner?.startAmbient?.();};
       const onClick=event=>{
         if(frame!==nativeFrame||current!==nativeKind||!host||
-           editorDoc.fullscreenElement)return;
+           testing())return;
         const control=event.target?.closest?.(
           'button,a[href],summary,select,[role="button"],[role="tab"],'+
           '[role="menuitem"],input[type="button"],input[type="submit"]');
@@ -193,7 +212,10 @@
       editorDoc.addEventListener('pointerdown',onGesture,true);
       editorDoc.addEventListener('keydown',onGesture,true);
       editorDoc.addEventListener('click',onClick,true);
+      syncTesting();
       detachNativeEditorAudio=()=>{
+        watcher?.disconnect();
+        editorDoc.removeEventListener('fullscreenchange',syncTesting);
         editorDoc.removeEventListener('pointerdown',onGesture,true);
         editorDoc.removeEventListener('keydown',onGesture,true);
         editorDoc.removeEventListener('click',onClick,true);

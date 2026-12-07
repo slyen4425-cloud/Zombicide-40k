@@ -52,3 +52,48 @@ test('the native AI controls the defense following a refusal',()=>{
  advance(game);
  assert.equal(game.snapshot().verdict,'lost');
 });
+
+test('arena defender can evade a native projectile with its authored charge and recharge',()=>{
+ const data=source();
+ const reaction={type:'dodge',maxCharges:1,rechargeMs:20000,activeWindowMs:10000};
+ data.fighterConfigs.opponent={...data.fighterConfigs.opponent,defensiveReaction:reaction};
+ data.fighters=data.fighters.map(fighter=>fighter.id==='opponent'?{...fighter,defensiveReaction:reaction}:fighter);
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ const action='capture-game-dodge:opponent';
+ try{
+  assert.ok(game.actions('Noé').includes(action));
+  assert.ok(!game.actions('Léa').includes(action));
+  assert.throws(()=>game.useSkill('spectator',action),/interdit/);
+  assert.equal(game.useSkill('Léa','fireball'),true);
+  assert.equal(game.useSkill('Noé',action),true);
+  assert.equal(game.useSkill('Noé',action),false);
+  assert.ok(!game.actions('Noé').includes(action));
+  advance(game);
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,1);
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'opponent');
+  assert.equal(game.snapshot().verdict,null);
+  assert.ok(!game.actions('Noé').includes(action));
+  advance(game);
+  assert.ok(game.actions('Noé').includes(action));
+  assert.equal(game.useSkill('Noé',action),true);
+ }finally{game.dispose();}
+});
+test('legacy reaction options are native and a creature can explicitly disable them',()=>{
+ const data=source();
+ data.gameOptions={dodge:{enabled:true,maxCharges:2,rechargeMs:9000,activeWindowMs:500}};
+ data.fighterConfigs.player={...data.fighterConfigs.player,defensiveReaction:{type:'none'}};
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(!game.actions('Léa').includes('capture-game-dodge'));
+  assert.ok(game.actions('Noé').includes('capture-game-dodge'));
+  assert.equal(game.useSkill('Noé','capture-game-dodge'),true);
+  assert.ok(!game.actions('Noé').includes('capture-game-dodge'));
+  for(let n=0;n<11;n++)game.step();
+  assert.ok(game.actions('Noé').includes('capture-game-dodge'));
+ }finally{game.dispose();}
+ const ai=create({source:data,challenger:'Léa',defender:'Noé',phase:'ai'});
+ try{
+  assert.deepEqual(ai.actions('Noé'),[]);
+  assert.throws(()=>ai.useSkill('Noé','capture-game-dodge'),/interdit/);
+ }finally{ai.dispose();}
+});

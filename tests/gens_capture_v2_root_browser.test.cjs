@@ -151,6 +151,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await themeEditor.getByText('fenetre-test.png',{exact:true}).waitFor();
   await themeEditor.getByLabel('Image de fond des fenêtres en jeu',{exact:true}).setInputFiles({name:'fond-jeu-test.png',mimeType:'image/png',buffer:textureBytes});
   await themeEditor.getByText('fond-jeu-test.png',{exact:true}).waitFor();
+  await themeEditor.getByRole('checkbox',{name:'Personnaliser Couleur du fond en jeu',exact:true}).check();
   await themeEditor.getByLabel('Couleur du fond en jeu',{exact:true}).fill('#123456');
   const skinPreview=themeEditor.locator('.captureThemePreviewMenu button').first();
   await skinPreview.evaluate(el=>new Promise((resolve,reject)=>{
@@ -166,6 +167,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    let tries=0;const check=()=>{if(getComputedStyle(el).backgroundImage.includes('blob:'))resolve();else if(++tries>200)reject(Error('Fond fenêtre non raccordé'));else setTimeout(check,50);};check();
   }));
   assert.match(await nativeNew.evaluate(el=>getComputedStyle(el).backgroundImage),/blob:/);
+  assert.equal(await nativeDialog.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 52, 86)');
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   await themeEditor.locator('summary').tap();

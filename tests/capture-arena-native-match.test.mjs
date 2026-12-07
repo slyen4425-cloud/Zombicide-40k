@@ -368,7 +368,7 @@ test('arena movement uses the native distance and energy for both authenticated 
 });
 test('native range, movement energy and immobilization are enforced in the arena',()=>{
  const data=healingSource();
- data.fighters=data.fighters.map(f=>({...f,energyChargeAmount:0,movementEnergyPerStep:3,...(f.id==='opponent'?{initialEnergy:0}:{})}));
+ data.fighters=data.fighters.map(f=>({...f,energyChargeAmount:0,movementEnergyPerStep:f.id==='opponent'?21:3}));
  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
  const close=normalizeSkillDefinition({id:'close-test',name:'Contact',category:'offensive',form:'contact',element:null,
   approachMode:'none',energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,maxUsesPerCombat:null,
@@ -377,13 +377,25 @@ test('native range, movement energy and immobilization are enforced in the arena
     durationModel:'time_ms',durationMs:3000,stacking:'refresh',maxStacks:1}}]});
  data.skills={...data.skills,[close.id]:close};
  data.skillIdsByActor={player:[close.id],opponent:['fireball']};
+ const poor=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(!poor.actions('Noé').some(id=>id.startsWith('arena:move:')));
+  assert.throws(()=>poor.useSkill('Noé','arena:move:farther'),/indisponible/);
+  assert.equal(poor.snapshot().combat.fighters.opponent.energy,20);
+ }finally{poor.dispose();}
+ data.fighters=data.fighters.map(f=>({...f,movementEnergyPerStep:3}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
  const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
  try{
-  assert.ok(!game.actions('Noé').some(id=>id.startsWith('arena:move:')));
+  assert.ok(game.actions('Noé').includes('arena:move:farther'));
   assert.equal(game.useSkill('Léa',close.id),false);
   assert.equal(game.useSkill('Léa','arena:move:closer'),true);
   assert.equal(game.useSkill('Léa',close.id),true);
   game.step();
   assert.ok(game.snapshot().combat.fighters.opponent.statusEffects.some(x=>x.definition.kind==='immobilize'));
+  assert.ok(!game.actions('Noé').includes('arena:move:farther'));
+  assert.throws(()=>game.useSkill('Noé','arena:move:farther'),/indisponible/);
+  for(let n=0;n<65;n++)game.step();
+  assert.ok(game.actions('Noé').includes('arena:move:farther'));
  }finally{game.dispose();}
 });

@@ -42,7 +42,20 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   browser=await chromium.launch({headless:true});
   context=await browser.newContext({viewport:{width:932,height:430},hasTouch:true,
    serviceWorkers:'block',locale:'fr-FR'});
-  await context.addInitScript(()=>{window.supabase={createClient:()=>({})}});
+  await context.addInitScript(()=>{
+   window.supabase={createClient:()=>({})};
+   // Observe real top-document Audio instances, without replacing playback,
+   // mocking pause/play, or intercepting the native Lab soundtrack.
+   if(window===window.top){
+    const NativeAudio=window.Audio;
+    const instances=[];
+    window.Audio=function(...args){
+     const audio=new NativeAudio(...args);instances.push(audio);return audio;
+    };
+    window.Audio.prototype=NativeAudio.prototype;
+    window.__captureRootAudioProbe=()=>instances.filter(a=>a.loop&&a.src).map(a=>({paused:a.paused,src:a.src}));
+   }
+  });
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
@@ -942,7 +955,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // root, without generating any alternative creature, arena or combat model.
   const nativeTestButton=official.locator('[data-editor-test-combat]:not([disabled])');
   await nativeTestButton.waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused),null,{timeout:15000});
   await nativeTestButton.tap();
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().length>0&&window.__captureRootAudioProbe().every(a=>a.paused),null,{timeout:10000});
   const nativeBattle=official.locator('[data-capture-preview-shell]:visible');
   await nativeBattle.waitFor({timeout:30000});
   await nativeBattle.locator('[data-combat-demo]:visible').waitFor({timeout:30000});
@@ -980,6 +995,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
     'original Combat preview lifecycle must dispose its battle on editor return');
   assert.equal(await official.locator('body').getAttribute('data-editor-view'),'editor',
     'native Combat editor must restore ownership after its preview closes');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused),null,{timeout:10000});
   // All shortcuts use the SAME original editor source; only its native ?tab= changes.
   for(const tab of ['skills','combat','music']){
     await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
@@ -1054,7 +1070,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // No GenSrpg-supplied actor, gameplay rules or synthetic terrain.
   const sculptFrame=page.frameLocator('#gensCaptureV2Root iframe');
   const tester=sculptFrame.locator('#navigation-toggle');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused),null,{timeout:15000});
   await tester.tap();
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().length>0&&window.__captureRootAudioProbe().every(a=>a.paused),null,{timeout:10000});
   assert.equal(await tester.getAttribute('aria-pressed'),'true',
     'Tester must enter the native Exploration movement session');
   await sculptFrame.locator('#navigation-stick:visible').waitFor({timeout:6000});
@@ -1082,6 +1100,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await tester.tap();
   assert.equal(await tester.getAttribute('aria-pressed'),'false',
     'leaving Tester must restore the same native editor');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused),null,{timeout:10000});
   assert.equal(await sculptFrame.locator('#navigation-stick').isVisible(),false,
     'Tester joystick must be released on exit');
   assert.equal(await nativeCanvas.evaluate(canvas=>

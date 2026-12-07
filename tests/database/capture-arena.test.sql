@@ -8,7 +8,7 @@ reset role;
 update public.gensrpg_capture_rooms set world_id='map',world_fingerprint='world-fingerprint' where id=:'room';
 insert into public.gensrpg_capture_room_world_documents(room_id,world_id,world_fingerprint,document_text)
 values(:'room','map','world-fingerprint',
- '{"id":"map","areas":[{"id":"ville","objects":[{"id":"gym","overrides":{"championArena":{"interiorId":"hall","guardianId":"coach","protectionMinutes":15}}}]},{"id":"hall","kind":"interior","actors":[{"id":"coach","npc":{"kind":"trainer","trainerRoster":[{"creatureId":"frog","level":4}]}}]}],"portals":[{"enabled":true,"sourceAreaId":"ville","targetAreaId":"hall","trigger":{"kind":"object-anchor","objectId":"gym"}}]}');
+ '{"id":"map","areas":[{"id":"ville","objects":[{"id":"gym","overrides":{"championArena":{"interiorId":"hall","guardianId":"coach","protectionMinutes":15,"rewardIntervalMinutes":10}}}]},{"id":"hall","kind":"interior","actors":[{"id":"coach","npc":{"kind":"trainer","trainerReward":{"currency":7,"items":[]},"trainerRoster":[{"creatureId":"frog","level":4}]}}]}],"portals":[{"enabled":true,"sourceAreaId":"ville","targetAreaId":"hall","trigger":{"kind":"object-anchor","objectId":"gym"}}]}');
 set local role authenticated;
 reset role;
 set local role service_role;
@@ -175,5 +175,23 @@ begin
  perform public.gensrpg_capture_arena_edit_defense(room,(title->>'id')::uuid,2,array['frog-2']);
  raise exception 'Modification étrangère';
  exception when no_data_found then null; end;
+end$$;
+reset role;
+update gensrpg_capture_private.arena_reigns set acquired_at=now()-interval '25 minutes';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111',true);
+do $$declare room uuid=current_setting('arena.test_room')::uuid;
+ item jsonb=public.gensrpg_capture_arena_reward_list(room,'save-one')->0;
+ prize jsonb;
+begin
+ if item->>'through' is distinct from '2' then raise exception 'Échéance incorrecte'; end if;
+ prize=public.gensrpg_capture_arena_reward_collect(room,(item->>'reign')::uuid,2,'save-one');
+ if prize->>'periods' is distinct from '2' or prize is distinct from
+ public.gensrpg_capture_arena_reward_collect(room,(item->>'reign')::uuid,2,'save-one') then raise exception 'Attribution double'; end if;
+ begin perform public.gensrpg_capture_arena_reward_collect(room,(item->>'reign')::uuid,2,'save-two');
+ raise exception 'Deuxième sauvegarde créditée'; exception when raise_exception then if sqlerrm<>'Récompense déjà attribuée' then raise; end if; end;
+ if public.gensrpg_capture_arena_reward_list(room,'save-one')#>>'{0,pending,0,id}' is distinct from prize->>'id' then raise exception 'Livraison perdue'; end if;
+ perform public.gensrpg_capture_arena_reward_ack((prize->>'id')::uuid,'save-one');
+ if public.gensrpg_capture_arena_reward_list(room,'save-one')#>'{0,pending}' is distinct from '[]'::jsonb then raise exception 'Livraison répétée'; end if;
 end$$;
 rollback;

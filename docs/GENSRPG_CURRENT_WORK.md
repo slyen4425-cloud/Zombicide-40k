@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Récompenses périodiques des champions
+
+START sur #768 `9a2ff5f53ddd5266bde2cc01960ee9a01c674983`, cinq workflows verts. Le test intégré 47673495721 a enregistré la victoire native puis attribué le titre après choix de la défense. Checkpoint `checkpoint/gensrpg-start-capture-arenes-recompenses-20261207`. Configuration du bâtiment dans Exploration #649.
+
+Le champion réclame les intervalles complets depuis Mes arènes. Le cumul continue hors ligne. La conquête suivante arrête le compteur du précédent champion, qui peut réclamer les périodes acquises. Les objets et la monnaie proviennent de la récompense du gardien au moment du défi. Le serveur réserve chaque livraison à une sauvegarde et permet sa reprise après interruption. Le délai de protection et l’édition de la défense n’affectent pas le calcul.
+
 ## 6 décembre 2026 — Défi depuis le bâtiment
 
 Départ sur #767 `1aa3f9ac592b9bf8e88bdc05e888f8ead675013d`. Le test Chromium ouvre le défi depuis l’intérieur configuré, choisit une créature vérifiée et transmet une compétence. Le test PostgreSQL utilise la position officielle du salon. La présence est renouvelée toutes les dix secondes pendant le jeu et expire après trente-cinq secondes. Le délai de réponse reste de soixante secondes. Aucune modification du délai de protection choisi par le créateur.

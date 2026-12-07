@@ -94,6 +94,22 @@ create table gensrpg_capture_private.arena_service_presence(
 );
 alter table gensrpg_capture_private.arena_service_presence enable row level security;
 revoke all on gensrpg_capture_private.arena_service_presence from public,anon,authenticated;
+
+alter table gensrpg_capture_private.arena_challenges add column reward_minutes bigint, add column reward jsonb;
+create table gensrpg_capture_private.arena_reigns(
+ id uuid primary key default gen_random_uuid(), arena uuid not null references gensrpg_capture_private.champion_arenas on delete cascade,
+ champion uuid not null references auth.users on delete cascade, acquired_at timestamptz not null, ended_at timestamptz,
+ minutes bigint not null check(minutes between 1 and 150119987579), reward jsonb not null, claimed bigint not null default 0
+);
+create unique index arena_one_reward_reign on gensrpg_capture_private.arena_reigns(arena) where ended_at is null;
+create table gensrpg_capture_private.arena_prizes(
+ id uuid primary key default gen_random_uuid(), reign uuid not null references gensrpg_capture_private.arena_reigns on delete cascade,
+ through_period bigint not null, periods bigint not null check(periods>0), save_id text not null check(length(save_id) between 1 and 130),
+ acknowledged boolean not null default false, unique(reign,through_period)
+);
+alter table gensrpg_capture_private.arena_reigns enable row level security;
+alter table gensrpg_capture_private.arena_prizes enable row level security;
+revoke all on gensrpg_capture_private.arena_reigns,gensrpg_capture_private.arena_prizes from public,anon,authenticated;
 create function gensrpg_capture_private.arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
 language plpgsql security definer set search_path='' as $$
 declare
@@ -143,10 +159,10 @@ begin
  then raise exception 'Entre dans le bâtiment de l’arène pour défier le gardien'; end if;
  update gensrpg_capture_private.arena_challenges set phase='expired' where arena=title.id and phase in ('invited','live','ai','won')
  and (expires_at<=stamp or not gensrpg_capture_private.arena_member(room,challenger));
- insert into gensrpg_capture_private.arena_challenges(arena,room,challenger,defender,revision,defense,phase,cooldown,invitation_until,expires_at,request,challenger_team)
+ insert into gensrpg_capture_private.arena_challenges(arena,room,challenger,defender,revision,defense,phase,cooldown,invitation_until,expires_at,request,challenger_team,reward_minutes,reward)
  values(title.id,p_room,auth.uid(),title.champion_id,title.revision,coalesce(title.defense,guardian),
  case when gensrpg_capture_private.arena_present(p_room,title.champion_id) then 'invited' else 'ai' end,
- (spec->>'protectionMinutes')::bigint,stamp+interval '60 seconds',stamp+interval '1 hour',p_request,team) returning id into result;
+ (spec->>'protectionMinutes')::bigint,stamp+interval '60 seconds',stamp+interval '1 hour',p_request,team,(spec->>'rewardIntervalMinutes')::bigint,guardian->'npc'->'trainerReward') returning id into result;
  return result;
 end; $$;
 create function public.gensrpg_capture_arena_open(p_room uuid,p_area text,p_building text,p_request uuid,p_members text[]) returns uuid
@@ -216,6 +232,11 @@ begin
  if c.phase<>'won' or c.expires_at<=stamp or title.revision<>c.revision then raise exception 'Victoire vérifiée requise'; end if;
  deadline=stamp+c.cooldown*interval '1 minute';
  update gensrpg_capture_private.champion_arenas set champion_name=(select display_name from public.gensrpg_capture_room_members where room_id=c.room and user_id=c.challenger),champion_id=c.challenger,defense=selected,acquired_at=stamp,protected_until=deadline,revision=revision+1 where id=title.id;
+ update gensrpg_capture_private.arena_reigns set ended_at=stamp where arena=title.id and ended_at is null;
+ if c.reward_minutes>0 and c.reward is not null then
+  insert into gensrpg_capture_private.arena_reigns(arena,champion,acquired_at,minutes,reward)
+  values(title.id,auth.uid(),stamp,c.reward_minutes,c.reward);
+ end if;
  update gensrpg_capture_private.arena_challenges set phase='claimed' where id=c.id;
  return deadline;
 end; $$;
@@ -611,3 +632,68 @@ create function public.gensrpg_capture_arena_heartbeat(p_room uuid) returns json
 language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_heartbeat(p_room) $$;
 revoke all on function gensrpg_capture_private.arena_heartbeat,public.gensrpg_capture_arena_heartbeat from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_heartbeat,public.gensrpg_capture_arena_heartbeat to authenticated;
+
+create function gensrpg_capture_private.arena_reward_periods(r gensrpg_capture_private.arena_reigns)
+returns bigint language sql stable set search_path='' as $$
+ select greatest(0,floor(extract(epoch from (coalesce(r.ended_at,statement_timestamp())-r.acquired_at))/(r.minutes*60))::bigint)
+$$;
+revoke all on function gensrpg_capture_private.arena_reward_periods from public,anon,authenticated;
+
+create function gensrpg_capture_private.arena_reward_list(p_room uuid,p_save text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare result jsonb;
+begin
+ if not gensrpg_capture_private.arena_member(p_room,auth.uid()) then raise exception 'Salon inaccessible'; end if;
+ select coalesce(jsonb_agg(jsonb_build_object('reign',m.id,'buildingId',a.building_id,
+ 'minutes',m.minutes,'through',gensrpg_capture_private.arena_reward_periods(m),'claimed',m.claimed,
+ 'reward',m.reward,'pending',(select coalesce(jsonb_agg(jsonb_build_object('id',p.id,'periods',p.periods)),'[]')
+ from gensrpg_capture_private.arena_prizes p where p.reign=m.id and p.save_id=p_save and not p.acknowledged)
+ ) order by m.acquired_at),'[]') into result
+ from public.gensrpg_capture_rooms r join gensrpg_capture_private.champion_arenas a on a.owner_id=r.owner_id and a.session_id=r.adventure_session_id and a.world_id=r.world_id
+ join gensrpg_capture_private.arena_reigns m on m.arena=a.id
+ where r.id=p_room and m.champion=auth.uid() and (m.ended_at is null or m.claimed<gensrpg_capture_private.arena_reward_periods(m)
+ or exists(select from gensrpg_capture_private.arena_prizes p where p.reign=m.id and p.save_id=p_save and not p.acknowledged));
+ return result;
+end; $$;
+create function public.gensrpg_capture_arena_reward_list(p_room uuid,p_save text) returns jsonb
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_reward_list(p_room,p_save) $$;
+revoke all on function gensrpg_capture_private.arena_reward_list,public.gensrpg_capture_arena_reward_list from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_reward_list,public.gensrpg_capture_arena_reward_list to authenticated;
+
+create function gensrpg_capture_private.arena_reward_collect(p_room uuid,p_reign uuid,p_through bigint,p_save text) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare m gensrpg_capture_private.arena_reigns; p gensrpg_capture_private.arena_prizes;
+begin
+ if not gensrpg_capture_private.arena_member(p_room,auth.uid()) then raise exception 'Salon inaccessible'; end if;
+ select m0.* into strict m from gensrpg_capture_private.arena_reigns m0
+ join gensrpg_capture_private.champion_arenas a on a.id=m0.arena
+ join public.gensrpg_capture_rooms r on a.owner_id=r.owner_id and a.session_id=r.adventure_session_id and a.world_id=r.world_id
+ where r.id=p_room and m0.id=p_reign and m0.champion=auth.uid() for update of m0;
+ select * into p from gensrpg_capture_private.arena_prizes where reign=m.id and through_period=p_through;
+ if found then
+  if p.save_id<>p_save then raise exception 'Récompense déjà attribuée'; end if;
+ else
+  if p_through is null or p_through<=m.claimed or p_through>gensrpg_capture_private.arena_reward_periods(m)
+  then raise exception 'Période indisponible'; end if;
+  insert into gensrpg_capture_private.arena_prizes(reign,through_period,periods,save_id)
+  values(m.id,p_through,p_through-m.claimed,p_save) returning * into p;
+  update gensrpg_capture_private.arena_reigns set claimed=p_through where id=m.id;
+ end if;
+ return jsonb_build_object('id',p.id,'periods',p.periods);
+end; $$;
+create function public.gensrpg_capture_arena_reward_collect(p_room uuid,p_reign uuid,p_through bigint,p_save text) returns jsonb
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_reward_collect(p_room,p_reign,p_through,p_save) $$;
+revoke all on function gensrpg_capture_private.arena_reward_collect,public.gensrpg_capture_arena_reward_collect from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_reward_collect,public.gensrpg_capture_arena_reward_collect to authenticated;
+
+create function gensrpg_capture_private.arena_reward_ack(p_prize uuid,p_save text) returns void
+language plpgsql security definer set search_path='' as $$
+begin
+ update gensrpg_capture_private.arena_prizes p set acknowledged=true from gensrpg_capture_private.arena_reigns m
+ where p.reign=m.id and m.champion=auth.uid() and p.id=p_prize and p.save_id=p_save;
+ if not found then raise exception 'Récompense indisponible'; end if;
+end; $$;
+create function public.gensrpg_capture_arena_reward_ack(p_prize uuid,p_save text) returns void
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_reward_ack(p_prize,p_save) $$;
+revoke all on function gensrpg_capture_private.arena_reward_ack,public.gensrpg_capture_arena_reward_ack from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_reward_ack,public.gensrpg_capture_arena_reward_ack to authenticated;

@@ -1,3 +1,4 @@
+import {normalizeAdventureTrainerRewardV1} from './adventure-contract-v1.mjs';
 // Capture owns the title for this local AdventureSession. The canonical world
 // supplies the placement; only an already validated Combat result opens a claim.
 function sameArena(a,b) {
@@ -16,7 +17,11 @@ export function recordArenaVictory(session,world,envelope) {
    if(!world.portals?.some(portal=>portal.enabled && portal.sourceAreaId===area.id &&
       portal.targetAreaId===interiorId && portal.trigger?.kind==='object-anchor' &&
       portal.trigger.objectId===building.id)) continue;
-   placements.push({worldId:world.id,areaId:area.id,buildingId:building.id,
+   const interval=declaration.rewardIntervalMinutes;
+   const reward=envelope.snapshot.context.trainerReward;
+   const periodic=Number.isSafeInteger(interval)&&interval>0&&reward?
+    {rewardIntervalMinutes:interval,reward:normalizeAdventureTrainerRewardV1(reward)}:{};
+   placements.push({...periodic,worldId:world.id,areaId:area.id,buildingId:building.id,
     protectionMinutes:declaration.protectionMinutes});
   }
  }
@@ -71,4 +76,46 @@ export function updateArenaDefense({store,sessionId,worldId,areaId,buildingId,in
  store.save({...state,updatedAt:new Date(now).toISOString(),
   arenaTitles:state.arenaTitles.map(entry=>entry===title?updated:entry)});
  return updated;
+}
+
+export function arenaRewardPeriods(title,now){
+ if(!title.champion||!title.reward||!title.rewardIntervalMinutes)return 0;
+ const completed=Math.floor((now-title.champion.acquiredAt)/(title.rewardIntervalMinutes*60000));
+ return Math.max(0,completed-(title.champion.rewardPeriodsClaimed??0));
+}
+
+export function creditArenaReward(state,reward,periods,bestiaryCards){
+ const grant=normalizeAdventureTrainerRewardV1(reward);
+ if(!Number.isSafeInteger(periods)||periods<1)throw Error('Nombre de périodes invalide.');
+ const add=(balance,quantity)=>{
+  const total=balance+periods*quantity;
+  if(!Number.isSafeInteger(total))throw Error('Capacité de l’inventaire dépassée.');
+  return total;
+ };
+ const items={...state.inventory.items};
+ const known=new Set(state.rules.loot.items.map(item=>item.id));
+ for(const {itemId,quantity} of grant.items){
+  const valid=itemId.startsWith('fragment:')?
+   state.rules.fragmentRecruitment?.enabled&&bestiaryCards.some(card=>card.id===itemId.slice(9)):
+   known.has(itemId);
+  if(!valid)throw Error('Objet indisponible dans cette aventure : '+itemId);
+  items[itemId]=add(Object.hasOwn(items,itemId)?items[itemId]:0,quantity);
+ }
+ return {...state.inventory,currency:add(state.inventory.currency,grant.currency),items};
+}
+
+export function collectSoloArenaReward({store,sessionId,worldId,areaId,buildingId,now,bestiaryCards}){
+ const state=store.load();
+ if(state?.status!=='playing'||state.sessionId!==sessionId||state.world.mapRef!==worldId)
+  throw Error('La partie ou le monde a changé.');
+ const title=state.arenaTitles?.find(entry=>sameArena(entry,{worldId,areaId,buildingId}));
+ if(title?.champion?.sessionId!==sessionId)throw Error('Titre indisponible.');
+ const periods=arenaRewardPeriods(title,now);
+ if(!periods)return 0;
+ const inventory=creditArenaReward(state,title.reward,periods,bestiaryCards);
+ const claimed=(title.champion.rewardPeriodsClaimed??0)+periods;
+ store.save({...state,inventory,updatedAt:new Date(now).toISOString(),
+  arenaTitles:state.arenaTitles.map(entry=>entry===title?
+   {...title,champion:{...title.champion,rewardPeriodsClaimed:claimed}}:entry)});
+ return periods;
 }

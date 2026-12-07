@@ -1707,7 +1707,7 @@ $('adventure-open-arenas').addEventListener('click',guarded(()=>{
   $('adventure-arena-empty').hidden=true;
   $('adventure-play-menu').close();
   dialog.showModal();
-  return renderSharedArenas({root,transport:captureRoomTransport,room,session,bestiaryCards:published,world:activePlayingSheet?.world,
+  return renderSharedArenas({root,transport:captureRoomTransport,room,session,store,locks:navigator.locks,bestiaryCards:published,world:activePlayingSheet?.world,
    isCurrent:()=>activeCaptureRoom===room&&dialog.open});
  }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});

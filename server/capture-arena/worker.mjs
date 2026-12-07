@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {loadRegisteredMatchFactory} from './guardian-match.mjs';
+import {loadArenaReferenceSceneFactory} from './reference-scene.mjs';
 
 export function createArenaRpc({url,key,fetcher=fetch}){
  const base=new URL('/rest/v1/rpc/',url);
@@ -29,7 +30,7 @@ export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performan
    const actions={[context.challenger]:game.actions(context.challenger)};
    if(context.phase==='live')actions[context.defender]=game.actions(context.defender);
    const commands=await rpc('exchange',{...identity,p_consumed:consumed,p_display:{
-    time:state.time,distance:state.combat.distance,
+    time:state.time,distance:state.combat.distance,spatial:state.spatial??null,
     entities:(state.combat.combatEntities??[]).map(({id,kind,protectedActorId,hp,maxHp,label})=>({id,kind,protectedActorId,hp,maxHp,label})),
     actions,sides:state.sides,roster:Object.fromEntries(Object.entries(state.roster??{}).map(([id,team])=>[id,{
      activeMemberId:team.activeMemberId,voluntarySwitchCooldownRemainingMs:team.voluntarySwitchCooldownRemainingMs,
@@ -94,8 +95,12 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const {SUPABASE_URL:url,SUPABASE_SERVICE_ROLE_KEY:key,ARENA_RUNTIME_ROOT:root}=process.env;
  if(!url||!key||!root)throw Error('Configuration du service d’arbitrage incomplète');
  const manifest=JSON.parse(await readFile(resolve(root,'manifest.json'),'utf8'));
- const createMatch=await loadRegisteredMatchFactory({combatRoot:resolve(root,'combat'),
-  encounterBundle:resolve(root,'encounter-bundle.json'),combatSha:manifest.combatSha});
+ const spatialMode=process.env.ARENA_SPATIAL_MODE??'disabled';
+ if(!['disabled','reference-v1'].includes(spatialMode))throw Error('Mode spatial serveur inconnu');
+ const combatRoot=resolve(root,'combat');
+ const createSpatialFrame=spatialMode==='reference-v1'?await loadArenaReferenceSceneFactory(combatRoot):null;
+ const createMatch=await loadRegisteredMatchFactory({combatRoot,
+  encounterBundle:resolve(root,'encounter-bundle.json'),combatSha:manifest.combatSha,createSpatialFrame});
  const stop=new AbortController();
  process.once('SIGTERM',()=>stop.abort());
  process.once('SIGINT',()=>stop.abort());

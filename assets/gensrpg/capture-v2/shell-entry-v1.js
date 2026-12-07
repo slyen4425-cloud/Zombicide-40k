@@ -179,6 +179,15 @@
       let editorDoc;
       try{editorDoc=nativeFrame.contentDocument;}catch{return;}
       if(!editorDoc)return; // Cross-origin previews remain isolated.
+      // Sculpt can be reached directly or through World Builder navigation in
+      // the same native iframe. The Lab owns its own presentation receiver.
+      if(VIEWS[nativeKind]?.family==='exploration'){
+        const universeId=selectedUniverse?.id;
+        void import(new URL('assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs',base).href)
+          .then(module=>frame===nativeFrame&&current===nativeKind&&editorDoc===nativeFrame.contentDocument
+            ?module.publishCaptureExplorationWindowThemeV1(root,nativeFrame,universeId):false)
+          .catch(error=>console.warn('Habillage test Exploration indisponible',error));
+      }
       // Parent document events do not bubble out of an iframe. Reuse the
       // existing creator audio player, not the editor's gameplay audio.
       // Native navigation's existing aria-pressed state is the explicit

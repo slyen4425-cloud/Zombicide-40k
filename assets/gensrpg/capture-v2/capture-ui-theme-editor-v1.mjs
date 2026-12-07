@@ -27,7 +27,7 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
  function update(key,value,scope='menu'){
   const next={...splitCaptureUiThemeV1(draft)},part={...(scope==='game'?next.gameTypography:scope==='gameWindow'?gameWindowValues():next)};
   if(value===undefined)delete part[key];else part[key]=value;
-  draft=normalizeCaptureUiThemeV1(scope==='game'?{...next,gameTypography:part}:scope==='gameWindow'?{...next,gameWindow:part}:part);refresh();
+  draft=normalizeCaptureUiThemeV1(scope==='game'?{...next,gameTypography:part}:scope==='gameWindow'?{...next,gameWindow:part}:part);controls.forEach(sync=>sync());refresh();
  }
  function field(key,label,type,defaultValue,options,scope='menu',parent=fields){
   const row=make('label',label+' ');const enable=make('input');enable.type='checkbox';

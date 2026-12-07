@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : défense automatique et compétences de réserve (C2, NON GREEN)
+
+- START `81a8ebecdf9e311001173d0a4449c4ee65c29395` (#779 GREEN 5/5, 47872648364), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-reserve-targeting-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-ai-2026-12-07`. Branche `work/capture-arenes-ai-20261207`.
+- Réutiliser le contrôleur tactique officiel et les réactions sur attaques libérées, avec le profil par défaut du Labo Combat. Pour les cibles explicites de réserve, non prises en charge par ce contrôleur, politique minimale dans l'adaptateur : choisir une cible native valide dans l'ordre des compétences et du banc ; pour un relais, privilégier une réserve KO ou blessée, pas de remplacement gratuit d'une réserve indemne. Même lancement/résolution native que les joueurs. Aucun calcul de dégâts, aucune mutation SQL/main/pins/PWA. Pas de nouvel éditeur IA.
+- Tests : IA lance la liane sur une réserve adverse et applique les marqueurs à l'impact, relais réanime son propre banc, aucun pilotage IA en défense live, soin personnel via tactique native. Les collisions géométriques et le HUD complet sont distincts ; test réseau réel requis.
+
 ## 7 décembre 2026 — Arènes : compétences ciblant une réserve (C2, NON GREEN)
 
 - START `64bb8191be3e9feec26278a7466c25b5a98e6a18` (#778 GREEN 5/5, 47867560568), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-switch-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-reserve-targeting-2026-12-07`. Branche `work/capture-arenes-reserve-targeting-20261207`.

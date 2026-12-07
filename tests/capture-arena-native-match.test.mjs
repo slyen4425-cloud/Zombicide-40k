@@ -196,3 +196,80 @@ test('native hit interruption cancels a preparing voluntary switch without start
   assert.ok(game.actions('Noé').includes('arena:switch:reserve'));
  }finally{game.dispose();}
 });
+
+function reserveSource({dodge=false,change=false}={}){
+ const data=source();
+ data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,energyChargeAmount:0}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f])),
+  reserve:{...data.fighterConfigs.reserve,maxHp:100,initialHp:100,energyChargeAmount:0},
+  ally:{...data.fighterConfigs.reserve,id:'ally',maxHp:100,initialHp:0,energyChargeAmount:0}};
+ data.roster.teams.player.members.push({id:'ally',creatureId:'ally',displayName:'Allié',fighterConfigId:'ally'});
+ const base={form:'beam',approachMode:'none',energyCost:6,preparationMs:2200,travelMs:800,recoveryMs:0,cooldownMs:0,
+  maxUsesPerCombat:1,allowedDistances:['short','medium','long'],targetLocations:['reserve'],
+  effect:{damage:0,heal:0,interruptsPreparation:false,stunMs:0,tags:[]}};
+ const vine=normalizeSkillDefinition({...base,id:'vine-test',name:'Liane',category:'offensive',element:'nature',
+  targetRelations:['enemy'],effects:[{kind:'force_reserve_switch',targetScope:'target'},
+   {kind:'apply_marker',targetScope:'target',marker:{id:'ronce-test',name:'Ronce',polarity:'detrimental',permanent:true,maxStacks:5},charges:2}]});
+ const relay=normalizeSkillDefinition({...base,id:'relay-test',name:'Relève',category:'heal',form:'self',element:'light',
+  preparationMs:1200,travelMs:0,energyCost:8,targetRelations:['ally'],effects:[{kind:'ally_reserve_relay',targetScope:'target',
+  healAmount:100,outgoingDamagePct:20,durationMs:30000}]});
+ data.skills={...data.skills,[vine.id]:vine,[relay.id]:relay};
+ data.skillIdsByActor={player:[vine.id,relay.id,'fireball'],opponent:['fireball']};
+ data.skillIdsByRosterMember={player:{player:data.skillIdsByActor.player,ally:['fireball']},opponent:{opponent:['fireball'],reserve:['fireball']}};
+ if(dodge)data.gameOptions={dodge:{enabled:true,maxCharges:1,rechargeMs:20000,activeWindowMs:10000}};
+ if(change)data.recallPreparationMs=1000;
+ return data;
+}
+const vineCommand='arena:reserve:vine-test:enemy:reserve';
+const relayCommand='arena:reserve:relay-test:own:ally';
+test('reserve force switch is paid once, takes the native cast time and rejects forged or own targets',()=>{
+ const game=create({source:reserveSource(),challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(game.actions('Léa').includes(vineCommand));
+  assert.ok(!game.actions('Léa').includes('vine-test'));
+  assert.ok(!game.actions('Noé').includes(vineCommand));
+  assert.throws(()=>game.useSkill('Noé',vineCommand),/indisponible/);
+  assert.throws(()=>game.useSkill('Léa','arena:reserve:vine-test:own:ally'),/indisponible/);
+  assert.throws(()=>game.useSkill('Léa','arena:reserve:vine-test:enemy:fake'),/indisponible/);
+  assert.equal(game.useSkill('Léa',vineCommand),true);
+  assert.equal(game.snapshot().combat.fighters.player.energy,14);
+  for(let n=0;n<59;n++)game.step();
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'opponent');
+  game.step();
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'reserve');
+  const state=game.snapshot().combat;
+  assert.equal(state.fighters.player.energy,14);
+  assert.equal(state.fighters.player.skillUseCounts['vine-test'],1);
+  assert.equal(state.fighters.opponent.statusEffects.find(x=>x.definition.id==='marker:ronce-test')?.stacks,2);
+  assert.equal(game.snapshot().roster.opponent.voluntarySwitchCooldownRemainingMs,0);
+ }finally{game.dispose();}
+});
+test('native dodge or a changed active anchor prevents a pending reserve cast from forcing a switch',()=>{
+ for(const mode of ['dodge','change']){
+  const game=create({source:reserveSource({[mode]:true}),challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.equal(game.useSkill('Léa',vineCommand),true);
+   assert.equal(game.useSkill('Noé',mode==='dodge'?'capture-game-dodge':'arena:switch:reserve'),true);
+   for(let n=0;n<70;n++)game.step();
+   assert.equal(game.snapshot().roster.opponent.activeMemberId,mode==='dodge'?'opponent':'reserve');
+   assert.ok(!game.snapshot().combat.fighters.opponent.statusEffects.some(x=>x.definition.id==='marker:ronce-test'));
+  }finally{game.dispose();}
+ }
+});
+test('native allied reserve relay revives only the selected own reserve and preserves its authored buff',()=>{
+ const game=create({source:reserveSource(),challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(game.actions('Léa').includes(relayCommand));
+  assert.ok(!game.actions('Léa').includes('arena:switch:ally'));
+  assert.throws(()=>game.useSkill('Léa','arena:reserve:relay-test:enemy:reserve'),/indisponible/);
+  assert.equal(game.useSkill('Léa',relayCommand),true);
+  for(let n=0;n<23;n++)game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'player');
+  for(let n=0;n<10;n++)game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'ally');
+  assert.equal(game.snapshot().combat.fighters.player.hp,100);
+  assert.equal(game.snapshot().combat.fighters.player.statusEffects.find(x=>x.definition.kind==='outgoing_damage_modifier')?.definition.modifierPct,20);
+  assert.ok(game.snapshot().roster.player.voluntarySwitchCooldownRemainingMs>0);
+  assert.ok(!game.actions('Léa').includes(relayCommand));
+ }finally{game.dispose();}
+});

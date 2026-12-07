@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : réactions défensives natives (C2, NON GREEN)
+
+- START `51586779691d744d8de4061ca7984ed949ca83d8` (#774 GREEN 4/4 dont 47841062588 et 47841062435). Main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-worker-parallel-green-2026-12-07` et `checkpoint/gensrpg-start-capture-arenes-reactions-2026-12-07`. Branche `work/capture-arenes-reactions-20261207`.
+- Périmètre : adaptateur serveur Capture + panneau provisoire, réutiliser les contrats Combat de réaction personnelle, charge et fenêtre et `CombatRuntime.activateRechargeableReaction`. Autorité serveur, aucun calcul de dégâts ou recharge ajouté ; aucune modification SQL, des pins, de main ou de la PWA. Les mouvements spatiaux, collisions et l’interface Combat native restent un lot distinct.
+- Tests RED/GREEN du moteur natif : esquive sur attaque réelle, charge personnalisée et retour, interdiction spectateur/IA, option désactivée, héritage historique. Recette des commandes depuis le navigateur et CI native, PostgreSQL, frontières. Risques : latence de la commande et fenêtre courte ; recette à deux appareils nécessaire avant validation. Pas de publication.
+
 ## 7 décembre 2026 — Arènes : arbitrage simultané borné (C2, NON GREEN)
 
 - START `111e2a3563a4e24a2140c370c54064c550963394` (#773, cinq workflows verts) ; main observé `b368b0c032a15226db3ca7ce18756c44b2721507`. Checkpoint `checkpoint/gensrpg-start-capture-arenes-worker-parallel-2026-12-07`, branche `work/capture-arenes-worker-parallel-20261207`. Aucun merge, pin public ou déploiement de production : recette labo avant publication, demandée par l’auteur.

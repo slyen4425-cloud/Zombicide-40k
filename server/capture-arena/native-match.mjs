@@ -14,6 +14,7 @@ export async function loadNativeMatchFactory(combatRoot){
   contract('capture-game-options-v1'),contract('capture-creature-defensive-reaction-v1')]);
 
  const {normalizeCombatCommandDefinition,configureCombatRecallCommandsV1}=await contract('combat-command-definition');
+ const {COMBAT_DISTANCES}=await contract('skill-definition');
  const switchDefinition=normalizeCombatCommandDefinition(JSON.parse(await readFile(resolve(combatRoot,'data/combat/commands/switch.command.json'),'utf8')));
  return function createMatch({source,challenger,defender,phase}){
   if(!challenger||!['ai','live'].includes(phase)||(phase==='live'&&(!defender||defender===challenger)))
@@ -92,6 +93,21 @@ export async function loadNativeMatchFactory(combatRoot){
       if(commandId.length<=200)commands.set(commandId,{skill,targetRef,staged});
      }
     }
+   }
+   return commands;
+  }
+  // Only expose neighboring distances, based on the current authoritative
+  // state. Native preview and commit own energy, movement restrictions and
+  // movement-triggered effects. This is the discrete Combat distance model,
+  // not free movement or a geometry/collision claim.
+  function movementCommands(actorId){
+   const commands=new Map();
+   const state=session.snapshot();
+   if(runtime.hasActiveActionFor(actorId)||!(state.fighters[actorId]?.hp>0))return commands;
+   const index=COMBAT_DISTANCES.indexOf(state.distance);
+   for(const [id,delta] of [['arena:move:closer',-1],['arena:move:farther',1]]){
+    const distance=COMBAT_DISTANCES[index+delta];
+    if(distance&&session.previewMovement(actorId,distance).ok)commands.set(id,distance);
    }
    return commands;
   }
@@ -219,6 +235,13 @@ export async function loadNativeMatchFactory(combatRoot){
      settle();
      return result.ok;
     }
+    if(skillId.startsWith('arena:move:')){
+     const distance=movementCommands(actorId).get(skillId);
+     if(!distance)throw Error('Déplacement indisponible');
+     const result=session.move(actorId,distance);
+     settle();
+     return result.ok;
+    }
     if(skillId.startsWith('arena:switch:')){
      const command=switchCommands(actorId).get(skillId);
      if(!command)throw Error('Compétence indisponible');
@@ -244,7 +267,7 @@ export async function loadNativeMatchFactory(combatRoot){
     const actorId=actorFor(player);
     if(!actorId)return [];
     const reaction=reactionFor(actorId);
-    return [...activeSkillCommands(actorId).keys(),...reserveCommands(actorId).keys(),...switchCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
+    return [...activeSkillCommands(actorId).keys(),...reserveCommands(actorId).keys(),...switchCommands(actorId).keys(),...movementCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}

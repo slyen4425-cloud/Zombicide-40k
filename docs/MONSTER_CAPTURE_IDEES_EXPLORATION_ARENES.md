@@ -72,7 +72,7 @@ Les duels ordinaires feront l’objet d’un chantier distinct. L’équipe pré
 
 Le créateur envisage qu’une arène puisse attribuer à son champion une récompense spécifique toutes les **X unités de temps**. Prévoir dans la conception un réglage par arène pour activer cette règle, choisir la récompense dans le catalogue du jeu et fixer son intervalle. Sa nature, sa quantité et sa cadence restent ouvertes.
 
-Exemple de règle à valider : pour un intervalle choisi par l’auteur, un joueur doit rester champion pendant un intervalle complet pour acquérir la première récompense. La perte du titre clôt sa période de possession et ouvre celle du vainqueur. Une reconnexion ou deux appareils ne doivent jamais attribuer deux fois la même échéance. Restent à décider le cumul hors ligne, son plafond et le mode de remise, automatique ou à réclamer.
+Dans la version en développement, l’auteur saisit un intervalle en minutes sur le bâtiment. Zéro désactive la règle. La récompense reprend la monnaie et les objets définis pour le gardien. Le premier intervalle commence à la conquête, lorsque le vainqueur enregistre sa défense. Chaque intervalle complet donne droit à une récompense, y compris hors connexion. Le joueur peut réclamer plusieurs périodes dans « Mes arènes ». La perte du titre clôt le mandat et conserve les périodes déjà acquises. En monde partagé, le serveur calcule les échéances et attribue le versement à une seule sauvegarde. Une interruption permet de reprendre la livraison dans cette sauvegarde.
 
 ### Responsabilités et vérifications prévues
 

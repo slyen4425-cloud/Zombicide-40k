@@ -255,3 +255,11 @@ test('official showcase audio is scoped, uses canonical IDs and honors personal 
  assert.match(shell,/if\(next\)creatorOwner\?\.leaveHome\(\);\s*else creatorOwner\?\.enterHome\(\)/);
  assert.match(shell,/editorDoc\.removeEventListener\('fullscreenchange',syncTesting\)/);
 });
+
+test('native Combat test suspends menu ambience with or without fullscreen',()=>{
+ const shell=read('shell-entry-v1.js');
+ assert.match(shell,/editorDoc\.querySelector\('\[data-capture-preview-shell\]'\)/);
+ assert.match(shell,/!combatPreview\.hidden\|\|combatPreview\.dataset\.landscapeRequired==='true'/);
+ assert.match(shell,/observe\(combatPreview,\{attributes:true,attributeFilter:\['hidden','data-landscape-required'\]\}\)/);
+ assert.match(shell,/watcher\?\.disconnect\(\)/);
+});

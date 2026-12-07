@@ -71,3 +71,13 @@ test('game windows can override shared background without changing menus or old 
  assert.throws(()=>normalizeCaptureUiThemeV1({gameWindow:{windowImage:'https://example.com/image.png'}}));
  assert.throws(()=>normalizeCaptureUiThemeV1({gameWindow:{opacity:10}}));
 });
+
+import {resolveCaptureExplorationWindowThemeV1} from '../assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs';
+test('native Exploration receives only the independent game window presentation and real image bytes',async()=>{
+ const id='12345678-1234-1234-1234-123456789abc',blob=new Blob(['fixture'],{type:'image/png'});
+ const theme={windowBg:'#ffffff',gameTypography:{text:'#123456'},gameWindow:{windowBg:'#abcdef',opacity:65,windowImage:id}};
+ const reads=[];
+ const resolved=await resolveCaptureExplorationWindowThemeV1(theme,async value=>{reads.push(value);return {kind:'windowImage',blob};});
+ assert.deepEqual(resolved,{windowBg:'#abcdef',opacity:65,windowImage:blob});assert.deepEqual(reads,[id]);
+ assert.deepEqual(await resolveCaptureExplorationWindowThemeV1({...theme,gameWindow:{}},()=>{throw Error('unnecessary media read');}),{});
+});

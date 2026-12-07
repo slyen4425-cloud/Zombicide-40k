@@ -26,15 +26,26 @@ export async function loadNativeMatchFactory(combatRoot){
   const options=normalizeCaptureGameOptionsV1(source.gameOptions);
   const switchCommand=configureCombatRecallCommandsV1({switch:switchDefinition},source.recallPreparationMs).switch;
   let time=0,tick=null,verdict=null,disposed=false;
+  const pendingReserve=new Map();
   const runtime=createCombatRuntime({session,now:()=>time,
    setTimer:callback=>{tick=callback;return 1;},clearTimer:()=>{tick=null;},
    onResolved(resolution){
     if(resolution.actionType==='command'&&resolution.commandKind==='switch'&&resolution.ok&&resolution.outcome==='completed')
      roster.applyCommandResolution(resolution.actorId,resolution);
-   }});
+    const intent=pendingReserve.get(resolution.actorId);
+    if(intent&&resolution.actionType==='skill'&&resolution.skillId===intent.skill.id&&resolution.targetId===intent.targetId){
+     pendingReserve.delete(resolution.actorId);
+     if(resolution.ok&&resolution.outcome==='hit')roster.useSkillOnTarget({
+      actorId:resolution.actorId,skill:intent.skill,targetRef:intent.targetRef,
+      expectedActiveMemberId:intent.expectedActiveMemberId,completedResolution:resolution
+     });
+    }
+   },
+   onInterrupted(result){pendingReserve.delete(result.action?.actorId);}
+  });
   const roster=createRosterSession({combatSession:session,roster:source.roster,
    fighterConfigs:source.fighterConfigs,battleFormat:source.battleFormat,recallCooldownMs:options.recallCooldownMs,
-   cancelActiveActionForForcedSwitch:actorId=>runtime.cancelActionsForActor(actorId)});
+   cancelActiveActionForForcedSwitch:actorId=>{pendingReserve.delete(actorId);runtime.cancelActionsForActor(actorId);}});
   const current=id=>roster.snapshot()[id].activeMemberId;
   const skills=id=>source.skillIdsByRosterMember?.[id]?.[current(id)]??source.skillIdsByActor[id];
   const legacySkill=buildCaptureDodgeReactionSkillV1(options);
@@ -55,6 +66,28 @@ export async function loadNativeMatchFactory(combatRoot){
     const self=allowed(actorId),opponent=allowed(rival);
     if(opponent)commands.set(id,{skill,targetId:rival});
     if(self)commands.set(opponent?'arena:self:'+id:id,{skill,targetId:actorId});
+   }
+   return commands;
+  }
+  // Reserve permissions, cooldown and costs are checked by the native roster.
+  // Wire identifiers are derived from existing skill and member identifiers.
+  function reserveCommands(actorId){
+   const commands=new Map();
+   if(runtime.hasActiveActionFor(actorId))return commands;
+   const teams=roster.snapshot();
+   for(const id of skills(actorId)){
+    const skill=source.skills[id];
+    if(!skill?.targetLocations?.includes('reserve')||skill.echoCopy)continue;
+    for(const teamId of [local,enemy]){
+     for(const member of teams[teamId].members){
+      if(member.id===teams[teamId].activeMemberId)continue;
+      const targetRef={scope:'reserve',teamId,memberId:member.id};
+      const staged=roster.prepareSkillOnTarget({actorId,targetRef,skill});
+      if(!staged.ok)continue;
+      const commandId='arena:reserve:'+encodeURIComponent(id)+':'+(actorId===teamId?'own':'enemy')+':'+encodeURIComponent(member.id);
+      if(commandId.length<=200)commands.set(commandId,{skill,targetRef,staged});
+     }
+    }
    }
    return commands;
   }
@@ -116,6 +149,7 @@ export async function loadNativeMatchFactory(combatRoot){
    const eliminated=new Set();
    for(const id of [local,enemy]){
     if(session.snapshot().fighters[id].hp>0)continue;
+    pendingReserve.delete(id);
     runtime.cancelActionsForActor(id);
     const result=roster.replaceKnockedOut(id);
     if(!result.ok)throw Error('Remplacement impossible');
@@ -155,6 +189,18 @@ export async function loadNativeMatchFactory(combatRoot){
      settle();
      return result.ok;
     }
+    if(skillId.startsWith('arena:reserve:')){
+     const command=reserveCommands(actorId).get(skillId);
+     if(!command)throw Error('Compétence indisponible');
+     const {skill,targetRef,staged}=command;
+     const intent={skill,targetRef,targetId:staged.targetId,expectedActiveMemberId:staged.expectedActiveMemberId};
+     // Register before startSkill: zero-duration skills can resolve synchronously.
+     pendingReserve.set(actorId,intent);
+     const result=runtime.startSkill({actorId,targetId:staged.targetId,skill:staged.skill});
+     if(!result.ok&&pendingReserve.get(actorId)===intent)pendingReserve.delete(actorId);
+     settle();
+     return result.ok;
+    }
     const command=activeSkillCommands(actorId).get(skillId);
     if(!command)throw Error('Compétence indisponible');
     const result=runtime.startSkill({actorId,...command});
@@ -166,7 +212,7 @@ export async function loadNativeMatchFactory(combatRoot){
     const actorId=actorFor(player);
     if(!actorId)return [];
     const reaction=reactionFor(actorId);
-    return [...activeSkillCommands(actorId).keys(),...switchCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
+    return [...activeSkillCommands(actorId).keys(),...reserveCommands(actorId).keys(),...switchCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}

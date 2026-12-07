@@ -52,23 +52,37 @@ export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performan
  }finally{game?.dispose();}
 }
 
-export async function runWorker({rpc,createMatch,combatSha,signal}){
- while(!signal.aborted){
-  let ticket;
-  try{
-   ticket=await rpc('take_match',{p_sha:combatSha});
-   if(ticket)await arbitrate({ticket,createMatch,rpc,signal});
-   else await delay(1000,undefined,{signal});
-  }catch(error){
-   if(ticket){
-    try{await rpc('finish_match',{p_challenge:ticket.context.challengeId,p_lease:ticket.lease,p_verdict:'expired'});}
-    catch{/* A lost lease expires on the next pickup. */}
+// Each lane owns one leased native match; the database remains the single
+// authority for assignment and verdict. No match state is shared between lanes.
+export async function runWorker({rpc,createMatch,combatSha,signal,concurrency=4}){
+ if(!Number.isSafeInteger(concurrency)||concurrency<1||concurrency>16)
+  throw RangeError('Capacité de concurrence invalide (1 à 16)');
+ async function expire(ticket){
+  try{await rpc('finish_match',{p_challenge:ticket.context.challengeId,p_lease:ticket.lease,p_verdict:'expired'});}
+  catch{/* A lost lease expires on the next pickup. */}
+ }
+ async function pause(){
+  try{await delay(1000,undefined,{signal});}
+  catch(error){if(!signal.aborted)throw error;}
+ }
+ async function lane(){
+  while(!signal.aborted){
+   let ticket;
+   try{
+    ticket=await rpc('take_match',{p_sha:combatSha});
+    if(!ticket){await pause();continue;}
+    const verdict=await arbitrate({ticket,createMatch,rpc,signal});
+    // An interrupted in-memory match cannot be resumed by another process.
+    if(!verdict)await expire(ticket);
+   }catch(error){
+    if(ticket)await expire(ticket);
+    if(signal.aborted)return;
+    console.error(error.message);
+    await pause();
    }
-   if(signal.aborted)return;
-   console.error(error.message);
-   await delay(1000);
   }
  }
+ await Promise.all(Array.from({length:concurrency},()=>lane()));
 }
 
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
@@ -80,5 +94,6 @@ if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.u
  const stop=new AbortController();
  process.once('SIGTERM',()=>stop.abort());
  process.once('SIGINT',()=>stop.abort());
- await runWorker({rpc:createArenaRpc({url,key}),createMatch,combatSha:manifest.combatSha,signal:stop.signal});
+ await runWorker({rpc:createArenaRpc({url,key}),createMatch,combatSha:manifest.combatSha,signal:stop.signal,
+  concurrency:process.env.ARENA_WORKER_CONCURRENCY===undefined?4:Number(process.env.ARENA_WORKER_CONCURRENCY)});
 }

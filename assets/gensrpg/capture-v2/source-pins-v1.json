@@ -3,16 +3,16 @@
   "combat": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "main",
-    "sha": "1532cafca59ec023334d7fdd5d639af2dbec6d27",
+    "sha": "c751d0d3fe1f82aa58f6e949e268709aa0c79eb2",
     "path": "vendor/combat-lab/",
-    "certifiedCiRun": 47279700807
+    "certifiedCiRun": 47798015072
   },
   "exploration": {
     "repository": "slyen4425-cloud/laboratoire_dynamique_exploration-",
     "ref": "main",
-    "sha": "8053b20b278c1801565158b5ce8dc760bd3b36af",
+    "sha": "6e69fe89d8a3e643f5460304b1ea9011765ac298",
     "path": "vendor/exploration-lab/",
-    "certifiedCiRun": 47651273740
+    "certifiedCiRun": 47797988035
   },
   "legacyCaptureRuntime": false,
   "featuresDeferred": [

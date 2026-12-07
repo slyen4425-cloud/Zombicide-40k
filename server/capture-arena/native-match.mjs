@@ -5,7 +5,7 @@ import {pathToFileURL} from 'node:url';
 // combatRoot is the immutable release directory selected by the service.
 export async function loadNativeMatchFactory(combatRoot){
  const load=file=>import(pathToFileURL(resolve(combatRoot,'src/core/combat',file+'.js')).href);
- const [{createCombatSession},{createCombatRuntime},{createRosterSession},{createBattleActorAiController}]=
+ const [{createCombatSession},{createCombatRuntime},{createRosterSession},{createBattleActorAiController,CAPTURE_AI_TACTICS_V1_DEFAULT}]=
   await Promise.all(['combat-session','combat-runtime','roster-session','battle-actor-ai-controller'].map(load));
  const {isSkillTargetAllowed}=await load('targeting');
  const contract=file=>import(pathToFileURL(resolve(combatRoot,'src/contracts',file+'.js')).href);
@@ -41,7 +41,11 @@ export async function loadNativeMatchFactory(combatRoot){
      });
     }
    },
-   onInterrupted(result){pendingReserve.delete(result.action?.actorId);}
+   onInterrupted(result){pendingReserve.delete(result.action?.actorId);},
+   onRelease({action}){
+    if(phase==='ai'&&action.targetId===enemy&&action.actorId!==enemy)
+     ensureController().observeRelease({action,elapsedMs:session.snapshot().elapsedMs});
+   }
   });
   const roster=createRosterSession({combatSession:session,roster:source.roster,
    fighterConfigs:source.fighterConfigs,battleFormat:source.battleFormat,recallCooldownMs:options.recallCooldownMs,
@@ -118,10 +122,10 @@ export async function loadNativeMatchFactory(combatRoot){
     const skill=personal.type==='dodge'?buildCaptureDodgeReactionSkillV1({...options,
      dodge:{enabled:true,maxCharges:personal.maxCharges,rechargeMs:personal.rechargeMs,
       activeWindowMs:personal.activeWindowMs}}):null;
-    return {skill,recharge:{actionId,maxCharges:personal.maxCharges,rechargeMs:personal.rechargeMs},
+    return {type:personal.type,skill,recharge:{actionId,maxCharges:personal.maxCharges,rechargeMs:personal.rechargeMs},
      activeWindowMs:personal.activeWindowMs};
    }
-   return legacySkill?{skill:legacySkill,recharge:{actionId:legacySkill.id,
+   return legacySkill?{type:'dodge',skill:legacySkill,recharge:{actionId:legacySkill.id,
     maxCharges:options.dodge.maxCharges,rechargeMs:options.dodge.rechargeMs},
     activeWindowMs:captureDodgeActiveWindowMsV1(options)}:null;
   }
@@ -135,15 +139,48 @@ export async function loadNativeMatchFactory(combatRoot){
   for(const id of [local,enemy]){
    if(!current(id)||!skills(id)?.length||!(session.snapshot().fighters[id]?.hp>0))throw Error('Équipe invalide');
   }
-  let controller=null,controlledMember=null;
-  function defend(){
+  let controller=null,controlledMember=null,activeAiSkills=[];
+  function ensureController(){
    const member=current(enemy);
-   if(member!==controlledMember){
+   if(!controller||member!==controlledMember){
+    // The native AI scores active skills. Reserve-only skills must NEVER be
+    // resolved against an active slot: the explicit roster transaction owns them.
+    const all=skills(enemy);
+    activeAiSkills=all.filter(id=>source.skills[id]?.echoCopy||
+     (source.skills[id]?.targetLocations??['active']).includes('active'));
     controller=createBattleActorAiController({session,runtime,actorId:enemy,
-     targetIds:[local],skillIds:skills(enemy),skillsById:source.skills});
+     targetIds:[local],skillIds:activeAiSkills.length?activeAiSkills:all,skillsById:source.skills,
+     tactics:CAPTURE_AI_TACTICS_V1_DEFAULT,dodge:reactionFor(enemy)});
     controlledMember=member;
    }
-   controller.takeTurn();
+   return controller;
+  }
+  function startReserve(actorId,{skill,targetRef,staged}){
+   const intent={skill,targetRef,targetId:staged.targetId,expectedActiveMemberId:staged.expectedActiveMemberId};
+   pendingReserve.set(actorId,intent);
+   const result=runtime.startSkill({actorId,targetId:staged.targetId,skill:staged.skill});
+   if(!result.ok&&pendingReserve.get(actorId)===intent)pendingReserve.delete(actorId);
+   return result.ok;
+  }
+  function defend(){
+   const ai=ensureController();
+   const reaction=ai.maybeDodge({elapsedMs:session.snapshot().elapsedMs});
+   if(reaction.status==='dodged'||reaction.status==='defended')return;
+   if(runtime.hasActiveActionFor(enemy)){
+    if(activeAiSkills.length)ai.takeTurn();
+    return;
+   }
+   // Explicit bench targeting is a selection policy, not a second resolver.
+   // Native previews reject unavailable members, costs, cooldown and relations.
+   const teams=roster.snapshot();
+   for(const command of reserveCommands(enemy).values()){
+    if(command.skill.effects?.some(effect=>effect.kind==='ally_reserve_relay')){
+     const member=teams[command.targetRef.teamId].members.find(entry=>entry.id===command.targetRef.memberId);
+     if(!member||member.hp>=member.maxHp)continue;
+    }
+    if(startReserve(enemy,command))return;
+   }
+   if(activeAiSkills.length)ai.takeTurn();
   }
   function settle(){
    const eliminated=new Set();
@@ -192,14 +229,9 @@ export async function loadNativeMatchFactory(combatRoot){
     if(skillId.startsWith('arena:reserve:')){
      const command=reserveCommands(actorId).get(skillId);
      if(!command)throw Error('Compétence indisponible');
-     const {skill,targetRef,staged}=command;
-     const intent={skill,targetRef,targetId:staged.targetId,expectedActiveMemberId:staged.expectedActiveMemberId};
-     // Register before startSkill: zero-duration skills can resolve synchronously.
-     pendingReserve.set(actorId,intent);
-     const result=runtime.startSkill({actorId,targetId:staged.targetId,skill:staged.skill});
-     if(!result.ok&&pendingReserve.get(actorId)===intent)pendingReserve.delete(actorId);
+     const started=startReserve(actorId,command);
      settle();
-     return result.ok;
+     return started;
     }
     const command=activeSkillCommands(actorId).get(skillId);
     if(!command)throw Error('Compétence indisponible');

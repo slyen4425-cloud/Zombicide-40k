@@ -29,7 +29,9 @@ export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performan
    const actions={[context.challenger]:game.actions(context.challenger)};
    if(context.phase==='live')actions[context.defender]=game.actions(context.defender);
    const commands=await rpc('exchange',{...identity,p_consumed:consumed,p_display:{
-    time:state.time,distance:state.combat.distance,actions,sides:state.sides,roster:Object.fromEntries(Object.entries(state.roster??{}).map(([id,team])=>[id,{
+    time:state.time,distance:state.combat.distance,
+    entities:(state.combat.combatEntities??[]).map(({id,kind,protectedActorId,hp,maxHp,label})=>({id,kind,protectedActorId,hp,maxHp,label})),
+    actions,sides:state.sides,roster:Object.fromEntries(Object.entries(state.roster??{}).map(([id,team])=>[id,{
      activeMemberId:team.activeMemberId,voluntarySwitchCooldownRemainingMs:team.voluntarySwitchCooldownRemainingMs,
      members:team.members.map(({id,creatureId,displayName,hp,maxHp})=>({id,creatureId,displayName,hp,maxHp}))
     }])),fighters:Object.fromEntries(Object.entries(state.combat.fighters)

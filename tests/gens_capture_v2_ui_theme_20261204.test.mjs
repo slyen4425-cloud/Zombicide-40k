@@ -58,3 +58,16 @@ test('menu and gameplay typography are isolated; legacy styles migrate without c
  assert.throws(()=>normalizeCaptureUiThemeV1({gameTypography:{buttonBg:'#ffffff'}}));
  assert.throws(()=>normalizeCaptureUiThemeV1({gameTypography:{size:99}}));
 });
+
+test('game windows can override shared background without changing menus or old themes',()=>{
+ const id='12345678-1234-1234-1234-123456789abc';
+ const old={windowBg:'#123456',opacity:75,windowImage:id};
+ assert.deepEqual(projectCaptureUiThemeV1(old,'game'),old);
+ const theme={...old,gameWindow:{windowBg:'#abcdef',opacity:90}};
+ assert.deepEqual(projectCaptureUiThemeV1(theme,'menu'),old);
+ assert.deepEqual(projectCaptureUiThemeV1(theme,'game'),{windowBg:'#abcdef',opacity:90});
+ assert.deepEqual(projectCaptureUiThemeV1({...theme,gameWindow:{}},'game'),{});
+ assert.deepEqual(importCaptureUiThemeV1(exportCaptureUiThemeV1(theme)),theme);
+ assert.throws(()=>normalizeCaptureUiThemeV1({gameWindow:{windowImage:'https://example.com/image.png'}}));
+ assert.throws(()=>normalizeCaptureUiThemeV1({gameWindow:{opacity:10}}));
+});

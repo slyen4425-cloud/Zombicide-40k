@@ -190,12 +190,14 @@
       }
       // Parent document events do not bubble out of an iframe. Reuse the
       // existing creator audio player, not the editor's gameplay audio.
-      // Native navigation's existing aria-pressed state is the explicit
-      // owner signal. Fullscreen Combat tests also suspend shell ambience.
-      // Observe only the declared test control, never the whole Lab DOM.
+      // Native navigation and Combat preview already expose their own
+      // lifecycle. Combat's rotation gate also works when fullscreen is denied.
+      // Observe only these specific controls, never the whole Lab DOM.
       const navigationToggle=editorDoc.getElementById('navigation-toggle');
+      const combatPreview=editorDoc.querySelector('[data-capture-preview-shell]');
       const testing=()=>Boolean(editorDoc.fullscreenElement)||
-        navigationToggle?.getAttribute('aria-pressed')==='true';
+        navigationToggle?.getAttribute('aria-pressed')==='true'||
+        Boolean(combatPreview&&(!combatPreview.hidden||combatPreview.dataset.landscapeRequired==='true'));
       let suspended=null;
       const syncTesting=()=>{
         if(frame!==nativeFrame||current!==nativeKind||!host)return;
@@ -205,9 +207,10 @@
         if(next)creatorOwner?.leaveHome();
         else creatorOwner?.enterHome();
       };
-      const watcher=navigationToggle&&typeof root.MutationObserver==='function'
+      const watcher=(navigationToggle||combatPreview)&&typeof root.MutationObserver==='function'
         ?new root.MutationObserver(syncTesting):null;
-      watcher?.observe(navigationToggle,{attributes:true,attributeFilter:['aria-pressed']});
+      if(navigationToggle)watcher?.observe(navigationToggle,{attributes:true,attributeFilter:['aria-pressed']});
+      if(combatPreview)watcher?.observe(combatPreview,{attributes:true,attributeFilter:['hidden','data-landscape-required']});
       editorDoc.addEventListener('fullscreenchange',syncTesting);
       const onGesture=()=>{syncTesting();if(!testing())creatorOwner?.startAmbient?.();};
       const onClick=event=>{

@@ -1,3 +1,8 @@
+# 2026-12-07 — Habillage Capture et audio des tests (NON GREEN)
+- Base source Capture publiée cf7bde6abed67a40e5e7e2eb2d77aafd91720750, PWA main fee686f71d7bbbfb323ede728f14a8d9e175dba7 (#772). Branche work/capture-ui-audio-followup-20261207, checkpoint/capture-ui-audio-followup-20261207. Charte GENSRPG lue ; aucun changement direct main ni pins, arènes et autres chantiers intacts.
+- Shell : portée CSS étendue à Éditeurs, Créateur et sélecteur d'univers, aperçu indépendant conservé ; fenêtre de jeu distincte (couleur, opacité, image PNG/JPEG/WebP via médiathèque existante, héritage historique sans réglage dédié). Raccord Adventure déjà propriétaire du thème game. Les dialogues natifs Exploration nécessitent un raccord explicite supplémentaire, pas d'injection DOM inter-moteurs.
+- Audio : lecture unique du Shell suspendue selon le contrôle navigation-toggle aria-pressed du moteur et le fullscreen de l'éditeur ; retour restauration, aucun nouveau lecteur ni timer, observateur ciblé et nettoyé. Combat hors fullscreen à vérifier. Tests modèle, source et vrai navigateur ajoutés, pas encore certifiés. Aucun repin/publication PWA.
+
 # 2026-12-04 — Raccord unifié Exploration + typographie (NON GREEN)
 - Exploration #636, #633 et #637 fusionnés. Main 0bb7d253beeea6daf9f59d7533c933c89177f5d7, arbre b0b0e6a5311a6e6b4bfa95c2605fd54c1d862d6c identique au candidat #637 certifié 4eb32096 (4 workflows SUCCESS). CI main 47405893828 et Pages 47405894205 en cours ; ce raccord est un candidat de test, interdiction de promotion avant succès des deux. Combat et visuels inchangés. Publication unique PR #748. Arènes = éditeur, pas gameplay complet. Aucun effet feu supplémentaire.
 

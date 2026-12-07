@@ -6,6 +6,10 @@ export async function loadNativeMatchFactory(combatRoot){
  const load=file=>import(pathToFileURL(resolve(combatRoot,'src/core/combat',file+'.js')).href);
  const [{createCombatSession},{createCombatRuntime},{createRosterSession},{createBattleActorAiController}]=
   await Promise.all(['combat-session','combat-runtime','roster-session','battle-actor-ai-controller'].map(load));
+ const contract=file=>import(pathToFileURL(resolve(combatRoot,'src/contracts',file+'.js')).href);
+ const [{normalizeCaptureGameOptionsV1,buildCaptureDodgeReactionSkillV1,captureDodgeActiveWindowMsV1},
+  {normalizeCaptureCreatureDefensiveReactionV1,captureCreatureReactionActionIdV1}]=await Promise.all([
+  contract('capture-game-options-v1'),contract('capture-creature-defensive-reaction-v1')]);
 
  return function createMatch({source,challenger,defender,phase}){
   if(!challenger||!['ai','live'].includes(phase)||(phase==='live'&&(!defender||defender===challenger)))
@@ -23,6 +27,37 @@ export async function loadNativeMatchFactory(combatRoot){
    cancelActiveActionForForcedSwitch:actorId=>runtime.cancelActionsForActor(actorId)});
   const current=id=>roster.snapshot()[id].activeMemberId;
   const skills=id=>source.skillIdsByRosterMember?.[id]?.[current(id)]??source.skillIdsByActor[id];
+  const options=normalizeCaptureGameOptionsV1(source.gameOptions);
+  const legacySkill=buildCaptureDodgeReactionSkillV1(options);
+  const actorFor=player=>player===challenger?local:phase==='live'&&player===defender?enemy:null;
+  // Resolve the current registered roster member's authored reaction; all
+  // charge, activation and hit resolution still belong to Combat Runtime.
+  function reactionFor(actorId){
+   const team=source.roster.teams[actorId];
+   const member=team.members.find(entry=>entry.id===current(actorId));
+   if(!member)return null;
+   const config=source.fighterConfigs[member.fighterConfigId];
+   const personal=normalizeCaptureCreatureDefensiveReactionV1(config?.defensiveReaction);
+   if(personal){
+    if(personal.type==='none')return null;
+    const actionId=captureCreatureReactionActionIdV1(member.creatureId,personal.type);
+    const skill=personal.type==='dodge'?buildCaptureDodgeReactionSkillV1({...options,
+     dodge:{enabled:true,maxCharges:personal.maxCharges,rechargeMs:personal.rechargeMs,
+      activeWindowMs:personal.activeWindowMs}}):null;
+    return {skill,recharge:{actionId,maxCharges:personal.maxCharges,rechargeMs:personal.rechargeMs},
+     activeWindowMs:personal.activeWindowMs};
+   }
+   return legacySkill?{skill:legacySkill,recharge:{actionId:legacySkill.id,
+    maxCharges:options.dodge.maxCharges,rechargeMs:options.dodge.rechargeMs},
+    activeWindowMs:captureDodgeActiveWindowMsV1(options)}:null;
+  }
+  function reactionReady(actorId,reaction){
+   if(!reaction||!(session.snapshot().fighters[actorId]?.hp>0)||runtime.hasActiveActionFor(actorId))return false;
+   const availability=runtime.rechargeableActionAvailability({actorId,...reaction.recharge});
+   const window=runtime.rechargeableReactionWindowStatus({actorId,recharge:reaction.recharge,
+    activeWindowMs:reaction.activeWindowMs});
+   return availability.charges>0&&!window.active;
+  }
   for(const id of [local,enemy]){
    if(!current(id)||!skills(id)?.length||!(session.snapshot().fighters[id]?.hp>0))throw Error('Équipe invalide');
   }
@@ -63,8 +98,15 @@ export async function loadNativeMatchFactory(combatRoot){
    },
    useSkill(player,skillId){
     if(disposed||verdict)throw Error('Combat terminé');
-    const actorId=player===challenger?local:phase==='live'&&player===defender?enemy:null;
+    const actorId=actorFor(player);
     if(!actorId)throw Error('Participant interdit');
+    const reaction=reactionFor(actorId);
+    if(reaction&&skillId===reaction.recharge.actionId){
+     const result=runtime.activateRechargeableReaction(reaction.skill,{actorId,
+      recharge:reaction.recharge,activeWindowMs:reaction.activeWindowMs});
+     settle();
+     return result.ok;
+    }
     if(!skills(actorId).includes(skillId))throw Error('Compétence indisponible');
     const skill=source.skills[skillId];
     const result=runtime.startSkill({actorId,targetId:actorId===local?enemy:local,skill});
@@ -73,8 +115,10 @@ export async function loadNativeMatchFactory(combatRoot){
    },
    actions(player){
     if(disposed||verdict)return [];
-    const actorId=player===challenger?local:phase==='live'&&player===defender?enemy:null;
-    return actorId?[...skills(actorId)]:[];
+    const actorId=actorFor(player);
+    if(!actorId)return [];
+    const reaction=reactionFor(actorId);
+    return [...skills(actorId),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}

@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : distance et déplacements natifs (C2, NON GREEN)
+
+- START `1f5e5fe892f34e6a206ac80a531ef8ddc164ee6a` (#780 GREEN 4/4, 47881527254), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-ai-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-movement-2026-12-07`. Branche `work/capture-arenes-movement-20261207`.
+- Raccordement du modèle de distance natif court/moyen/long : commande de rapprochement ou d'éloignement d'un cran, validée par CombatSession.previewMovement et exécutée par CombatSession.move, indisponible pendant une action. Le serveur publie la distance réelle. Aucune dépense d'énergie, résolution de statut ni calcul de portée dupliqués ; aucun changement SQL/main/pins/PWA. Le déplacement 2D libre et la géométrie des obstacles ne sont pas simulés par ce modèle discret, ils feront l'objet d'un lot distinct.
+- Tests : deux participants, coût natif, limites, refus des commandes inventées et spectateurs, impossibilité en cours de préparation ou sans énergie, portée des compétences, immobilisation native ; transport navigateur. Pas de modification de la politique IA ni du moteur Combat dans ce lot.
+
 ## 7 décembre 2026 — Arènes : défense automatique et compétences de réserve (C2, NON GREEN)
 
 - START `81a8ebecdf9e311001173d0a4449c4ee65c29395` (#779 GREEN 5/5, 47872648364), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-reserve-targeting-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-ai-2026-12-07`. Branche `work/capture-arenes-ai-20261207`.

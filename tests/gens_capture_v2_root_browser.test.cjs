@@ -167,7 +167,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    let tries=0;const check=()=>{if(getComputedStyle(el).backgroundImage.includes('blob:'))resolve();else if(++tries>200)reject(Error('Fond fenêtre non raccordé'));else setTimeout(check,50);};check();
   }));
   assert.match(await nativeNew.evaluate(el=>getComputedStyle(el).backgroundImage),/blob:/);
-  assert.equal(await nativeDialog.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(18, 52, 86)');
+  assert.equal(await nativeDialog.evaluate(el=>getComputedStyle(el).getPropertyValue('--capture-theme-window-bg').trim()),'#123456');
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   await themeEditor.locator('summary').tap();

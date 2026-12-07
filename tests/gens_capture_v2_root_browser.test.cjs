@@ -118,6 +118,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).fontSize),'28px');
+  await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
+  const themedGroup=page.locator('#gensCaptureV2Root [data-editor-group="heroes"] > summary');
+  assert.equal(await themedGroup.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
+  assert.equal(await themedGroup.evaluate(el=>getComputedStyle(el).fontSize),'28px');
+  await themedGroup.tap();
+  const themedHero=page.locator('#gensCaptureV2Root [data-editor-group="heroes"] button');
+  assert.equal(await themedHero.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
+  await page.locator('#gensCaptureV2Root > header [data-capture-v2-menu-back="main"]').tap();
   await themedPlay.tap();
   const themedFrame=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]');
   await themedFrame.locator('body[data-capture-theme-mode="text"]').waitFor({timeout:30000});
@@ -141,6 +149,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await themeEditor.getByText('bouton-test.png',{exact:true}).waitFor();
   await themeEditor.getByLabel('Texture ou fond des fenêtres',{exact:true}).setInputFiles({name:'fenetre-test.png',mimeType:'image/png',buffer:textureBytes});
   await themeEditor.getByText('fenetre-test.png',{exact:true}).waitFor();
+  await themeEditor.getByLabel('Image de fond des fenêtres en jeu',{exact:true}).setInputFiles({name:'fond-jeu-test.png',mimeType:'image/png',buffer:textureBytes});
+  await themeEditor.getByText('fond-jeu-test.png',{exact:true}).waitFor();
+  await themeEditor.getByLabel('Couleur du fond en jeu',{exact:true}).fill('#123456');
   const skinPreview=themeEditor.locator('.captureThemePreviewMenu button').first();
   await skinPreview.evaluate(el=>new Promise((resolve,reject)=>{
    let tries=0;const check=()=>{if(getComputedStyle(el).backgroundImage.includes('blob:'))resolve();else if(++tries>100)reject(Error('Aperçu image absent'));else setTimeout(check,50);};check();

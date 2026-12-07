@@ -1,3 +1,10 @@
+## 7 décembre 2026 — Arènes : rappel et invocation atomiques (C2, NON GREEN)
+
+- START `14c96398df9390787f666fadec2b76191db66f40` (#777 GREEN 5/5, 47850039450), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-targeting-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-switch-2026-12-07`. Branche `work/capture-arenes-switch-20261207`.
+- Raccordement du rappel + invocation atomique natif : commande switch officielle, préparation configurable, verrou via RosterSession, interruption par le runtime, remplacement appliqué seulement après résolution. Pas de rappel laissant un slot vide (contrat distinct), ni de calcul parallèle. Le serveur n'accepte que les réserves de son propre camp. Projection minimale des noms/état du banc, sans changement SQL ou moteur. Aucun changement de main/pin/publication PWA.
+- Tests : deux camps, cible adverse interdite, attente de préparation, cooldown personnalisé, compétences du nouveau membre, interruption, test Chromium des commandes et livraison serveur native. Risque : synchronisation des commandes après changement de membre ; recette réelle réseau encore indispensable.
+- Suite : capacités ciblant les réserves, géométrie serveur, HUD natif, acquisitions, recette isolée.
+
 ## 7 décembre 2026 — Arènes : ciblage actif natif (C2, NON GREEN)
 
 - START `378485d9b6e604a3e4d151981fa99d81b9b38d19` (#775 GREEN 5/5, 47848091826) ; main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-reactions-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-targeting-2026-12-07`. Branche `work/capture-arenes-targeting-20261207`.

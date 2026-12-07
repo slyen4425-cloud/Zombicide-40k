@@ -151,7 +151,8 @@ const certifiedWildFullHealthSha='8eb8afc091aecf8de2f19b0eadeaf1bfa14d2e17'; // 
 const certifiedBoundCombatWorldSha='02f8dcf40678909522e1b70eaf634f1a3f707786'; // #622, CI 46985118032, identical to merged main cf2b448.
 const certifiedPassageModelsSha='ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b'; // Native #624 + #623 + #626, main CI 47100991535; passage owners unchanged.
 const certifiedImmediateEncouragerSha='8053b20b278c1801565158b5ce8dc760bd3b36af'; // Exploration #646 merged; require exact main CI 47651273740 and Pages 47651273730 before publication; native terrain renderer blob unchanged.
-const officialCityAssetReleases=[certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
+const certifiedUnifiedContentSha='1aa05c5f054614011ccc262fb5fc448c2125fb17'; // Includes aquatic #648; draft only until exact main CI 47800532907 and Pages 47800532871 succeed.
+const officialCityAssetReleases=[certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
@@ -183,6 +184,11 @@ if(modernRoadWater){
 if(officialCityAssetReleases.includes(sourcePin.exploration.sha)){
  execFileSync('python3',[path.join(exploration,'scripts/import-city-assets-20261130.py')],{cwd:exploration,stdio:'inherit',timeout:180000});
 }
+// For the next certified main release, materialize the approved aquatic archive
+// via its native build owner. The publisher does not copy the source ZIP.
+const aquaticScript=path.join(exploration,'scripts/import-aquatic-assets-20261207.py');
+const aquaticPack=fs.existsSync(aquaticScript);
+if(aquaticPack)execFileSync('python3',[aquaticScript],{cwd:exploration,stdio:'inherit',timeout:180000});
 const exploreDest=path.join(trial,'vendor/exploration-lab');
 fs.mkdirSync(exploreDest,{recursive:true});
 // Author archives stay in the Exploration repository. Browser Pages ships
@@ -190,7 +196,12 @@ fs.mkdirSync(exploreDest,{recursive:true});
 const explorationSourceArchivePattern=
   /^exploration\/objects\/animated\/(windmill|wind_turbine)\/(front|three_quarters_left|three_quarters_right)\/source\.zip$/;
 const merchantSourceArchive='exploration/actors/GenSRPG_6_marchands_face.zip';
-const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha;
+const championAuthorSources=[
+ 'exploration/actors/Champions_Arenes_Hero_Arts.zip',
+ 'exploration/actors/Grille de personnages marchands fantastiques.png'
+];
+const expectedChampions=fs.existsSync(path.join(exploration,'assets/exploration/actors/champions/catalog.json'));
+const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha||expectedChampions;
 const excludedSourceArchives=[];
 for(const folder of ['src','assets']){
   const sourceDir=path.join(exploration,folder);
@@ -199,7 +210,7 @@ for(const folder of ['src','assets']){
       if(fs.lstatSync(p).isSymbolicLink())
         throw Error('Symlink in official Exploration: '+p);
       const relative=path.relative(sourceDir,p).split(path.sep).join('/');
-      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive)){
+      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive||championAuthorSources.includes(relative))){
         if(!fs.statSync(p).isFile())throw Error('Expected source ZIP file: '+relative);
         excludedSourceArchives.push(relative);
         return false;
@@ -221,10 +232,18 @@ if(modernRoadWater){
  for(const rel of roadBorderFiles){const file=roadBorderDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Road border transport drift: '+rel);}
  if(fs.existsSync(path.join(exploreDest,'Genesis_Bordures_Routes_v1.zip')))throw Error('Road border source ZIP must remain outside PWA');
 }
-const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive);
-if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive)
+const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive)+championAuthorSources.length*Number(expectedChampions);
+if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive||
+  championAuthorSources.some(file=>excludedSourceArchives.includes(file)!==expectedChampions))
   throw Error('Unexpected official Exploration author ZIP inventory: '+excludedSourceArchives.join(', '));
 console.log('Excluded '+expectedSourceArchiveCount+' non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
+if(aquaticPack){
+ const aquaticDir='assets/exploration/objects/aquatic';
+ const files=fs.readdirSync(path.join(exploration,aquaticDir),{recursive:true}).map(f=>String(f)).filter(f=>f.endsWith('.png'));
+ if(files.length!==50)throw Error('Certified aquatic runtime inventory must contain exactly 50 PNGs');
+ for(const rel of files){const file=aquaticDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Aquatic asset transport drift: '+rel);}
+ if(fs.existsSync(path.join(exploreDest,'Genesis_Aquatiques_HD_50_assets_corriges.zip')))throw Error('Aquatic author ZIP must remain outside PWA');
+}
 for(const filename of ['index.html','builder.html','world-assembler.html','sculpt-lab.html','hero-editor.html','npc-editor.html','play.html','manifest.webmanifest']){
   const from=path.join(exploration,filename);
   if(filename==='npc-editor.html'&&!fs.existsSync(from))
@@ -502,7 +521,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=[certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

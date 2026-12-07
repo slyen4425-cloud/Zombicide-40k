@@ -197,8 +197,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   }
  }
  async function showCombat(parent,id){
-  const area=document.createElement('div'),health=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
-  parent.append(area);area.append(health,controls,notice);notice.setAttribute('role','status');
+  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);area.append(health,bench,controls,notice);notice.setAttribute('role','status');
   let loadout='',sending=false;
   async function poll(){
    if(!current()||!view.contains(area))return;
@@ -210,12 +210,21 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     else{
      const fighters=Object.values(match.state.fighters);
      health.textContent=fighters.map((f,index)=>(index?'Défense':'Challenger')+' · '+Math.ceil(f.hp)+' / '+Math.ceil(f.maxHp)+' PV').join('   ');
-     if(loadout!==JSON.stringify(match.skills)){
-      loadout=JSON.stringify(match.skills);controls.replaceChildren();
+     const teams=Object.values(match.state.roster??{});
+     const members=teams.flatMap(team=>team.members??[]);
+     const ownTeam=teams.find(team=>match.skills.some(skill=>skill.startsWith('arena:switch:')&&team.members.some(member=>skill==='arena:switch:'+member.id)));
+     const shownTeams=ownTeam?[ownTeam]:teams;
+     bench.textContent=shownTeams.map(team=>team.members.map(member=>
+      (member.id===team.activeMemberId?'Actif : ':'Réserve : ')+member.displayName+' · '+Math.ceil(member.hp)+' / '+Math.ceil(member.maxHp)+' PV').join(' | ')+
+      (team.voluntarySwitchCooldownRemainingMs>0?' · Rappel : '+Math.ceil(team.voluntarySwitchCooldownRemainingMs/1000)+' s':'')).join(' / ');
+     const signature=JSON.stringify([match.skills,members.map(member=>[member.id,member.displayName])]);
+     if(loadout!==signature){
+      loadout=signature;controls.replaceChildren();
       for(const skill of match.skills){
        const command=document.createElement('button');command.type='button';command.textContent=skill==='capture-game-dodge'||skill.startsWith('capture-game-dodge:')?'Esquive':
         skill.startsWith('capture-game-defense:')?'Défense':
-        skill.startsWith('arena:self:')?skill.slice('arena:self:'.length)+' · Sur moi':skill;
+        skill.startsWith('arena:self:')?skill.slice('arena:self:'.length)+' · Sur moi':
+        skill.startsWith('arena:switch:')?'Invoquer '+(members.find(member=>'arena:switch:'+member.id===skill)?.displayName??skill.slice('arena:switch:'.length)):skill;
        command.addEventListener('click',async()=>{
         if(sending)return;
         sending=true;

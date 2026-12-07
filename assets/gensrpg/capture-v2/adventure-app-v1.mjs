@@ -2,6 +2,7 @@
 // Bestiary publication is computed by the SAME official Combat main function.
 // The only gameplay model lives in adventure-contract-v1.mjs (not DOM).
 import {projectCaptureUiThemeV1,readCaptureUiThemeV1,applyCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
+import {publishCaptureExplorationWindowThemeV1} from './capture-exploration-window-theme-v1.mjs';
 import {fetchOfficialAdventureJsonV1} from './adventure-official-json-v1.mjs';
 import {captureBestiaryCardsV1} from '../../../vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js';
 import {SOUNDTRACK_STARTER_CAPTURE_PROJECT_V1,SOUNDTRACK_STARTER_CATALOG_V1}
@@ -3026,6 +3027,11 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   // old Monster InvoC URL still uses the same exact localStorage keys.
   const universeId=new URLSearchParams(window.location.search).get('universe');
   selectedUniverseId=universeId;
+  // The actual native play document receives presentation after each load.
+  const themeFrame=$('adventure-play-frame');
+  themeFrame?.addEventListener('load',()=>{
+   void publishCaptureExplorationWindowThemeV1(window,themeFrame,universeId).catch(error=>console.warn('Habillage Exploration indisponible',error));
+  });
   if(universeId!==null){
    const {createExplorationUniverseWorkspaceStorageV1}=
     await import('../../../vendor/exploration-lab/src/storage/exploration-universe-workspace-storage-v1.js');

@@ -172,3 +172,27 @@ test('native voluntary switch waits for the authored preparation and preserves c
   assert.ok(game.actions('Léa').includes('arena:switch:player'));
  }finally{game.dispose();}
 });
+
+test('native hit interruption cancels a preparing voluntary switch without starting its cooldown',()=>{
+ const data=source();
+ data.recallPreparationMs=3000;
+ data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+ const interrupt=normalizeSkillDefinition({
+  id:'interrupt-switch',name:'Interruption',category:'offensive',form:'projectile',element:null,
+  approachMode:'none',energyCost:0,preparationMs:0,travelMs:100,recoveryMs:0,cooldownMs:0,
+  maxUsesPerCombat:null,allowedDistances:['short','medium','long'],targetRelations:['enemy'],
+  effect:{damage:1,heal:0,interruptsPreparation:true,stunMs:0,tags:[]}
+ });
+ data.skills={...data.skills,[interrupt.id]:interrupt};
+ data.skillIdsByActor={...data.skillIdsByActor,player:[interrupt.id]};
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.equal(game.useSkill('Noé','arena:switch:reserve'),true);
+  assert.equal(game.useSkill('Léa',interrupt.id),true);
+  for(let n=0;n<80;n++)game.step();
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'opponent');
+  assert.equal(game.snapshot().roster.opponent.voluntarySwitchCooldownRemainingMs,0);
+  assert.ok(game.actions('Noé').includes('arena:switch:reserve'));
+ }finally{game.dispose();}
+});

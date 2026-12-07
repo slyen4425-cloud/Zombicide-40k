@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : scène géométrique de référence serveur (C2, NON GREEN)
+
+- START `870bd7775191c16c47382777264343fae4ab2471` (#784 GREEN 5/5, 47912507403), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-spatial-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-reference-scene-2026-12-07`. Branche `work/capture-arenes-reference-scene-20261207`.
+- Fournisseur déterministe de référence pour une recette serveur isolée : réutilise le présentateur de distance natif et les trois projections natives des murs. Plan 1280×576 (20:9), taille conteneur de la démo 1v1, unité auteur 1. Les commandes de déplacement natives alimentent la scène par camp ; le capteur observe les barrières depuis l'état officiel, sans entrée géométrique client. Exclut les trajectoires non directes ; pas de duplication des calculs de dégâts. Fournisseur optionnel par variable ARENA_SPATIAL_MODE=reference-v1, pas d'activation publique ni de fusion. Ce plan n'est PAS une reproduction du masque alpha, du mouvement de sprite ou des contacts continus ; parité DOM, zones, mines et HUD restent à traiter.
+- Tests : fournisseur réel (sans géométrie injectée par le test), mur frontal vs derrière et trajectoires, mouvement et indépendance des instances. Révision du moteur inchangée, pas de SQL/main/PWA.
+
 ## 7 décembre 2026 — Arènes : observation spatiale des barrières (C2, NON GREEN)
 
 - START `22d51bed9c9471539bbb6429dea323840978e5be` (#781 GREEN 5/5, 47886659516), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-movement-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-spatial-2026-12-07`. Branche `work/capture-arenes-spatial-20261207`.

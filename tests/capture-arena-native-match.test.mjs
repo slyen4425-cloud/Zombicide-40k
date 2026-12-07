@@ -442,3 +442,48 @@ test('native arena barrier intercepts only a valid server-observed travelled seg
   }finally{game.dispose();}
  }
 });
+
+test('server reference scene projects official wall placement without any client geometry',async()=>{
+ const {loadArenaReferenceSceneFactory}=await import('../server/capture-arena/reference-scene.mjs');
+ const createSpatialFrame=await loadArenaReferenceSceneFactory(root);
+ const make=await loadNativeMatchFactory(root,{createSpatialFrame});
+ for(const mode of ['front','behind','skyfall']){
+  const data=healingSource();
+  data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,statValuesById:{glace:80}}));
+  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+  const wall=normalizeSkillDefinition({...fireball,id:'reference-wall',name:'Mur',form:'self',category:'defensive',
+   energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,projectileClash:{power:0},
+   targetRelations:['self'],targetLocations:['active'],effect:{damage:0,heal:0,stunMs:0,interruptsPreparation:false,tags:[]},
+   effects:[{kind:'summon_entity',targetScope:'self',entityKind:'barrier',statId:'glace',hpPerStatPoint:1,
+    visualScale:4,interceptKinds:['beam','projectile','contact'],...(mode==='behind'?{placementMode:'behind'}:{})}]});
+  const beam=normalizeSkillDefinition({...fireball,id:'reference-beam',name:'Rayon',form:'beam',
+   preparationMs:100,travelMs:200,recoveryMs:0,projectileClash:{power:0}});
+  data.skills={...data.skills,[wall.id]:wall,[beam.id]:beam};
+  data.skillIdsByActor={player:[beam.id],opponent:[wall.id]};
+  if(mode==='skyfall')data.skillPresentations={[beam.id]:{visual:{travel:{trajectoryMode:'skyfall'}}}};
+  const game=make({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.equal(game.useSkill('Noé',wall.id),true);
+   game.step();
+   assert.equal(game.useSkill('Léa',beam.id),true);
+   for(let n=0;n<8;n++)game.step();
+   const state=game.snapshot().combat;
+   assert.equal(state.fighters.opponent.hp,mode==='front'?100:70);
+   assert.equal(state.combatEntities[0].hp,mode==='front'?50:80);
+  }finally{game.dispose();}
+ }
+});
+test('reference scene follows the native moved camp, and does not share position across matches',async()=>{
+ const {loadArenaReferenceSceneFactory}=await import('../server/capture-arena/reference-scene.mjs');
+ const createSpatialFrame=await loadArenaReferenceSceneFactory(root);
+ const data=healingSource();
+ const a=createSpatialFrame({source:data}),b=createSpatialFrame({source:data});
+ try{
+  const initial=a.snapshot();
+  assert.deepEqual(initial,b.snapshot());
+  a.onMovement({actorId:'player',result:{ok:true,outcome:'moved',events:[{type:'distance-changed',from:'medium',to:'short'}]}});
+  assert.ok(a.snapshot().actors.player.x>initial.actors.player.x);
+  assert.deepEqual(a.snapshot().actors.opponent,initial.actors.opponent);
+  assert.deepEqual(b.snapshot(),initial);
+ }finally{a.dispose();b.dispose();}
+});

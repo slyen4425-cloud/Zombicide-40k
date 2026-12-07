@@ -257,6 +257,7 @@ export async function loadNativeMatchFactory(combatRoot,{createSpatialFrame=null
      const distance=movementCommands(actorId).get(skillId);
      if(!distance)throw Error('Déplacement indisponible');
      const result=session.move(actorId,distance);
+     if(result.ok)spatial?.onMovement?.({actorId,result});
      settle();
      return result.ok;
     }
@@ -287,7 +288,7 @@ export async function loadNativeMatchFactory(combatRoot,{createSpatialFrame=null
     const reaction=reactionFor(actorId);
     return [...activeSkillCommands(actorId).keys(),...reserveCommands(actorId).keys(),...switchCommands(actorId).keys(),...movementCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
-   snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),combat:session.snapshot()}),
+   snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),spatial:spatial?.snapshot?.()??null,combat:session.snapshot()}),
    dispose(){if(disposed)return;disposed=true;try{runtime.dispose();}finally{spatial?.dispose?.();}}
   });
  };

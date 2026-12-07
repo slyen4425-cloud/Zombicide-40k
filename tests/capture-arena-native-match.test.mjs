@@ -273,3 +273,49 @@ test('native allied reserve relay revives only the selected own reserve and pres
   assert.ok(!game.actions('Léa').includes(relayCommand));
  }finally{game.dispose();}
 });
+
+test('AI champion uses the same timed reserve cast and does not apply the marker to the original active fighter',()=>{
+ const data=reserveSource();
+ data.fighterConfigs.ally={...data.fighterConfigs.ally,initialHp:100};
+ data.skillIdsByRosterMember.opponent.opponent=['vine-test','fireball'];
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'ai'});
+ try{
+  game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.energy,14);
+  for(let n=0;n<59;n++)game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'player');
+  game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'ally');
+  assert.equal(game.snapshot().combat.fighters.player.statusEffects.find(x=>x.definition.id==='marker:ronce-test')?.stacks,2);
+  assert.deepEqual(game.actions('Noé'),[]);
+ }finally{game.dispose();}
+});
+test('AI champion revives its own KO reserve using the native allied relay',()=>{
+ const data=reserveSource();
+ data.fighterConfigs.reserve={...data.fighterConfigs.reserve,initialHp:0};
+ data.skillIdsByRosterMember.opponent.opponent=['relay-test','fireball'];
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'ai'});
+ try{
+  game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.energy,12);
+  for(let n=0;n<23;n++)game.step();
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'opponent');
+  game.step();
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'reserve');
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,100);
+  assert.equal(game.snapshot().combat.fighters.opponent.statusEffects.find(x=>x.definition.kind==='outgoing_damage_modifier')?.definition.modifierPct,20);
+ }finally{game.dispose();}
+});
+test('AI can use a native personal heal, while a live defender never acts autonomously',()=>{
+ for(const phase of ['ai','live']){
+  const data=healingSource();
+  data.skillIdsByActor.opponent=['heal-self'];
+  const game=create({source:data,challenger:'Léa',defender:'Noé',phase});
+  try{
+   for(let n=0;n<10;n++)game.step();
+   assert.equal(game.snapshot().combat.fighters.player.hp,25);
+   if(phase==='ai')assert.ok(game.snapshot().combat.fighters.opponent.hp>25);
+   else assert.equal(game.snapshot().combat.fighters.opponent.hp,25);
+  }finally{game.dispose();}
+ }
+});

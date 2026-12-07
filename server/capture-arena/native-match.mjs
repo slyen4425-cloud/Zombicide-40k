@@ -3,11 +3,13 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 // combatRoot is the immutable release directory selected by the service.
-export async function loadNativeMatchFactory(combatRoot){
+export async function loadNativeMatchFactory(combatRoot,{createSpatialFrame=null}={}){
+ if(createSpatialFrame!==null&&typeof createSpatialFrame!=='function')throw TypeError('Invalid server spatial frame factory');
  const load=file=>import(pathToFileURL(resolve(combatRoot,'src/core/combat',file+'.js')).href);
  const [{createCombatSession},{createCombatRuntime},{createRosterSession},{createBattleActorAiController,CAPTURE_AI_TACTICS_V1_DEFAULT}]=
   await Promise.all(['combat-session','combat-runtime','roster-session','battle-actor-ai-controller'].map(load));
  const {isSkillTargetAllowed}=await load('targeting');
+ const {nearestBarrierSegmentContactV1,barrierContactAllowedForTrajectoryV1}=await load('combat-barrier-spatial-v1');
  const contract=file=>import(pathToFileURL(resolve(combatRoot,'src/contracts',file+'.js')).href);
  const [{normalizeCaptureGameOptionsV1,buildCaptureDodgeReactionSkillV1,captureDodgeActiveWindowMsV1},
   {normalizeCaptureCreatureDefensiveReactionV1,captureCreatureReactionActionIdV1}]=await Promise.all([
@@ -26,10 +28,26 @@ export async function loadNativeMatchFactory(combatRoot){
    skillSpeedMultiplier:source.skillSpeedMultiplier});
   const options=normalizeCaptureGameOptionsV1(source.gameOptions);
   const switchCommand=configureCombatRecallCommandsV1({switch:switchDefinition},source.recallPreparationMs).switch;
+  // The provider is installed by the trusted server, never by match commands.
+  const spatial=createSpatialFrame?.({source})??null;
+  if(spatial!==null&&typeof spatial.sampleBarrier!=='function')throw TypeError('Invalid server barrier sensor');
+  function readBarrierContact(query){
+   if(!spatial||query.sourceActorId===query.targetActorId)return null;
+   const state=session.snapshot();
+   const allowed=new Set((state.combatEntities??[]).filter(entity=>entity.kind==='barrier'&&entity.hp>0&&
+    entity.protectedActorId===query.targetActorId&&entity.ownerActorId!==query.sourceActorId&&
+    entity.interceptKinds.includes(query.kind)).map(entity=>entity.id));
+   if(!allowed.size)return null;
+   const sample=spatial.sampleBarrier({...query,state});
+   if(!sample||!barrierContactAllowedForTrajectoryV1(sample.trajectoryMode)||!Array.isArray(sample.barriers))return null;
+   return nearestBarrierSegmentContactV1({from:sample.from,to:sample.to,
+    barriers:sample.barriers.filter(entry=>allowed.has(entry?.entityId))});
+  }
   let time=0,tick=null,verdict=null,disposed=false;
   const pendingReserve=new Map();
   const runtime=createCombatRuntime({session,now:()=>time,
    setTimer:callback=>{tick=callback;return 1;},clearTimer:()=>{tick=null;},
+   readBarrierContact,
    onResolved(resolution){
     if(resolution.actionType==='command'&&resolution.commandKind==='switch'&&resolution.ok&&resolution.outcome==='completed')
      roster.applyCommandResolution(resolution.actorId,resolution);
@@ -270,7 +288,7 @@ export async function loadNativeMatchFactory(combatRoot){
     return [...activeSkillCommands(actorId).keys(),...reserveCommands(actorId).keys(),...switchCommands(actorId).keys(),...movementCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,sides:{challenger:local,defender:enemy},roster:roster.snapshot(),combat:session.snapshot()}),
-   dispose(){disposed=true;runtime.dispose();}
+   dispose(){if(disposed)return;disposed=true;try{runtime.dispose();}finally{spatial?.dispose?.();}}
   });
  };
 }

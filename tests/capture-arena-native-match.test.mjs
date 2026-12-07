@@ -143,3 +143,32 @@ test('a dual-target skill permits an explicit self target but rejects forged tar
   assert.equal(game.snapshot().combat.fighters.opponent.hp,35);
  }finally{game.dispose();}
 });
+
+test('native voluntary switch waits for the authored preparation and preserves cooldown and roster ownership',()=>{
+ const data=source();
+ data.gameOptions={recallCooldownMs:45000,dodge:{enabled:false,maxCharges:1,rechargeMs:1000,activeWindowMs:250}};
+ data.recallPreparationMs=2000;
+ data.roster.teams.player.members.push({id:'local-reserve',creatureId:'reserve',displayName:'Réserve locale',fighterConfigId:'reserve'});
+ data.skillIdsByRosterMember={player:{player:['fireball'],'local-reserve':['fireball']},opponent:{opponent:['fireball'],reserve:['fireball']}};
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(game.actions('Léa').includes('arena:switch:local-reserve'));
+  assert.ok(game.actions('Noé').includes('arena:switch:reserve'));
+  assert.ok(!game.actions('Léa').includes('arena:switch:reserve'));
+  assert.throws(()=>game.useSkill('Léa','arena:switch:reserve'),/indisponible/);
+  assert.throws(()=>game.useSkill('spectator','arena:switch:local-reserve'),/interdit/);
+  assert.equal(game.useSkill('Léa','arena:switch:local-reserve'),true);
+  assert.equal(game.useSkill('Noé','arena:switch:reserve'),true);
+  assert.equal(game.snapshot().roster.player.activeMemberId,'player');
+  for(let n=0;n<39;n++)game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'player');
+  for(let n=0;n<3;n++)game.step();
+  assert.equal(game.snapshot().roster.player.activeMemberId,'local-reserve');
+  assert.equal(game.snapshot().roster.opponent.activeMemberId,'reserve');
+  assert.ok(game.snapshot().roster.player.voluntarySwitchCooldownRemainingMs>44000);
+  assert.ok(!game.actions('Léa').includes('arena:switch:player'));
+  assert.ok(game.actions('Léa').includes('fireball'));
+  for(let n=0;n<900;n++)game.step();
+  assert.ok(game.actions('Léa').includes('arena:switch:player'));
+ }finally{game.dispose();}
+});

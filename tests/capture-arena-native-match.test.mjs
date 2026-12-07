@@ -338,3 +338,52 @@ test('AI reacts to a released native attack using its configured dodge window',(
   }finally{game.dispose();}
  }
 });
+
+test('arena movement uses the native distance and energy for both authenticated camps',()=>{
+ const data=healingSource();
+ data.fighters=data.fighters.map(f=>({...f,energyChargeAmount:0,movementEnergyPerStep:3}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.equal(game.snapshot().combat.distance,'medium');
+  assert.ok(game.actions('Léa').includes('arena:move:closer'));
+  assert.ok(game.actions('Noé').includes('arena:move:farther'));
+  assert.throws(()=>game.useSkill('spectator','arena:move:closer'),/interdit/);
+  assert.throws(()=>game.useSkill('Léa','arena:move:teleport'),/indisponible/);
+  assert.equal(game.useSkill('Léa','arena:move:closer'),true);
+  assert.equal(game.snapshot().combat.distance,'short');
+  assert.equal(game.snapshot().combat.fighters.player.energy,17);
+  assert.equal(game.snapshot().combat.fighters.opponent.energy,20);
+  assert.ok(!game.actions('Noé').includes('arena:move:closer'));
+  assert.throws(()=>game.useSkill('Noé','arena:move:closer'),/indisponible/);
+  assert.equal(game.useSkill('Noé','arena:move:farther'),true);
+  assert.equal(game.useSkill('Noé','arena:move:farther'),true);
+  assert.equal(game.snapshot().combat.distance,'long');
+  assert.equal(game.snapshot().combat.fighters.opponent.energy,14);
+  assert.ok(!game.actions('Léa').includes('arena:move:farther'));
+  assert.equal(game.useSkill('Léa','fireball'),true);
+  assert.ok(!game.actions('Léa').some(id=>id.startsWith('arena:move:')));
+  assert.throws(()=>game.useSkill('Léa','arena:move:closer'),/indisponible/);
+ }finally{game.dispose();}
+});
+test('native range, movement energy and immobilization are enforced in the arena',()=>{
+ const data=healingSource();
+ data.fighters=data.fighters.map(f=>({...f,energyChargeAmount:0,movementEnergyPerStep:3,...(f.id==='opponent'?{initialEnergy:0}:{})}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+ const close=normalizeSkillDefinition({id:'close-test',name:'Contact',category:'offensive',form:'contact',element:null,
+  approachMode:'none',energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,maxUsesPerCombat:null,
+  allowedDistances:['short'],targetRelations:['enemy'],effect:{damage:0,heal:0,interruptsPreparation:false,stunMs:0,tags:[]},
+  effects:[{kind:'apply_status',targetScope:'target',status:{id:'arena-root',kind:'immobilize',polarity:'detrimental',
+    durationModel:'time_ms',durationMs:3000,stacking:'refresh',maxStacks:1}}]});
+ data.skills={...data.skills,[close.id]:close};
+ data.skillIdsByActor={player:[close.id],opponent:['fireball']};
+ const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(!game.actions('Noé').some(id=>id.startsWith('arena:move:')));
+  assert.equal(game.useSkill('Léa',close.id),false);
+  assert.equal(game.useSkill('Léa','arena:move:closer'),true);
+  assert.equal(game.useSkill('Léa',close.id),true);
+  game.step();
+  assert.ok(game.snapshot().combat.fighters.opponent.statusEffects.some(x=>x.definition.kind==='immobilize'));
+ }finally{game.dispose();}
+});

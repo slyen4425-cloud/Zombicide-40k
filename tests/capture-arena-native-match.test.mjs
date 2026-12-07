@@ -97,3 +97,49 @@ test('legacy reaction options are native and a creature can explicitly disable t
   assert.throws(()=>ai.useSkill('Noé','capture-game-dodge'),/interdit/);
  }finally{ai.dispose();}
 });
+
+function healingSource(){
+ const data=source();
+ const makeHeal=(id,targetRelations)=>normalizeSkillDefinition({
+  id,name:id,category:'defensive',form:'self',element:null,approachMode:'none',
+  energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,
+  maxUsesPerCombat:null,allowedDistances:['short','medium','long'],targetRelations,
+  effect:{damage:0,heal:10,interruptsPreparation:false,stunMs:0,tags:[]}
+ });
+ const heal=makeHeal('heal-self',['self']), flexible=makeHeal('heal-choice',['self','enemy']);
+ data.skills={...data.skills,[heal.id]:heal,[flexible.id]:flexible};
+ data.skillIdsByActor={player:['fireball',heal.id,flexible.id],opponent:['fireball',heal.id,flexible.id]};
+ data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:25}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+ return data;
+}
+test('both participants can use their personal heal without healing the opponent',()=>{
+ for(const [player,actor,other] of [['Léa','player','opponent'],['Noé','opponent','player']]){
+  const game=create({source:healingSource(),challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.ok(game.actions(player).includes('heal-self'));
+   assert.equal(game.useSkill(player,'heal-self'),true);
+   for(let n=0;n<10;n++)game.step();
+   assert.equal(game.snapshot().combat.fighters[actor].hp,35);
+   assert.equal(game.snapshot().combat.fighters[other].hp,25);
+  }finally{game.dispose();}
+ }
+});
+test('a dual-target skill permits an explicit self target but rejects forged targets',()=>{
+ const game=create({source:healingSource(),challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.ok(game.actions('Léa').includes('heal-choice'));
+  assert.ok(game.actions('Léa').includes('arena:self:heal-choice'));
+  assert.ok(!game.actions('Léa').includes('arena:self:fireball'));
+  assert.throws(()=>game.useSkill('Léa','arena:self:fireball'),/indisponible/);
+  assert.throws(()=>game.useSkill('Léa','arena:self:unknown'),/indisponible/);
+  assert.throws(()=>game.useSkill('spectator','arena:self:heal-choice'),/interdit/);
+  assert.equal(game.useSkill('Léa','arena:self:heal-choice'),true);
+  for(let n=0;n<10;n++)game.step();
+  assert.equal(game.snapshot().combat.fighters.player.hp,35);
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,25);
+  assert.equal(game.useSkill('Léa','heal-choice'),true);
+  for(let n=0;n<10;n++)game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,35);
+ }finally{game.dispose();}
+});

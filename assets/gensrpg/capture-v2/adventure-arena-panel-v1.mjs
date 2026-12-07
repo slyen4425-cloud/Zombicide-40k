@@ -214,7 +214,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
       loadout=JSON.stringify(match.skills);controls.replaceChildren();
       for(const skill of match.skills){
        const command=document.createElement('button');command.type='button';command.textContent=skill==='capture-game-dodge'||skill.startsWith('capture-game-dodge:')?'Esquive':
-        skill.startsWith('capture-game-defense:')?'Défense':skill;
+        skill.startsWith('capture-game-defense:')?'Défense':
+        skill.startsWith('arena:self:')?skill.slice('arena:self:'.length)+' · Sur moi':skill;
        command.addEventListener('click',async()=>{
         if(sending)return;
         sending=true;

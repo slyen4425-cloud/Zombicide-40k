@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : ciblage actif natif (C2, NON GREEN)
+
+- START `378485d9b6e604a3e4d151981fa99d81b9b38d19` (#775 GREEN 5/5, 47848091826) ; main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-reactions-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-targeting-2026-12-07`. Branche `work/capture-arenes-targeting-20261207`.
+- Défaut : le serveur impose systématiquement l'adversaire, même pour un soin personnel. Adapter le ciblage actif 1v1 à l'API native isSkillTargetAllowed ; conserver la commande historique lorsque la cible est unique et proposer un choix supplémentaire si les deux sont permises. Validation par le serveur à l'exécution, pas de calcul de dégâts ni de permission dupliqués dans l'UI. Aucun changement de schéma/pin/main/PWA.
+- RED/GREEN : soin personnel du challenger et du défenseur, compétence à deux cibles, rejet d'une cible inventée ou d'un joueur non participant, test navigateur du transport. Les réserves ciblées, échos à ciblage dynamique, collisions spatiales et interface native complète nécessitent une recette séparée. Aucun déploiement avant recette laboratoire.
+
 ## 7 décembre 2026 — Arènes : réactions défensives natives (C2, NON GREEN)
 
 - START `51586779691d744d8de4061ca7984ed949ca83d8` (#774 GREEN 4/4 dont 47841062588 et 47841062435). Main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-worker-parallel-green-2026-12-07` et `checkpoint/gensrpg-start-capture-arenes-reactions-2026-12-07`. Branche `work/capture-arenes-reactions-20261207`.

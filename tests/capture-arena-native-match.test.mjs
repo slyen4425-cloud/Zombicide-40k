@@ -399,3 +399,46 @@ test('native range, movement energy and immobilization are enforced in the arena
   assert.ok(game.actions('Noé').includes('arena:move:farther'));
  }finally{game.dispose();}
 });
+
+test('native arena barrier intercepts only a valid server-observed travelled segment',async()=>{
+ for(const mode of ['contact','off-lane','skyfall','under_target','unknown','missing']){
+  const data=healingSource();
+  data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,statValuesById:{glace:80}}));
+  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+  const wall=normalizeSkillDefinition({...fireball,id:'test-wall',name:'Mur de glace',form:'self',category:'defensive',
+   energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,projectileClash:{power:0},
+   targetRelations:['self'],targetLocations:['active'],effect:{damage:0,heal:0,stunMs:0,interruptsPreparation:false,tags:[]},
+   effects:[{kind:'summon_entity',targetScope:'self',entityKind:'barrier',statId:'glace',hpPerStatPoint:1,interceptKinds:['beam','projectile','contact']}]});
+  const beam=normalizeSkillDefinition({...fireball,id:'test-beam',name:'Rayon',form:'beam',
+   preparationMs:100,travelMs:200,recoveryMs:0,projectileClash:{power:0}});
+  data.skills={...data.skills,[wall.id]:wall,[beam.id]:beam};
+  data.skillIdsByActor={player:[beam.id],opponent:[wall.id]};
+  let queries=0;
+  const factory=await loadNativeMatchFactory(root,{createSpatialFrame:()=>({
+   sampleBarrier({state,sourceActorId,targetActorId,kind,skillId}){
+    queries++;
+    assert.equal(sourceActorId,'player');
+    assert.equal(targetActorId,'opponent');
+    assert.equal(kind,'beam');
+    assert.equal(skillId,beam.id);
+    if(mode==='missing')return null;
+    return {from:{x:0,y:50},to:{x:100,y:50},
+     trajectoryMode:['skyfall','under_target'].includes(mode)?mode:'direct',
+     barriers:[{entityId:mode==='unknown'?'fake':state.combatEntities[0].id,
+      rect:{left:60,top:mode==='off-lane'?80:20,width:10,height:30+(mode==='off-lane'?0:20)}}]};
+   }
+  })});
+  const game=factory({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.equal(game.useSkill('Noé',wall.id),true);
+   game.step();
+   assert.equal(game.snapshot().combat.combatEntities[0].hp,80);
+   assert.equal(game.useSkill('Léa',beam.id),true);
+   for(let n=0;n<8;n++)game.step();
+   const state=game.snapshot().combat;
+   assert.equal(queries,1);
+   assert.equal(state.fighters.opponent.hp,mode==='contact'?100:70);
+   assert.equal(state.combatEntities[0].hp,mode==='contact'?50:80);
+  }finally{game.dispose();}
+ }
+});

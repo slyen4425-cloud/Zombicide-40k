@@ -4,7 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {loadNativeMatchFactory} from './native-match.mjs';
 
 // The service installs the Exploration bridge next to the exact Combat release.
-export async function loadRegisteredMatchFactory({combatRoot,encounterBundle,combatSha}){
+export async function loadRegisteredMatchFactory({combatRoot,encounterBundle,combatSha,createSpatialFrame=null}){
  const json=async path=>JSON.parse(await readFile(path,'utf8'));
  const [{buildExplorationNativeCombatSourceV1},nativeSkillCatalog,statRegistry,progressionRules,
   baseFighterRules,bundle,createMatch]=await Promise.all([
@@ -13,7 +13,7 @@ export async function loadRegisteredMatchFactory({combatRoot,encounterBundle,com
   json(resolve(combatRoot,'data/capture/monster-capture-stat-registry.v1.json')),
   json(resolve(combatRoot,'data/capture/monster-capture-progression-rules.v1.json')),
   json(resolve(combatRoot,'data/combat/fighters/maraileron.combat.json')),
-  json(encounterBundle),loadNativeMatchFactory(combatRoot)
+  json(encounterBundle),loadNativeMatchFactory(combatRoot,{createSpatialFrame})
  ]);
  if(!/^[a-f0-9]{40}$/.test(combatSha)||bundle.schema!=='capture-author-encounter-bundle-v1'||
   bundle.version!==1||bundle.authorSha!==combatSha||bundle.engineSha!==combatSha)

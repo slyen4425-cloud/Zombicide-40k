@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : compétences ciblant une réserve (C2, NON GREEN)
+
+- START `64bb8191be3e9feec26278a7466c25b5a98e6a18` (#778 GREEN 5/5, 47867560568), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-switch-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-reserve-targeting-2026-12-07`. Branche `work/capture-arenes-reserve-targeting-20261207`.
+- Raccordement des cibles de réserve explicites : RosterSession.prepareSkillOnTarget, lancement du runtime et résolution native confirmée ; conservation du membre actif attendu, annulation à l'interruption ou au remplacement. Commandes dérivées des identifiants existants, pas d'identifiants d'assets manuels. Les capacités à effet global sur les réserves restent au moteur. Aucun nouveau calcul de dégâts/soins, aucune modification SQL/main/pin/PWA.
+- Tests : cible adverse forcée, relais allié, refus de cible non autorisée, paiement unique, aucun effet avant impact, esquive, cible devenue active pendant le lancement ; projection minimale du nom de la cible dans le panneau. Le HUD, la géométrie serveur et la recette réseau restent ouverts. Rémanence conserve la restriction de copie native.
+
 ## 7 décembre 2026 — Arènes : rappel et invocation atomiques (C2, NON GREEN)
 
 - START `14c96398df9390787f666fadec2b76191db66f40` (#777 GREEN 5/5, 47850039450), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-targeting-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-switch-2026-12-07`. Branche `work/capture-arenes-switch-20261207`.

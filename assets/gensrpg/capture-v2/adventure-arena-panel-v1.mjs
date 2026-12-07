@@ -217,10 +217,12 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
      const ownTeam=match.state.roster?.[ownActor];
      const shownTeams=ownTeam?[ownTeam]:[];
      const members=ownTeam?.members??[];
+     const rivalActor=sides?.[request.defender===room.userId?'challenger':'defender'];
+     const rivalMembers=match.state.roster?.[rivalActor]?.members??[];
      bench.textContent=shownTeams.map(team=>team.members.map(member=>
       (member.id===team.activeMemberId?'Actif : ':'Réserve : ')+member.displayName+' · '+Math.ceil(member.hp)+' / '+Math.ceil(member.maxHp)+' PV').join(' | ')+
       (team.voluntarySwitchCooldownRemainingMs>0?' · Rappel : '+Math.ceil(team.voluntarySwitchCooldownRemainingMs/1000)+' s':'')).join(' / ');
-     const signature=JSON.stringify([match.skills,members.map(member=>[member.id,member.displayName])]);
+     const signature=JSON.stringify([match.skills,members.map(member=>[member.id,member.displayName]),rivalMembers.map(member=>[member.id,member.displayName])]);
      if(loadout!==signature){
       loadout=signature;controls.replaceChildren();
       for(const skill of match.skills){
@@ -228,6 +230,12 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
         skill.startsWith('capture-game-defense:')?'Défense':
         skill.startsWith('arena:self:')?skill.slice('arena:self:'.length)+' · Sur moi':
         skill.startsWith('arena:switch:')?'Invoquer '+(members.find(member=>'arena:switch:'+member.id===skill)?.displayName??skill.slice('arena:switch:'.length)):skill;
+       if(skill.startsWith('arena:reserve:')){
+        const [, , encodedSkill,side,encodedMember]=skill.split(':');
+        const targetId=decodeURIComponent(encodedMember);
+        const target=(side==='own'?members:rivalMembers).find(member=>member.id===targetId);
+        command.textContent=decodeURIComponent(encodedSkill)+' · '+(target?.displayName??targetId)+' (réserve '+(side==='own'?'alliée':'adverse')+')';
+       }
        command.addEventListener('click',async()=>{
         if(sending)return;
         sending=true;

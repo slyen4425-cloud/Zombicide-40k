@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='8053b20b278c1801565158b5ce8dc760bd3b36af';
+const certifiedEncouragerExplorationSha='6e69fe89d8a3e643f5460304b1ea9011765ac298';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'8053b20b278c1801565158b5ce8dc760bd3b36af',
+ assert.equal(source.exploration.sha,'6e69fe89d8a3e643f5460304b1ea9011765ac298',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -657,8 +657,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
- assert.equal(pins.combat.certifiedCiRun,47279700807);
+ assert.equal(pins.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
+ assert.equal(pins.combat.certifiedCiRun,47798015072);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
  assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
@@ -670,8 +670,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
- assert.equal(source.combat.certifiedCiRun,47279700807);
+ assert.equal(source.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
+ assert.equal(source.combat.certifiedCiRun,47798015072);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
  assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
@@ -877,7 +877,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
+ assert.equal(pinned.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -975,7 +975,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
+ assert.equal(pins.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1278,7 +1278,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,47651273740);
+ assert.equal(pins.exploration.certifiedCiRun,47797988035);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','84d96e9b78c4fe64a3b1f7ab6e8c74bf6a021137'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
@@ -1471,9 +1471,9 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'8053b20b278c1801565158b5ce8dc760bd3b36af');
- assert.equal(source.exploration.certifiedCiRun,47651273740);
- assert.equal(source.combat.sha,'1532cafca59ec023334d7fdd5d639af2dbec6d27');
+ assert.equal(source.exploration.sha,'6e69fe89d8a3e643f5460304b1ea9011765ac298');
+ assert.equal(source.exploration.certifiedCiRun,47797988035);
+ assert.equal(source.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
 });
 
 
@@ -1507,7 +1507,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','d981469f551e3edc2844f528f4682271e2bdb1b0'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','5e241d463bb13a777cea5a9725736780b7f7b8dd'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','77e66bb193ef91c45dd1755aa69e4fed529fa56b'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','b2b665fa8e4fdd00c9bb808e66f07053d83d44e5']
@@ -1541,10 +1541,10 @@ test('PWA ships exact canonical map occlusion model and independent hero clip',(
  assert.match(model,/occlusionCells/);
 });
 
-test('published editors include the current NPC library, music catalog and seven recordings',()=>{
+test('published editors include the current NPC library, music catalog and nine recordings',()=>{
  const editors = [
-  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','49e3191d37aae43ec1e6209fa7b476d063be2ca3'],
-  ['vendor/exploration-lab/combat-preview/src/assets/soundtrack-starter-catalog-v1.js','590fc9cfc6b50fce149a36272f725941c517e6f0']
+  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','eef60dfb353078dc28c688e688d9796c53e955a5'],
+  ['vendor/exploration-lab/combat-preview/src/assets/soundtrack-starter-catalog-v1.js','6f641011e9759300d4c2fab79f9494a4dafd21a1']
  ];
  for (const [file,expected] of editors) {
   const data = read(trial,file);
@@ -1557,7 +1557,9 @@ test('published editors include the current NPC library, music catalog and seven
   ['exploration-08.mp3','fff9c93efeec3940a09472123e4295fa0ad074c8419710b29d9c6af0c6f3990f'],
   ['exploration-09.mp3','20b39862dd768060928886c21135f0edda8236953a091ee85bb9f9a1a1d49d84'],
   ['exploration-10.mp3','930410fb84fc1613d5336471d3ad67fb9908ea9102b78efa3e9a735f24967ef6'],
-  ['exploration-11.mp3','931fa2abd6fa5d5e37cd9df97cedf84fdd2afbfe3bc2af69de26a0dadc2e3931']
+  ['exploration-11.mp3','931fa2abd6fa5d5e37cd9df97cedf84fdd2afbfe3bc2af69de26a0dadc2e3931'],
+  ['exploration-12.mp3','6370f7f3be3f22e4d99860649afaede556d030afa9a083c894c3b8581dc08786'],
+  ['exploration-13.mp3','f00e3cf6e230ff52924e40140cac167aaa0ef249071dc450cead192e623323bd']
  ];
  for (const [file,expected] of recordings) {
   assert.equal(sha256(read(trial,'vendor/exploration-lab/assets/runtime/audio/exploration-v1/'+file)),expected,file);
@@ -1631,11 +1633,11 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "npc-editor.html",
-  "081760df4bd3b9ce527831e21dab40e4b84ba7b8"
+  "13266723cde8e727f3fbef2aebbf6bf313759727"
  ],
  [
   "src/actors/npc-editor-v1.js",
-  "f475ca9c5bff50db4f254900f467870bad3794c9"
+  "d2c666aaaa701a98fb7dce22b0a294fffd435aeb"
  ],
  [
   "src/actors/actor-animation-zip-import-v1.js",
@@ -1882,7 +1884,7 @@ test('PWA ships map-specific music editor, local encounters and fixed gameplay c
 test('PWA ships grouped depth, compass NPC movement, adjustable grounded shadows and rest',()=>{
  const dir='vendor/exploration-lab/';
  for(const [rel,expected] of [
-  ['src/audio/exploration-soundtrack-v1.js','0fe489685f504e9b1680f31218795297206bdf1e'],
+  ['src/audio/exploration-soundtrack-v1.js','8d1b94e22f44520760d624b46ba1ea845689a50b'],
   ['src/actors/placed-map-actor-view.js','7191f352e55f0e6aaab0346a07f6cb3a135e08bb'],
   ['src/render/map-actor-renderer.js','f148b79e59e3c329708ded247bd88746ba0c7e18'],
   ['src/render/world-object-renderer.js','8a67a846e991d9ef03cc3472525c488275ea70f6'],
@@ -1921,4 +1923,20 @@ test('aquatic immersion native owners travel byte-for-byte; validated terrain re
   const b=read(trial,dir+file);assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
  }
  assert.deepEqual(json(trial,dir+'catalog.json').merchants.map(m=>m.file),Object.keys(files).filter(f=>f.endsWith('.png')));
+});
+
+
+test('Unified PWA carries Carglasse authored creature with all five skills and engine idle',()=>{
+ const dir='vendor/combat-lab/data/capture/showcase/';
+ const transfer=json(trial,dir+'carglasse.capture-creature-transfer-v1.json');
+ assert.equal(transfer.draft.id,'carglasse');
+ assert.deepEqual(transfer.draft.skillIds,['carglasse-eclat-givre','carglasse-brume-cristalline','carglasse-carapace-polaire','carglasse-fracture-thermique','carglasse-hiver-absolu']);
+ assert.equal(transfer.draft.presentation.visual.idle.mode,'engine');
+ for(const id of transfer.draft.skillIds)required(trial,dir+id+'.capture-skill-transfer-v1.json');
+});
+test('Unified PWA carries ten approved champion portraits with native dimensions',()=>{
+ const dir='vendor/exploration-lab/assets/exploration/actors/champions/';
+ const cat=json(trial,dir+'catalog.json');
+ assert.equal(cat.champions.length,10);
+ for(const art of cat.champions){const png=read(trial,dir+art.file);assert.equal(png.readUInt32BE(16),art.width);assert.equal(png.readUInt32BE(20),art.height);assert.equal(png[25],6);}
 });

@@ -31,8 +31,16 @@ test('the official Exploration bridge projects registered creatures and the frie
    assert.equal(state.combat.fighters['local-1'].maxHp,state.combat.fighters['opponent-1'].maxHp);
    assert.equal(state.roster['opponent-1'].members.length,2);
    if(phase==='live'){
-    assert.deepEqual(duel.actions('champion'),duel.actions('guest'));
-    duel.useSkill('champion',duel.actions('champion')[0]);
+    const championActions=duel.actions('champion'),guestActions=duel.actions('guest');
+    const reserve=state.roster['opponent-1'].members.find(member=>!member.active);
+    const switchAction='arena:switch:'+reserve.id;
+    assert.deepEqual(championActions.filter(action=>!action.startsWith('arena:switch:')),guestActions);
+    assert.deepEqual(championActions.filter(action=>action.startsWith('arena:switch:')),[switchAction]);
+    assert.throws(()=>duel.useSkill('guest',switchAction),/indisponible/);
+    assert.equal(duel.useSkill('champion',switchAction),true);
+    for(let n=0;n<200;n++)duel.step();
+    assert.equal(duel.snapshot().roster['opponent-1'].activeMemberId,reserve.id);
+    assert.ok(duel.snapshot().roster['opponent-1'].voluntarySwitchCooldownRemainingMs>0);
    }else assert.deepEqual(duel.actions('champion'),[]);
    duel.step();
   }finally{duel.dispose();}

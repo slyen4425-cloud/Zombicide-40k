@@ -1,3 +1,9 @@
+## 7 décembre 2026 — Arènes : observation spatiale des barrières (C2, NON GREEN)
+
+- START `22d51bed9c9471539bbb6429dea323840978e5be` (#781 GREEN 5/5, 47886659516), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-movement-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-spatial-2026-12-07`. Branche `work/capture-arenes-spatial-20261207`.
+- Audit : le Runtime natif exige une observation géométrique exacte ; le navigateur solo utilise les rectangles DOM et les trajectoires visibles. La distance abstraite ne peut pas être transformée en collision fiable. Première étape : port de géométrie serveur injectable par instance, calcul natif nearestBarrierSegmentContactV1 et exclusion des trajectoires sous cible/ciel. Filtrer les candidats par l'état Combat (identité, camp, type, PV). Aucun signal de contact fourni par RPC client, aucune nouvelle autorité HP. Projection des entités destructibles dans l'état public du match. Sans fournisseur serveur, aucune interception inventée. Ce lot ne fournit pas encore le calcul des rectangles réels ni les trajectoires continues, les mines, les zones et la présentation native.
+- Tests : véritable CombatRuntime avec géométrie contrôlée, mur traversé, mur hors trajet, trajectoire verticale, identité inconnue et projection des PV. Aucun changement de SQL/main/pins/PWA. Recette réseau réelle et fournisseur géométrique autoritaire requis avant publication.
+
 ## 7 décembre 2026 — Arènes : distance et déplacements natifs (C2, NON GREEN)
 
 - START `1f5e5fe892f34e6a206ac80a531ef8ddc164ee6a` (#780 GREEN 4/4, 47881527254), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-ai-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-movement-2026-12-07`. Branche `work/capture-arenes-movement-20261207`.

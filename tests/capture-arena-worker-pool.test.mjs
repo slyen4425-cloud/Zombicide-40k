@@ -48,7 +48,9 @@ test('two leased matches run concurrently and one failing match cannot block ano
 
 test('reject invalid worker capacity without taking a lease',async()=>{
  for(const concurrency of [0,-1,1.5,17,NaN]){
-  await assert.rejects(runWorker({concurrency,signal:new AbortController().signal,
-   rpc:()=>{throw Error('unexpected lease');}}),/concurrence/i);
+  const stop=new AbortController();let calls=0;
+  await assert.rejects(runWorker({concurrency,signal:stop.signal,
+   rpc:()=>{calls++;stop.abort();return null;}}),/concurrence/i);
+  assert.equal(calls,0);
  }
 });

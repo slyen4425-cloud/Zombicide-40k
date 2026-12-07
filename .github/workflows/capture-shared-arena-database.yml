@@ -8,6 +8,8 @@ on:
   pull_request:
     paths:
       - 'tests/capture-arena-starter-transport.test.mjs'
+      - 'tests/capture-arena-worker-pool.test.mjs'
+      - 'server/capture-arena/**'
       - 'assets/gensrpg/capture-v2/adventure-multiplayer-transport-v1.mjs'
       - 'assets/gensrpg/capture-v2/adventure-app-v1.mjs'
       - 'supabase/migrations/*capture_world_champion_arenas.sql'
@@ -36,7 +38,7 @@ jobs:
       - name: Check guest starter transport
         run: |
           node --check assets/gensrpg/capture-v2/adventure-app-v1.mjs
-          node --test tests/capture-arena-starter-transport.test.mjs tests/capture-arena-reward.test.mjs
+          node --test tests/capture-arena-starter-transport.test.mjs tests/capture-arena-reward.test.mjs tests/capture-arena-worker-pool.test.mjs
       - name: Set up disposable Supabase interfaces
         run: psql -X -v ON_ERROR_STOP=1 -f tests/database/capture-arena-fixture.sql
       - name: Apply the actual Capture migrations

@@ -319,3 +319,22 @@ test('AI can use a native personal heal, while a live defender never acts autono
   }finally{game.dispose();}
  }
 });
+
+test('AI reacts to a released native attack using its configured dodge window',()=>{
+ for(const enabled of [false,true]){
+  const data=healingSource();
+  data.fighters=data.fighters.map(f=>f.id==='opponent'?{...f,initialHp:100,initialEnergy:0,energyChargeAmount:0}:f);
+  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+  data.skillIdsByActor.opponent=['fireball'];
+  data.gameOptions={dodge:{enabled,maxCharges:1,rechargeMs:30000,activeWindowMs:250}};
+  const game=create({source:data,challenger:'Léa',defender:'Noé',phase:'ai'});
+  try{
+   assert.equal(game.useSkill('Léa','fireball'),true);
+   for(let n=0;n<65;n++)game.step();
+   // The official deterministic tactic seed selects dodge on this first threat.
+   const hp=game.snapshot().combat.fighters.opponent.hp;
+   if(enabled)assert.equal(hp,100);
+   else assert.ok(hp<100);
+  }finally{game.dispose();}
+ }
+});

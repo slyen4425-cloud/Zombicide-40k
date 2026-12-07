@@ -1358,7 +1358,7 @@ test('Alpha official bytes and fog native owners are transported without a secon
 test('PWA ships the four combined Exploration corrections byte-identically from the official owner',()=>{
  const owner='vendor/exploration-lab/';
  for(const [rel,expected] of [
-  ['src/core/sculpt-native-contact-library-v1.js','820d848b55392459b9c7715d679f162e78b06e97'],
+  ['src/core/sculpt-native-contact-library-v1.js','c53c2c28926729830275abbc09d1561c0a1a8f6f'],
   ['src/core/world-object-contact-mask-v1.js','5618bf23db28fc4dbf840ca6d99fd7d1afb6bf76'],
   ['src/assets/sculpt-contact-import-v1.js','5b70369e972144a2f0456bccfec41f8e46b5547a'],
   ['src/world/world-object-placement-model.js','4602608c9a7528f3600712169907a4d800be0bd2'],
@@ -1372,8 +1372,8 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
  }
  const manifestText=read(trial,owner+'src/core/sculpt-native-contact-library-v1.js').toString('utf8');
  const manifest=JSON.parse(manifestText.slice(manifestText.indexOf(' = ')+3).trim().replace(/;$/,''));
- assert.equal(manifest.eligible,275);
- assert.equal(Object.keys(manifest.profiles).length,275);
+ assert.equal(manifest.eligible,311);
+ assert.equal(Object.keys(manifest.profiles).length,311);
  assert.deepEqual(manifest.fallback,[]);
 });
 
@@ -1939,4 +1939,33 @@ test('Unified PWA carries ten approved champion portraits with native dimensions
  const cat=json(trial,dir+'catalog.json');
  assert.equal(cat.champions.length,10);
  for(const art of cat.champions){const png=read(trial,dir+art.file);assert.equal(png.readUInt32BE(16),art.width);assert.equal(png.readUInt32BE(20),art.height);assert.equal(png[25],6);}
+});
+
+
+test('Unified PWA carries all 50 certified aquatic PNGs and excludes author archives',()=>{
+ const owner='vendor/exploration-lab/';
+ const manifestText=read(trial,owner+'src/assets/aquatic-object-pack-v1.js').toString('utf8');
+ const pack=JSON.parse(manifestText.split('export const AQUATIC_PACK = Object.freeze(')[1].split(');\n')[0]);
+ assert.equal(pack.files.length,50);
+ assert.equal(new Set(pack.files.map(entry=>entry.source)).size,50);
+ for(const entry of pack.files){
+  const png=read(trial,owner+'assets/exploration/objects/aquatic/'+entry.source);
+  assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(png.readUInt32BE(16),entry.w);
+  assert.equal(png.readUInt32BE(20),entry.h);
+  assert.equal(png[25],6);
+ }
+ for(const file of [pack.source,'assets/exploration/actors/Champions_Arenes_Hero_Arts.zip','assets/exploration/actors/Grille de personnages marchands fantastiques.png'])
+  assert.equal(fs.existsSync(path.join(trial,owner+file)),false,file);
+});
+test('Unified PWA carries both exact optional Ronso listening copies',()=>{
+ const owner='vendor/exploration-lab/';
+ for(const [file,size,digest] of [
+  ['exploration-12.mp3',3053420,'6370f7f3be3f22e4d99860649afaede556d030afa9a083c894c3b8581dc08786'],
+  ['exploration-13.mp3',3051692,'f00e3cf6e230ff52924e40140cac167aaa0ef249071dc450cead192e623323bd']
+ ]){
+  const bytes=read(trial,owner+'assets/runtime/audio/exploration-v1/'+file);
+  assert.equal(bytes.length,size,file);
+  assert.equal(sha256(bytes),digest,file);
+ }
 });

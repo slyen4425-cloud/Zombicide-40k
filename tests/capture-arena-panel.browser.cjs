@@ -67,7 +67,7 @@ test('from inside the arena the guest selects a registered fighter and sends a s
       window.recorded.push([room,area,building,members]);
       data.inbox=[{challengeId:'fight',challenger:'guest',phase:'ai',areaId:area,buildingId:building}];
      },
-     arenaMatch:async()=>({phase:'ai',state:{fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}}},skills:['flamme']}),
+     arenaMatch:async()=>({phase:'ai',state:{fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}}},skills:['flamme','capture-game-dodge:bird','capture-game-defense:bird']}),
      arenaCommand:async(id,request,skill)=>window.recorded.push([id,skill])
     }});
   });
@@ -76,6 +76,10 @@ test('from inside the arena the guest selects a registered fighter and sends a s
   await page.getByRole('button',{name:'Entrer dans le combat'}).click();
   await page.getByRole('button',{name:'flamme'}).click();
   await page.getByText('Action envoyée.').waitFor();
-  assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme']]);
+  await page.getByRole('button',{name:'Esquive',exact:true}).click();
+  await page.waitForFunction(()=>window.recorded.length===3);
+  await page.getByRole('button',{name:'Défense',exact:true}).click();
+  await page.waitForFunction(()=>window.recorded.length===4);
+  assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme'],['fight','capture-game-dodge:bird'],['fight','capture-game-defense:bird']]);
  }finally{await browser.close();}
 });

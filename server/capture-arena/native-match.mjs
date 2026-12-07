@@ -6,6 +6,7 @@ export async function loadNativeMatchFactory(combatRoot){
  const load=file=>import(pathToFileURL(resolve(combatRoot,'src/core/combat',file+'.js')).href);
  const [{createCombatSession},{createCombatRuntime},{createRosterSession},{createBattleActorAiController}]=
   await Promise.all(['combat-session','combat-runtime','roster-session','battle-actor-ai-controller'].map(load));
+ const {isSkillTargetAllowed}=await load('targeting');
  const contract=file=>import(pathToFileURL(resolve(combatRoot,'src/contracts',file+'.js')).href);
  const [{normalizeCaptureGameOptionsV1,buildCaptureDodgeReactionSkillV1,captureDodgeActiveWindowMsV1},
   {normalizeCaptureCreatureDefensiveReactionV1,captureCreatureReactionActionIdV1}]=await Promise.all([
@@ -30,6 +31,25 @@ export async function loadNativeMatchFactory(combatRoot){
   const options=normalizeCaptureGameOptionsV1(source.gameOptions);
   const legacySkill=buildCaptureDodgeReactionSkillV1(options);
   const actorFor=player=>player===challenger?local:phase==='live'&&player===defender?enemy:null;
+  // A command identifies an equipped skill and a relative, permitted active
+  // target. The original skill identifier remains valid for the default aim.
+  function activeSkillCommands(actorId){
+   const rival=actorId===local?enemy:local;
+   const commands=new Map();
+   for(const id of skills(actorId)){
+    const skill=source.skills[id];
+    if(!skill)continue;
+    // Echo's effective target is resolved inside the native CombatSession,
+    // from the actual received skill, not from its authored placeholder.
+    if(skill.echoCopy){commands.set(id,{skill,targetId:rival});continue;}
+    if(!(skill.targetLocations??['active']).includes('active'))continue;
+    const allowed=targetId=>isSkillTargetAllowed({format:source.battleFormat,actorId,targetId,skill}).ok;
+    const self=allowed(actorId),opponent=allowed(rival);
+    if(opponent)commands.set(id,{skill,targetId:rival});
+    if(self)commands.set(opponent?'arena:self:'+id:id,{skill,targetId:actorId});
+   }
+   return commands;
+  }
   // Resolve the current registered roster member's authored reaction; all
   // charge, activation and hit resolution still belong to Combat Runtime.
   function reactionFor(actorId){
@@ -107,9 +127,9 @@ export async function loadNativeMatchFactory(combatRoot){
      settle();
      return result.ok;
     }
-    if(!skills(actorId).includes(skillId))throw Error('Compétence indisponible');
-    const skill=source.skills[skillId];
-    const result=runtime.startSkill({actorId,targetId:actorId===local?enemy:local,skill});
+    const command=activeSkillCommands(actorId).get(skillId);
+    if(!command)throw Error('Compétence indisponible');
+    const result=runtime.startSkill({actorId,...command});
     settle();
     return result.ok;
    },
@@ -118,7 +138,7 @@ export async function loadNativeMatchFactory(combatRoot){
     const actorId=actorFor(player);
     if(!actorId)return [];
     const reaction=reactionFor(actorId);
-    return [...skills(actorId),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
+    return [...activeSkillCommands(actorId).keys(),...(reactionReady(actorId,reaction)?[reaction.recharge.actionId]:[])];
    },
    snapshot:()=>({time,verdict,roster:roster.snapshot(),combat:session.snapshot()}),
    dispose(){disposed=true;runtime.dispose();}

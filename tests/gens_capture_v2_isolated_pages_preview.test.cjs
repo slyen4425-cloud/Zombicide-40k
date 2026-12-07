@@ -1076,8 +1076,11 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,555);
- assert.equal(catalog.counts.sprites,305);
+ assert.equal(catalog.counts.assets,570);
+ assert.equal(catalog.counts.assets,catalog.assets.length);
+ assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
+ assert.equal(catalog.counts.sprites,315);
+ assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
  assert.equal(dracendre.presentation.version,11);
@@ -2009,14 +2012,15 @@ test('PWA stages all fifteen approved humanoid PNGs byte-identically through can
 
  for(const [id,face,dos,icon] of fixtures){
   const root='assets/library/capture/creatures/'+id+'/';
-  const m=json(trial,library+root+id+'.meta.json');
   for(const [role,suffix,sha] of [['opponent','face',face],['player','dos',dos],['icon','icone',icon]]){
    const file='runtime/'+id+'_'+suffix+'.png';
-   assert.equal(m.views[role],file);
-   const matches=catalog.assets.filter(x=>x.id===m.assetIds[role]);
+   const matches=catalog.assets.filter(x=>x.id==='pack:capture:creature-'+id+'-'+role+'-01');
    assert.equal(matches.length,1);
    assert.equal('assets/library/'+matches[0].resource.file,root+file);
+   assert.equal(matches[0].assetType,role==='icon'?'portrait':'sprite');
+   assert.equal(matches[0].resource.mime,'image/png');
    const b=read(trial,library+root+file);
+   assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
    assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),sha);
    assert.equal(b.readUInt32BE(16),512);assert.equal(b.readUInt32BE(20),512);assert.equal(b[25],6);
   }

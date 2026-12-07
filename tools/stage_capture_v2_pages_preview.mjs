@@ -183,6 +183,11 @@ if(modernRoadWater){
 if(officialCityAssetReleases.includes(sourcePin.exploration.sha)){
  execFileSync('python3',[path.join(exploration,'scripts/import-city-assets-20261130.py')],{cwd:exploration,stdio:'inherit',timeout:180000});
 }
+// For the next certified main release, materialize the approved aquatic archive
+// via its native build owner. The publisher does not copy the source ZIP.
+const aquaticScript=path.join(exploration,'scripts/import-aquatic-assets-20261207.py');
+const aquaticPack=fs.existsSync(aquaticScript);
+if(aquaticPack)execFileSync('python3',[aquaticScript],{cwd:exploration,stdio:'inherit',timeout:180000});
 const exploreDest=path.join(trial,'vendor/exploration-lab');
 fs.mkdirSync(exploreDest,{recursive:true});
 // Author archives stay in the Exploration repository. Browser Pages ships
@@ -190,7 +195,12 @@ fs.mkdirSync(exploreDest,{recursive:true});
 const explorationSourceArchivePattern=
   /^exploration\/objects\/animated\/(windmill|wind_turbine)\/(front|three_quarters_left|three_quarters_right)\/source\.zip$/;
 const merchantSourceArchive='exploration/actors/GenSRPG_6_marchands_face.zip';
-const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha;
+const championAuthorSources=[
+ 'exploration/actors/Champions_Arenes_Hero_Arts.zip',
+ 'exploration/actors/Grille de personnages marchands fantastiques.png'
+];
+const expectedChampions=fs.existsSync(path.join(exploration,'assets/exploration/actors/champions/catalog.json'));
+const expectedMerchantSourceArchive=sourcePin.exploration.sha===certifiedImmediateEncouragerSha||expectedChampions;
 const excludedSourceArchives=[];
 for(const folder of ['src','assets']){
   const sourceDir=path.join(exploration,folder);
@@ -199,7 +209,7 @@ for(const folder of ['src','assets']){
       if(fs.lstatSync(p).isSymbolicLink())
         throw Error('Symlink in official Exploration: '+p);
       const relative=path.relative(sourceDir,p).split(path.sep).join('/');
-      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive)){
+      if(folder==='assets'&&(explorationSourceArchivePattern.test(relative)||relative===merchantSourceArchive||championAuthorSources.includes(relative))){
         if(!fs.statSync(p).isFile())throw Error('Expected source ZIP file: '+relative);
         excludedSourceArchives.push(relative);
         return false;
@@ -221,10 +231,18 @@ if(modernRoadWater){
  for(const rel of roadBorderFiles){const file=roadBorderDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Road border transport drift: '+rel);}
  if(fs.existsSync(path.join(exploreDest,'Genesis_Bordures_Routes_v1.zip')))throw Error('Road border source ZIP must remain outside PWA');
 }
-const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive);
-if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive)
+const expectedSourceArchiveCount=6+Number(expectedMerchantSourceArchive)+championAuthorSources.length*Number(expectedChampions);
+if(excludedSourceArchives.length!==expectedSourceArchiveCount||excludedSourceArchives.includes(merchantSourceArchive)!==expectedMerchantSourceArchive||
+  championAuthorSources.some(file=>excludedSourceArchives.includes(file)!==expectedChampions))
   throw Error('Unexpected official Exploration author ZIP inventory: '+excludedSourceArchives.join(', '));
 console.log('Excluded '+expectedSourceArchiveCount+' non-runtime Exploration source ZIPs from Pages:',excludedSourceArchives.join(', '));
+if(aquaticPack){
+ const aquaticDir='assets/exploration/objects/aquatic';
+ const files=fs.readdirSync(path.join(exploration,aquaticDir),{recursive:true}).map(f=>String(f)).filter(f=>f.endsWith('.png'));
+ if(files.length!==50)throw Error('Certified aquatic runtime inventory must contain exactly 50 PNGs');
+ for(const rel of files){const file=aquaticDir+'/'+rel;if(!bytes(exploreDest,file).equals(bytes(exploration,file)))throw Error('Aquatic asset transport drift: '+rel);}
+ if(fs.existsSync(path.join(exploreDest,'Genesis_Aquatiques_HD_50_assets_corriges.zip')))throw Error('Aquatic author ZIP must remain outside PWA');
+}
 for(const filename of ['index.html','builder.html','world-assembler.html','sculpt-lab.html','hero-editor.html','npc-editor.html','play.html','manifest.webmanifest']){
   const from=path.join(exploration,filename);
   if(filename==='npc-editor.html'&&!fs.existsSync(from))

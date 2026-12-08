@@ -179,12 +179,43 @@
       let editorDoc;
       try{editorDoc=nativeFrame.contentDocument;}catch{return;}
       if(!editorDoc)return; // Cross-origin previews remain isolated.
+      // Sculpt can be reached directly or through World Builder navigation in
+      // the same native iframe. The Lab owns its own presentation receiver.
+      if(VIEWS[nativeKind]?.family==='exploration'){
+        const universeId=selectedUniverse?.id;
+        void import(new URL('assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs',base).href)
+          .then(module=>frame===nativeFrame&&current===nativeKind&&editorDoc===nativeFrame.contentDocument
+            ?module.publishCaptureExplorationWindowThemeV1(root,nativeFrame,universeId):false)
+          .catch(error=>console.warn('Habillage test Exploration indisponible',error));
+      }
       // Parent document events do not bubble out of an iframe. Reuse the
       // existing creator audio player, not the editor's gameplay audio.
-      const onGesture=()=>creatorOwner?.startAmbient?.();
+      // Native navigation and Combat preview already expose their own
+      // lifecycle. Combat's rotation gate also works when fullscreen is denied.
+      // Observe only these specific controls, never the whole Lab DOM.
+      const navigationToggle=editorDoc.getElementById('navigation-toggle');
+      const combatPreview=editorDoc.querySelector('[data-capture-preview-shell]');
+      const testing=()=>Boolean(editorDoc.fullscreenElement)||
+        navigationToggle?.getAttribute('aria-pressed')==='true'||
+        Boolean(combatPreview&&(!combatPreview.hidden||combatPreview.dataset.landscapeRequired==='true'));
+      let suspended=null;
+      const syncTesting=()=>{
+        if(frame!==nativeFrame||current!==nativeKind||!host)return;
+        const next=testing();
+        if(next===suspended)return;
+        suspended=next;
+        if(next)creatorOwner?.leaveHome();
+        else creatorOwner?.enterHome();
+      };
+      const watcher=(navigationToggle||combatPreview)&&typeof root.MutationObserver==='function'
+        ?new root.MutationObserver(syncTesting):null;
+      if(navigationToggle)watcher?.observe(navigationToggle,{attributes:true,attributeFilter:['aria-pressed']});
+      if(combatPreview)watcher?.observe(combatPreview,{attributes:true,attributeFilter:['hidden','data-landscape-required']});
+      editorDoc.addEventListener('fullscreenchange',syncTesting);
+      const onGesture=()=>{syncTesting();if(!testing())creatorOwner?.startAmbient?.();};
       const onClick=event=>{
         if(frame!==nativeFrame||current!==nativeKind||!host||
-           editorDoc.fullscreenElement)return;
+           testing())return;
         const control=event.target?.closest?.(
           'button,a[href],summary,select,[role="button"],[role="tab"],'+
           '[role="menuitem"],input[type="button"],input[type="submit"]');
@@ -193,7 +224,10 @@
       editorDoc.addEventListener('pointerdown',onGesture,true);
       editorDoc.addEventListener('keydown',onGesture,true);
       editorDoc.addEventListener('click',onClick,true);
+      syncTesting();
       detachNativeEditorAudio=()=>{
+        watcher?.disconnect();
+        editorDoc.removeEventListener('fullscreenchange',syncTesting);
         editorDoc.removeEventListener('pointerdown',onGesture,true);
         editorDoc.removeEventListener('keydown',onGesture,true);
         editorDoc.removeEventListener('click',onClick,true);

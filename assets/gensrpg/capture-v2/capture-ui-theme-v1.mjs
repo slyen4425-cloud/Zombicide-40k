@@ -22,6 +22,16 @@ const rules={
  opacity:v=>Number.isInteger(v)&&v>=40&&v<=100
 };
 const typographyKeys=Object.freeze(['font','text','size','accent','customFont','textEffect']);
+export const CAPTURE_GAME_WINDOW_KEYS_V1=Object.freeze(['windowBg','windowImage','opacity']);
+function normalizeGameWindow(raw){
+ if(!raw||typeof raw!=='object'||Array.isArray(raw))throw TypeError('Fond de fenêtre en jeu invalide');
+ const result={};
+ for(const [key,value] of Object.entries(raw)){
+  if(!CAPTURE_GAME_WINDOW_KEYS_V1.includes(key)||!rules[key](value))throw TypeError('Fenêtre en jeu invalide : '+key);
+  result[key]=value;
+ }
+ return Object.freeze(result);
+}
 function normalizeTypography(raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw TypeError('Typographie de jeu invalide');
  const result={};
@@ -36,6 +46,7 @@ export function normalizeCaptureUiThemeV1(raw={}){
  const result={};
  for(const [key,value] of Object.entries(raw)){
   if(key==='gameTypography'){result[key]=normalizeTypography(value);continue;}
+  if(key==='gameWindow'){result[key]=normalizeGameWindow(value);continue;}
   if(!Object.hasOwn(rules,key)||!rules[key](value))throw TypeError('Paramètre de thème invalide : '+key);
   result[key]=value;
  }
@@ -49,10 +60,14 @@ export function splitCaptureUiThemeV1(raw){
 }
 export function projectCaptureUiThemeV1(raw,scope='menu'){
  if(!['menu','game'].includes(scope))throw TypeError('Contexte UI invalide');
- const {gameTypography,...theme}=normalizeCaptureUiThemeV1(raw);
+ const {gameTypography,gameWindow,...theme}=normalizeCaptureUiThemeV1(raw);
  if(scope==='game'&&gameTypography!==undefined){
   for(const key of typographyKeys)delete theme[key];
   Object.assign(theme,gameTypography);
+ }
+ if(scope==='game'&&gameWindow!==undefined){
+  for(const key of CAPTURE_GAME_WINDOW_KEYS_V1)delete theme[key];
+  Object.assign(theme,gameWindow);
  }
  return normalizeCaptureUiThemeV1(theme);
 }

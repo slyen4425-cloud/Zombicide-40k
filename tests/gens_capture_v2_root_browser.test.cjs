@@ -42,7 +42,20 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   browser=await chromium.launch({headless:true});
   context=await browser.newContext({viewport:{width:932,height:430},hasTouch:true,
    serviceWorkers:'block',locale:'fr-FR'});
-  await context.addInitScript(()=>{window.supabase={createClient:()=>({})}});
+  await context.addInitScript(()=>{
+   window.supabase={createClient:()=>({})};
+   // Observe real top-document Audio instances, without replacing playback,
+   // mocking pause/play, or intercepting the native Lab soundtrack.
+   if(window===window.top){
+    const NativeAudio=window.Audio;
+    const instances=[];
+    window.Audio=function(...args){
+     const audio=new NativeAudio(...args);instances.push(audio);return audio;
+    };
+    window.Audio.prototype=NativeAudio.prototype;
+    window.__captureRootAudioProbe=()=>instances.filter(a=>a.loop&&a.src).map(a=>({paused:a.paused,src:a.src}));
+   }
+  });
   const page=await context.newPage();
   page.on('pageerror',e=>errors.push(String(e)));
   await page.route('https://cdn.jsdelivr.net/**',r=>r.abort());
@@ -118,6 +131,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).borderTopColor),'rgba(0, 0, 0, 0)');
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
   assert.equal(await themedPlay.evaluate(el=>getComputedStyle(el).fontSize),'28px');
+  await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
+  const themedGroup=page.locator('#gensCaptureV2Root [data-editor-group="heroes"] > summary');
+  assert.equal(await themedGroup.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
+  assert.equal(await themedGroup.evaluate(el=>getComputedStyle(el).fontSize),'28px');
+  await themedGroup.tap();
+  const themedHero=page.locator('#gensCaptureV2Root [data-editor-group="heroes"] button');
+  assert.equal(await themedHero.evaluate(el=>getComputedStyle(el).color),'rgb(255, 0, 0)');
+  await page.locator('#gensCaptureV2Root > header [data-capture-v2-menu-back="main"]').tap();
   await themedPlay.tap();
   const themedFrame=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]');
   await themedFrame.locator('body[data-capture-theme-mode="text"]').waitFor({timeout:30000});
@@ -141,6 +162,10 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await themeEditor.getByText('bouton-test.png',{exact:true}).waitFor();
   await themeEditor.getByLabel('Texture ou fond des fenêtres',{exact:true}).setInputFiles({name:'fenetre-test.png',mimeType:'image/png',buffer:textureBytes});
   await themeEditor.getByText('fenetre-test.png',{exact:true}).waitFor();
+  await themeEditor.getByLabel('Image de fond des fenêtres en jeu',{exact:true}).setInputFiles({name:'fond-jeu-test.png',mimeType:'image/png',buffer:textureBytes});
+  await themeEditor.getByText('fond-jeu-test.png',{exact:true}).waitFor();
+  await themeEditor.getByRole('checkbox',{name:'Personnaliser Couleur du fond en jeu',exact:true}).check();
+  await themeEditor.getByLabel('Couleur du fond en jeu',{exact:true}).fill('#123456');
   const skinPreview=themeEditor.locator('.captureThemePreviewMenu button').first();
   await skinPreview.evaluate(el=>new Promise((resolve,reject)=>{
    let tries=0;const check=()=>{if(getComputedStyle(el).backgroundImage.includes('blob:'))resolve();else if(++tries>100)reject(Error('Aperçu image absent'));else setTimeout(check,50);};check();
@@ -155,6 +180,15 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    let tries=0;const check=()=>{if(getComputedStyle(el).backgroundImage.includes('blob:'))resolve();else if(++tries>200)reject(Error('Fond fenêtre non raccordé'));else setTimeout(check,50);};check();
   }));
   assert.match(await nativeNew.evaluate(el=>getComputedStyle(el).backgroundImage),/blob:/);
+  assert.equal(await nativeDialog.evaluate(el=>getComputedStyle(el).getPropertyValue('--capture-theme-window-bg').trim()),'#123456');
+  // Preserve the actual imported game image's reference; no synthetic CSS,
+  // media bytes or fake postMessage is injected into the native Lab.
+  const importedGameWindow=await page.evaluate(async()=>{
+    const owner=await import('/assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs');
+    return owner.readCaptureUiThemeV1(localStorage,'monster-invoc').gameWindow;
+  });
+  assert.equal(importedGameWindow.windowBg,'#123456');
+  assert.ok(importedGameWindow.windowImage);
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   await themeEditor.locator('summary').tap();
@@ -162,6 +196,12 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await themeEditor.getByRole('button',{name:'Enregistrer le thème',exact:true}).tap();
   await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel button.gensCaptureV2MenuBack').tap();
   assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-capture-theme'),null);
+  // Retain only the game-window settings for the subsequent real Adventure
+  // and Tester flows, independently of the reset menu presentation.
+  await page.evaluate(async gameWindow=>{
+    const owner=await import('/assets/gensrpg/capture-v2/capture-ui-theme-v1.mjs');
+    owner.writeCaptureUiThemeV1(localStorage,'monster-invoc',{gameWindow});
+  },importedGameWindow);
   await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
   assert.equal(await page.locator('#gensCaptureV2Root [data-editor-group="heroes"] [data-capture-v2-view="heroes"]').count(),1,
    'hero editor appears once, in the Héros editor group');
@@ -581,6 +621,14 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    'The exact saved hero nickname must reach the official Exploration renderer');
   assert.match(launched.src,/vendor\/exploration-lab\/sculpt-lab\.html$/);
   assert.equal(launched.probe.editorHidden,true);
+  await page.waitForFunction(()=>{
+    const d=document.querySelector('#gensCaptureV2Root iframe')?.contentDocument?.querySelector('#adventure-play-frame')?.contentDocument;
+    const panel=d?.querySelector('.npc-dialogue-panel');
+    return d?.documentElement.dataset.sculptGameWindowTheme==='true'&&
+      d.documentElement.style.getPropertyValue('--sculpt-game-window-bg')==='#123456'&&
+      panel&&d.defaultView.getComputedStyle(panel).backgroundImage.includes('blob:');
+  },null,{timeout:10000});
+  console.log('GREEN native Adventure window theme from imported Capture media');
   const playArea=await resumed.locator('#adventure-play-frame').evaluate(frame=>{
     const rect=frame.getBoundingClientRect();
     return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,
@@ -876,6 +924,24 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
 
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   assert.equal(await page.locator('#gensCaptureV2Root iframe').count(),0);
+  // A real locally imported WAV makes this lifecycle test independent of
+  // optional official/private MP3 availability in the built preview.
+  // Import through the actual Creator, then play using a trusted click.
+  const pcm=Buffer.alloc(44+16000*2);
+  pcm.write('RIFF',0);pcm.writeUInt32LE(pcm.length-8,4);pcm.write('WAVEfmt ',8);
+  pcm.writeUInt32LE(16,16);pcm.writeUInt16LE(1,20);pcm.writeUInt16LE(1,22);
+  pcm.writeUInt32LE(16000,24);pcm.writeUInt32LE(32000,28);pcm.writeUInt16LE(2,32);pcm.writeUInt16LE(16,34);
+  pcm.write('data',36);pcm.writeUInt32LE(pcm.length-44,40);
+  for(let i=0;i<16000;i++)pcm.writeInt16LE(Math.round(600*Math.sin(2*Math.PI*220*i/16000)),44+i*2);
+  await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
+  const audioSettings=page.locator('#gensCaptureV2Root .captureCreatorGroup').filter({hasText:'Sons d’interface et musique du menu'});
+  await audioSettings.locator('summary').tap();
+  await audioSettings.getByLabel('Importer Musique du menu (boucle)',{exact:true}).setInputFiles({name:'test-ambiance.wav',mimeType:'audio/wav',buffer:pcm});
+  await audioSettings.getByText('Actuel : test-ambiance.wav · importé',{exact:true}).waitFor({timeout:20000,state:'attached'});
+  if(!await audioSettings.locator('summary').evaluate(e=>e.parentElement.open))await audioSettings.locator('summary').tap();
+  await audioSettings.locator('.captureCreatorSoundSlot').filter({hasText:'Musique du menu (boucle)'}).getByRole('button',{name:'▶ Écouter',exact:true}).tap();
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:10000});
+  await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel button.gensCaptureV2MenuBack').tap();
   await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
   await page.locator('#gensCaptureV2Root [data-editor-group="combat"] > summary').tap();
   await page.locator('#gensCaptureV2Root [data-capture-v2-view="creature"]').tap();
@@ -929,7 +995,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // root, without generating any alternative creature, arena or combat model.
   const nativeTestButton=official.locator('[data-editor-test-combat]:not([disabled])');
   await nativeTestButton.waitFor({state:'visible',timeout:30000});
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:15000});
   await nativeTestButton.tap();
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>a.src.startsWith('blob:'))&&window.__captureRootAudioProbe().every(a=>a.paused),null,{timeout:10000});
   const nativeBattle=official.locator('[data-capture-preview-shell]:visible');
   await nativeBattle.waitFor({timeout:30000});
   await nativeBattle.locator('[data-combat-demo]:visible').waitFor({timeout:30000});
@@ -967,6 +1035,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
     'original Combat preview lifecycle must dispose its battle on editor return');
   assert.equal(await official.locator('body').getAttribute('data-editor-view'),'editor',
     'native Combat editor must restore ownership after its preview closes');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:10000});
   // All shortcuts use the SAME original editor source; only its native ?tab= changes.
   for(const tab of ['skills','combat','music']){
     await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
@@ -1041,7 +1110,17 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // No GenSrpg-supplied actor, gameplay rules or synthetic terrain.
   const sculptFrame=page.frameLocator('#gensCaptureV2Root iframe');
   const tester=sculptFrame.locator('#navigation-toggle');
+  await page.waitForFunction(()=>{
+    const d=document.querySelector('#gensCaptureV2Root iframe')?.contentDocument;
+    const panel=d?.querySelector('.npc-dialogue-panel');
+    return d?.documentElement.dataset.sculptGameWindowTheme==='true'&&
+      d.documentElement.style.getPropertyValue('--sculpt-game-window-bg')==='#123456'&&
+      panel&&d.defaultView.getComputedStyle(panel).backgroundImage.includes('blob:');
+  },null,{timeout:10000});
+  console.log('GREEN native Tester window theme from imported Capture media');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:15000});
   await tester.tap();
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>a.src.startsWith('blob:'))&&window.__captureRootAudioProbe().every(a=>a.paused),null,{timeout:10000});
   assert.equal(await tester.getAttribute('aria-pressed'),'true',
     'Tester must enter the native Exploration movement session');
   await sculptFrame.locator('#navigation-stick:visible').waitFor({timeout:6000});
@@ -1069,6 +1148,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await tester.tap();
   assert.equal(await tester.getAttribute('aria-pressed'),'false',
     'leaving Tester must restore the same native editor');
+  await page.waitForFunction(()=>window.__captureRootAudioProbe().some(a=>!a.paused&&a.src.startsWith('blob:')),null,{timeout:10000});
   assert.equal(await sculptFrame.locator('#navigation-stick').isVisible(),false,
     'Tester joystick must be released on exit');
   assert.equal(await nativeCanvas.evaluate(canvas=>

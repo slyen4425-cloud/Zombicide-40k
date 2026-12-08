@@ -245,3 +245,21 @@ test('official showcase audio is scoped, uses canonical IDs and honors personal 
  assert.match(source,/if\(!raw\)return universe==='monster-invoc'\?SHOWCASE_SETTINGS:DEFAULT/);
  assert.match(source,/await media\.disableSound\(universe,slot\)/);
 });
+
+ test('native Tester state owns suspension of the existing Shell ambience',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const shell=await readFile(new URL('../assets/gensrpg/capture-v2/shell-entry-v1.js',import.meta.url),'utf8');
+ assert.match(shell,/getElementById\('navigation-toggle'\)/);
+ assert.match(shell,/navigationToggle\?\.getAttribute\('aria-pressed'\)==='true'/);
+ assert.match(shell,/watcher\?\.observe\(navigationToggle,\{attributes:true,attributeFilter:\['aria-pressed'\]\}\)/);
+ assert.match(shell,/if\(next\)creatorOwner\?\.leaveHome\(\);\s*else creatorOwner\?\.enterHome\(\)/);
+ assert.match(shell,/editorDoc\.removeEventListener\('fullscreenchange',syncTesting\)/);
+});
+
+test('native Combat test suspends menu ambience with or without fullscreen',()=>{
+ const shell=read('shell-entry-v1.js');
+ assert.match(shell,/editorDoc\.querySelector\('\[data-capture-preview-shell\]'\)/);
+ assert.match(shell,/!combatPreview\.hidden\|\|combatPreview\.dataset\.landscapeRequired==='true'/);
+ assert.match(shell,/observe\(combatPreview,\{attributes:true,attributeFilter:\['hidden','data-landscape-required'\]\}\)/);
+ assert.match(shell,/watcher\?\.disconnect\(\)/);
+});

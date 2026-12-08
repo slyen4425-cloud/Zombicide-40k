@@ -1,4 +1,4 @@
-import {splitCaptureUiThemeV1,projectCaptureUiThemeV1,CAPTURE_THEME_FONTS_V1,normalizeCaptureUiThemeV1,applyCaptureUiThemeV1,exportCaptureUiThemeV1,importCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
+import {splitCaptureUiThemeV1,projectCaptureUiThemeV1,CAPTURE_THEME_FONTS_V1,CAPTURE_GAME_WINDOW_KEYS_V1,normalizeCaptureUiThemeV1,applyCaptureUiThemeV1,exportCaptureUiThemeV1,importCaptureUiThemeV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 // Presentation editor owns only a draft preview; commit is supplied by its universe owner.
 export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedia,importMedia}){
  let draft=splitCaptureUiThemeV1(initial);
@@ -22,11 +22,12 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
  const panels=[['menu',menuPreview],['game',gamePreview]].map(([scope,target])=>({scope,target,lastMedia:null,view:createCaptureThemeMediaViewV1({root:doc.defaultView,target,readMedia,report})}));
  const refresh=()=>{if(disposed)return;for(const panel of panels){const value=projectCaptureUiThemeV1(draft,panel.scope);applyCaptureUiThemeV1(panel.target,value);const signature=JSON.stringify([value.buttonImage,value.windowImage,value.customFont]);if(signature!==panel.lastMedia){panel.lastMedia=signature;void panel.view.apply(value);}}};
  const dispose=()=>{disposed=true;for(const panel of panels)panel.view.dispose();};
- const values=scope=>scope==='game'?(draft.gameTypography??{}):draft;
+ const gameWindowValues=()=>draft.gameWindow??Object.fromEntries(CAPTURE_GAME_WINDOW_KEYS_V1.filter(key=>Object.hasOwn(draft,key)).map(key=>[key,draft[key]]));
+ const values=scope=>scope==='game'?(draft.gameTypography??{}):scope==='gameWindow'?gameWindowValues():draft;
  function update(key,value,scope='menu'){
-  const next={...splitCaptureUiThemeV1(draft)},part={...(scope==='game'?next.gameTypography:next)};
+  const next={...splitCaptureUiThemeV1(draft)},part={...(scope==='game'?next.gameTypography:scope==='gameWindow'?gameWindowValues():next)};
   if(value===undefined)delete part[key];else part[key]=value;
-  draft=normalizeCaptureUiThemeV1(scope==='game'?{...next,gameTypography:part}:part);refresh();
+  draft=normalizeCaptureUiThemeV1(scope==='game'?{...next,gameTypography:part}:scope==='gameWindow'?{...next,gameWindow:part}:part);controls.forEach(sync=>sync());refresh();
  }
  function field(key,label,type,defaultValue,options,scope='menu',parent=fields){
   const row=make('label',label+' ');const enable=make('input');enable.type='checkbox';
@@ -47,7 +48,9 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
  const menuFields=make('div'),gameFields=make('div');menuFields.className=gameFields.className='captureThemeFields';
  group.insertBefore(make('h3','Menus · typographie'),fields);group.insertBefore(menuFields,fields);
  group.insertBefore(make('h3','En jeu · typographie'),fields);group.insertBefore(gameFields,fields);
- group.insertBefore(make('h3','Boutons et fonds · réglages communs'),fields);
+ const gameWindows=make('div');gameWindows.className='captureThemeFields';
+ group.insertBefore(make('h3','En jeu · fond des fenêtres et dialogues'),fields);group.insertBefore(gameWindows,fields);
+ group.insertBefore(make('h3','Boutons et fonds · réglages communs ou hérités'),fields);
  field('font','Police des menus','select','system',fontOptions,'menu',menuFields);
  field('text','Couleur des menus','color','#f4dfb2',null,'menu',menuFields);
  field('accent','Sélection des menus','color','#9be2d3',null,'menu',menuFields);
@@ -65,10 +68,13 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
  field('radius','Arrondi','range',8,[0,24]);
  field('windowBg','Fond des fenêtres','color','#102d36');
  field('opacity','Opacité du fond des fenêtres (%)','range',100,[40,100]);
+ field('windowBg','Couleur du fond en jeu','color','#102d36',null,'gameWindow',gameWindows);
+ field('opacity','Opacité du fond en jeu (%)','range',100,[40,100],'gameWindow',gameWindows);
  const assets=make('div');assets.className='captureThemeFields';group.append(assets);
  for(const [kind,label,accept,scope='menu'] of [
   ['buttonImage','Image de fond des boutons','image/png,image/jpeg,image/webp'],
   ['windowImage','Texture ou fond des fenêtres','image/png,image/jpeg,image/webp'],
+  ['windowImage','Image de fond des fenêtres en jeu','image/png,image/jpeg,image/webp','gameWindow'],
   ['customFont','Police personnelle des menus','font/woff2,font/woff,font/ttf,.woff2,.woff,.ttf'],
   ['customFont','Police personnelle en jeu','font/woff2,font/woff,font/ttf,.woff2,.woff,.ttf','game']
  ]){
@@ -85,7 +91,7 @@ export function renderCaptureUiThemeEditorV1({doc,initial,onSave,report,readMedi
    finally{pending--;input.disabled=false;input.value='';}
   });
   remove.addEventListener('click',()=>{update(kind,undefined,scope);sync();});
-  row.append(title,status,remove);assets.append(row);
+  row.append(title,status,remove);(scope==='gameWindow'?gameWindows:assets).append(row);
  }
  const actions=make('div');actions.className='captureThemeActions';group.append(actions);
  const button=(label,fn)=>{const b=make('button',label);b.type='button';b.addEventListener('click',()=>{try{fn();}catch(e){report(e.message,true);}});actions.append(b);};

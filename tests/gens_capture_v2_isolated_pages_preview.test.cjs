@@ -661,8 +661,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  assert.equal(pins.combat.certifiedCiRun,47798015072);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,47095379955);
+ assert.equal(previewPin.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,47880920974);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -673,7 +673,7 @@ test('PWA stages Vipfer five Steel skills and exactly the eight approved author 
  assert.equal(source.combat.sha,'c751d0d3fe1f82aa58f6e949e268709aa0c79eb2');
  assert.equal(source.combat.certifiedCiRun,47798015072);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb');
+ assert.equal(previewPin.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -1076,8 +1076,11 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,555);
- assert.equal(catalog.counts.sprites,305);
+ assert.equal(catalog.counts.assets,570);
+ assert.equal(catalog.counts.assets,catalog.assets.length);
+ assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
+ assert.equal(catalog.counts.sprites,315);
+ assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
  assert.equal(dracendre.presentation.version,11);
@@ -1967,5 +1970,62 @@ test('Unified PWA carries both exact optional Ronso listening copies',()=>{
   const bytes=read(trial,owner+'assets/runtime/audio/exploration-v1/'+file);
   assert.equal(bytes.length,size,file);
   assert.equal(sha256(bytes),digest,file);
+ }
+});
+
+
+// Authoring metadata stays in the source library; the Pages staging contract uses runtime PNGs and the canonical catalog.
+test('PWA stages all fifteen approved humanoid PNGs byte-identically through canonical catalog',()=>{
+ const library='vendor/exploration-lab/capture-assets/';
+ const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ assert.equal(catalog.counts.portraits,31);
+ assert.equal(catalog.counts.portraits,catalog.assets.filter(a=>a.assetType==='portrait').length);
+ const fixtures=[
+  [
+    "lupacier",
+    "5666ab71eb91fb14d80e7c7593c19488bca201c2",
+    "532490b1d92b4fdf5f7566fcd6f7858dcc40b119",
+    "c1445fb1f80b8d5bbfdaee301e9bf8e86c66f98f"
+  ],
+  [
+    "manteor",
+    "a32b6686f98ffaddd209edf0ab7dc1fd15a6c29b",
+    "0085c029d1abac48d837a75d0aa5f7a0fd5a1f37",
+    "ae9010d13ce94a112ce8c6b43c6fe35c452b5471"
+  ],
+  [
+    "feralune",
+    "66c53c6d9c3fdbed25c78f65722efb67854612e3",
+    "4c3269649c47e13a73106806956edf383de05e9f",
+    "4c567c593572e324089b3be717986366e788dc79"
+  ],
+  [
+    "volkarion",
+    "c78dc70bacc01daae44c994676976df45e62317f",
+    "7279302078e6c86a3abcfc78dcb10e0393716088",
+    "b05a4097a635ffe8145428fb387d83c6c7d1f86a"
+  ],
+  [
+    "najakhan",
+    "1eac9f4204097a2792deb9a013b236199d9cf019",
+    "334d00cd83d43dbe343e5b6236255cd92a7a2ba0",
+    "99e49f6aec853747a0445241444d37d19a313bd3"
+  ]
+];
+
+ for(const [id,face,dos,icon] of fixtures){
+  const root='assets/library/capture/creatures/'+id+'/';
+  for(const [role,suffix,sha] of [['opponent','face',face],['player','dos',dos],['icon','icone',icon]]){
+   const file='runtime/'+id+'_'+suffix+'.png';
+   const matches=catalog.assets.filter(x=>x.id==='pack:capture:creature-'+id+'-'+role+'-01');
+   assert.equal(matches.length,1);
+   assert.equal('assets/library/'+matches[0].resource.file,root+file);
+   assert.equal(matches[0].assetType,role==='icon'?'portrait':'sprite');
+   assert.equal(matches[0].resource.mime,'image/png');
+   const b=read(trial,library+root+file);
+   assert.equal(b.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),sha);
+   assert.equal(b.readUInt32BE(16),512);assert.equal(b.readUInt32BE(20),512);assert.equal(b[25],6);
+  }
  }
 });

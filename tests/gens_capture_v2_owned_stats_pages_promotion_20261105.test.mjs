@@ -31,9 +31,9 @@ test('published Monster Capture stays isolated and retains exact certified origi
  // 2026-12-03: Carglasse #408 recuts only its three runtime images; prior catalog IDs remain unchanged.
  // The official visual library publishes this exact immutable asset
  // catalog; Pages MUST still validate all referenced physical files and size.
- assert.equal(file.officialVisuals.sha,'4f94ba2f89d3388a3f681ef2b67122216df59bfb',
+ assert.equal(file.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965',
   'the certified canonical catalog must retain Raiiven and Veuve jaune plus Polocendre Cheval de feu icon and the four Veuve jaune atlases');
- assert.equal(file.officialVisuals.certifiedCiRun,47095379955,
+ assert.equal(file.officialVisuals.certifiedCiRun,47880920974,
   'provenance is the successful author asset import; final Pages and browser checks remain mandatory');
  const workflow=fs.readFileSync(new URL('../.github/workflows/main.yml',import.meta.url),'utf8');
  assert.match(workflow,/steps\.preview_labs\.outputs\.combat/);

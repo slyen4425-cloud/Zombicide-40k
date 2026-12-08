@@ -29,7 +29,15 @@ if(pins.combat.path!=='vendor/combat-lab/'||
 const combatOut=path.join(site,pins.combat.path);
 const explorationOut=path.join(site,pins.exploration.path);
 fs.mkdirSync(combatOut,{recursive:true});
+// The three authored humanoid ZIPs are source references only. The certified
+// global-assets catalog owns the runtime PNGs; never duplicate the archives.
+const authorHumanoidArchives=new Set([
+ 'data/capture/showcase/GenSrpG_humanoides_face_dos.zip',
+ 'data/capture/showcase/GenSrpG_humanoides_icons.zip',
+ 'data/capture/showcase/GenSrpG_humanoides_icons_corrigees.zip'
+]);
 const copy=(from,to)=>{
+ if(authorHumanoidArchives.has(path.relative(combat,from).split(path.sep).join('/')))return;
  const stat=fs.lstatSync(from);
  if(stat.isSymbolicLink())throw Error('Unexpected symlink in immutable Lab transport: '+from);
  if(stat.isDirectory()){

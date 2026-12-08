@@ -1,3 +1,6 @@
+# 2026-12-08 — Quêtes : candidat de publication sur la source arènes certifiée (NON GREEN)
+- Autorisation PWA explicite 16:09 UTC. Source publique initiale 5bd06bfc, candidat arènes #794 5495d096 (certifié) préservé comme parent. Portage strict des seuls changements #789 14621fc1 (4/4 SUCCESS), composition quêtes + arènes dans la même sauvegarde. Exploration main 3c3aab85 (#655), CI 48097836325 et Pages 48097836421 SUCCESS. Combat et médias inchangés. Nouvelle preuve source intégrée nécessaire, aucun changement de pin public à ce stade. Ne pas écraser la publication concurrente #795. Solo et PNJ statiques uniquement, test réel auteur encore nécessaire.
+
 ## 8 décembre 2026 — Arènes solo IA, publication PWA autorisée (C2, NON GREEN)
 
 - Source publique exacte `5bd06bfc1bea4b963c634e4ca46d52a4cbd79027`, main publisher observé `9aa368a1d97d47dbb44b2656ee400f797aaefeb1`. Branche `work/gensrpg-capture-clean-replacement-arenes-solo-20261208`, checkpoint start-capture-arenes-solo-pwa. Demande explicite : intégrer d'abord le mode IA PWA ; joueur contre joueur reporté.

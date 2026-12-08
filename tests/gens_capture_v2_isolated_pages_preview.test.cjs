@@ -1287,7 +1287,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','881330fb7d5abe45de0cbeabed113a2ac4a22cee'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','41c83c08962f2360bdcd8662a20f5a6058178b57'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','56a8878dd953d8ca4f752ce93bbc081f76069a13'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','e6bcaa65e3612fa8a1389443102925c6657233d1'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','04821eb1bf44dbb6feb03f2beb593c31a62c328e'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','b2b665fa8e4fdd00c9bb808e66f07053d83d44e5'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','3655b76842d8d3e5fb666f4088cc43dbfc77be2e']
  ]){
@@ -1316,7 +1316,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
  for(const [file,expected] of [
   ['vendor/exploration-lab/src/render/sculpt-camera-projection.js','71f4878d6e1c7d8cc60b3bf563a7a64f130e74d6'],
   ['vendor/exploration-lab/src/play/exploration-creator-camera-v1.js','f35584815ca2d28a36780db8d0cafdae96c154f4'],
-  ['assets/gensrpg/capture-v2/adventure.html','4da0c05172a5c2714375dc845b0577099e6fa0cf']
+  ['assets/gensrpg/capture-v2/adventure.html','aac1424aa5cc7f9da55a0d3ca7874199c5fe622a']
  ]){
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -2084,9 +2084,7 @@ test('Carglasse V2 travels byte-for-byte in both native Combat consumers; author
 
 test('the certified solo arena promotion ships its title owner and native guardian path without shared arena authority',()=>{
  const base='assets/gensrpg/capture-v2/';
- // The previously published pin stays legal during preparation; all later
- // promotions must preserve this solo feature rather than silently drop it.
- if(previewSha==='5bd06bfc1bea4b963c634e4ca46d52a4cbd79027')return;
+ // All later promotions must preserve this solo feature rather than silently drop it.
  for(const file of ['adventure-arena-v1.mjs','adventure-arena-panel-v1.mjs','adventure-combat-commit-v1.mjs','adventure-combat-host-v1.mjs','adventure.html','adventure-app-v1.mjs'])required(trial,base+file);
  const owner=read(trial,base+'adventure-arena-v1.mjs').toString('utf8');
  const commit=read(trial,base+'adventure-combat-commit-v1.mjs').toString('utf8');

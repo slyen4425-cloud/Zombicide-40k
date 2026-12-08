@@ -196,10 +196,44 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
    }
   }
  }
+ // Diagnostic only: display the exact server reference bounds, never use
+ // browser layout as collision evidence. The official graphical HUD is separate.
+ function renderReferenceScene(scene,spatial,sides){
+  scene.replaceChildren();
+  scene.hidden=spatial?.mode!=='reference-v1'||!(spatial.width>0&&spatial.height>0);
+  if(scene.hidden)return;
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 '+spatial.width+' '+spatial.height);
+  svg.setAttribute('role','img');svg.setAttribute('aria-label','Scène géométrique de référence');
+  svg.style.cssText='display:block;width:100%;max-height:240px;background:#10232c;border-radius:8px';
+  const ns='http://www.w3.org/2000/svg';
+  function ellipse(rect,fill,stroke,kind){
+   if(!rect||![rect.left,rect.top,rect.width,rect.height].every(Number.isFinite)||rect.width<=0||rect.height<=0)return;
+   const node=document.createElementNS(ns,'ellipse');
+   for(const [key,value] of Object.entries({cx:rect.left+rect.width/2,cy:rect.top+rect.height/2,rx:rect.width/2,ry:rect.height/2,fill,stroke,'stroke-width':3}))node.setAttribute(key,String(value));
+   node.dataset.referenceKind=kind;svg.append(node);
+  }
+  for(const zone of spatial.zones??[]){
+   if(zone.radius==='long'){
+    const node=document.createElementNS(ns,'rect');
+    for(const [key,value] of Object.entries({x:0,y:0,width:spatial.width,height:spatial.height,fill:'#75a74d44',stroke:'#94c56d','stroke-width':3}))node.setAttribute(key,String(value));
+    node.dataset.referenceKind='zone';svg.append(node);
+   }else ellipse(zone.bounds,'#75a74d44','#94c56d','zone');
+  }
+  for(const mine of spatial.mines??[])ellipse(mine.bounds,'#ffb04566','#ffd07c','mine');
+  for(const [id,actor] of Object.entries(spatial.actors??{})){
+   const node=document.createElementNS(ns,'rect');
+   if(![actor.x,actor.y,actor.width,actor.height].every(Number.isFinite))continue;
+   for(const [key,value] of Object.entries({x:actor.x-actor.width/2,y:actor.y-actor.height/2,width:actor.width,height:actor.height,rx:12,fill:id===sides?.challenger?'#60a5fa33':'#f8717133',stroke:id===sides?.challenger?'#60a5fa':'#f87171','stroke-width':3}))node.setAttribute(key,String(value));
+   node.dataset.referenceKind='actor';svg.append(node);
+  }
+  const label=document.createElement('p');label.textContent='Géométrie de recette — zones, mines et combattants (sans sprites)';
+  scene.append(label,svg);
+ }
  async function showCombat(parent,request){
   const id=request.challengeId;
-  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
-  parent.append(area);area.append(health,bench,entities,fields,controls,notice);notice.setAttribute('role','status');
+  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),scene=document.createElement('div'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);scene.hidden=true;area.append(health,bench,entities,fields,scene,controls,notice);notice.setAttribute('role','status');
   let loadout='',sending=false;
   async function poll(){
    if(!current()||!view.contains(area))return;
@@ -210,6 +244,7 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     if(!match.state){health.textContent='En attente de l’arbitre…';}
     else{
      const sides=match.state.sides;
+     renderReferenceScene(scene,match.state.spatial,sides);
      const ordered=sides?[sides.challenger,sides.defender]:Object.keys(match.state.fighters);
      const fighters=ordered.map(actorId=>match.state.fighters[actorId]).filter(Boolean);
      health.textContent=fighters.map((f,index)=>(index?'Défense':'Challenger')+' · '+Math.ceil(f.hp)+' / '+Math.ceil(f.maxHp)+' PV').join('   ')+(match.state.distance?' · Distance : '+({short:'courte',medium:'moyenne',long:'longue'}[match.state.distance]??match.state.distance):'');

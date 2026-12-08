@@ -557,3 +557,62 @@ test('native zone ticks depend on server-observed bounds, not an asserted hit',a
   }finally{game.dispose();}
  }
 });
+
+test('reference scene pins fixed zones, follows moving sources and removes expired bounds',async()=>{
+ const {loadArenaReferenceSceneFactory}=await import('../server/capture-arena/reference-scene.mjs');
+ const make=await loadArenaReferenceSceneFactory(root);
+ const data=healingSource();
+ data.skillPresentations={
+  fixed:{visual:{aura:{assetId:'test-aura',attachment:'fixed-source',displayScale:1}}},
+  follow:{visual:{aura:{assetId:'test-aura',attachment:'source',displayScale:1}}},
+  trail:{visual:{aura:{assetId:'test-aura',attachment:'fixed-source'}}}
+ };
+ const scene=make({source:data});
+ const makeZone=(id,skillId,more={})=>({id,skillId,sourceActorId:'player',targetScope:'all_enemies',radius:'short',...more});
+ const zones=[makeZone('fixed','fixed'),makeZone('follow','follow'),makeZone('long','follow',{radius:'long'}),
+  makeZone('trail','trail',{trailIndex:1,trailCount:3}),makeZone('missing','absent')];
+ const state={persistentZones:zones,scheduledEffects:[]};
+ try{
+  scene.sync(state);
+  const a=scene.sampleZones(state);
+  const byId=(sample,id)=>sample.zones.find(z=>z.zoneId===id)?.bounds;
+  assert.equal(a.zones.length,3);
+  assert.deepEqual(byId(a,'long'),{left:0,top:0,width:1280,height:576});
+  scene.onMovement({actorId:'player',result:{ok:true,outcome:'moved',events:[{type:'distance-changed',from:'medium',to:'short'}]}});
+  const b=scene.sampleZones(state);
+  assert.deepEqual(byId(b,'fixed'),byId(a,'fixed'));
+  assert.ok(byId(b,'follow').left>byId(a,'follow').left);
+  const detached={...state,persistentZones:zones.map(z=>z.id==='follow'?{...z,detachedFromSource:true}:z)};
+  scene.sync(detached);
+  scene.onMovement({actorId:'player',result:{ok:true,outcome:'moved',events:[{type:'distance-changed',from:'short',to:'medium'}]}});
+  assert.deepEqual(byId(scene.sampleZones(detached),'follow'),byId(b,'follow'));
+  scene.sync({persistentZones:[],scheduledEffects:[]});
+  assert.deepEqual(scene.snapshot().zones,[]);
+ }finally{scene.dispose();}
+});
+test('reference scene native zone ticks follow actual movement into and out of its bounds',async()=>{
+ const {loadArenaReferenceSceneFactory}=await import('../server/capture-arena/reference-scene.mjs');
+ const make=await loadNativeMatchFactory(root,{createSpatialFrame:await loadArenaReferenceSceneFactory(root)});
+ const data=healingSource();
+ data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,energyChargeAmount:0}));
+ data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+ const zone=normalizeSkillDefinition({id:'reference-zone-test',name:'Zone',category:'offensive',form:'aura',element:'fire',
+  approachMode:'none',energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,allowedDistances:['short','medium','long'],
+  targetRelations:['enemy'],effect:{damage:0,tags:[]},effects:[{kind:'persistent_zone',targetScope:'all_enemies',zoneId:'zone',
+   radius:'short',durationMs:5000,tickIntervalMs:1000,reactivation:'refresh',maxActivations:1,radiusGrowthSteps:0,
+   tickEffect:{kind:'damage',targetScope:'all_enemies',amount:5,channel:'fire'}}]});
+ data.skills={...data.skills,[zone.id]:zone};data.skillIdsByActor={player:[zone.id],opponent:['fireball']};
+ data.skillPresentations={[zone.id]:{visual:{aura:{assetId:'test-aura',attachment:'fixed-source',displayScale:3.5}}}};
+ const game=make({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+ try{
+  assert.equal(game.useSkill('Léa',zone.id),true);
+  for(let n=0;n<21;n++)game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,100);
+  assert.equal(game.useSkill('Noé','arena:move:closer'),true);
+  for(let n=0;n<20;n++)game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,95);
+  assert.equal(game.useSkill('Noé','arena:move:farther'),true);
+  for(let n=0;n<20;n++)game.step();
+  assert.equal(game.snapshot().combat.fighters.opponent.hp,95);
+ }finally{game.dispose();}
+});

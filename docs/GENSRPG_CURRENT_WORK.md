@@ -1,3 +1,9 @@
+## 8 décembre 2026 — Arènes : zones persistantes dans la scène de référence (C2, NON GREEN)
+
+- START `320ce064a19f3d13a9c3c759bd88b496758fab19` (#787 GREEN 5/5, 48038510585), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-mine-zone-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-zone-scene-2026-12-08`. Branche `work/capture-arenes-zone-scene-20261208`.
+- Projection de recette sur le plan de référence 1280×576 : données aura de la présentation officielle, dimensions CSS de référence 192, échelles et offsets auteur, rayon natif, ancrage source/cible, fixation au sol/détachement, nettoyage à expiration. Les zones long couvrent le terrain. Le contrat native visiblePersistentZoneRelationV1 reste l'unique propriétaire de l'occupation et des effets. Ne pas inventer les rectangles des traînées de charge (trajectoires animées absentes), ni ceux des compétences sans présentation. Le modèle de référence reste optionnel et approximatif. Projection des rectangles pour le futur HUD, pas de publication PWA ni changement SQL.
+- Tests : zones fixes/suiveuses, long, détachement, expiration, traînées sans géométrie, tick natif entrée/sortie. Pas de nouvelle règle de dégâts.
+
 ## 8 décembre 2026 — Arènes : mines et observations des zones persistantes (C2, NON GREEN)
 
 - START `b0327b80734153a345ec794885f0924b4eb3b403` (#785 GREEN 4/4, 47923350725), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-reference-scene-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-mine-zone-2026-12-08`. Branche `work/capture-arenes-mine-zone-20261208`.

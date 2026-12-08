@@ -48,10 +48,45 @@ export async function loadArenaReferenceSceneFactory(combatRoot){
    }
    return {left:x-size.width/2,top:y-size.height/2,width:size.width,height:size.height};
   }
-  const mines=new Map();
+  const mines=new Map(),zones=new Map();
   const bounds=actor=>({left:actor.x-actor.width/2,top:actor.y-actor.height/2,width:actor.width,height:actor.height});
+  // Geometry only: native persistent-zone-runtime owns membership, ticks,
+  // entry effects, radius progression and expiration. These CSS projections
+  // are scoped to this reference viewport and not sprite-mask parity.
+  function syncZones(state,actors){
+   const living=new Set();
+   for(const zone of state.persistentZones??[]){
+    const visual=source.skillPresentations?.[zone.skillId]?.visual?.aura;
+    if(!visual?.assetId||Number.isInteger(zone.trailIndex))continue;
+    const anchorId=zone.targetScope==='target'&&actors[zone.targetId]?zone.targetId:zone.sourceActorId;
+    const actor=actors[anchorId];
+    if(!actor)continue;
+    living.add(zone.id);
+    const previous=zones.get(zone.id);
+    const fixed=visual.attachment==='fixed-source'||zone.detachedFromSource===true;
+    const center=fixed&&previous?previous.center:{x:actor.x,y:actor.y};
+    const radiusScale=zone.radius==='short'?1:zone.radius==='medium'?(Number(zone.radiusGrowthSteps)>0?1.65:1.45):1.9;
+    const scale=v=>Math.max(.25,Number(v)||1);
+    const w=192*scale(visual.displayScale)*scale(visual.displayScaleX)*radiusScale;
+    const h=192*scale(visual.displayScale)*scale(visual.displayScaleY)*radiusScale;
+    const offsetX=zone.sourceActorId===enemy&&visual.offsetMode==='mirror_x'?-(Number(visual.offsetX)||0):
+     Number(zone.sourceActorId===enemy&&visual.offsetMode==='custom'?visual.opponentOffsetX:visual.offsetX)||0;
+    const offsetY=Number(zone.sourceActorId===enemy&&visual.offsetMode==='custom'?visual.opponentOffsetY:visual.offsetY)||0;
+    const rect=zone.radius==='long'?{left:0,top:0,width,height}:
+     {left:center.x+offsetX*authorScale-w/2,top:center.y+offsetY*authorScale-h/2,width:w,height:h};
+    zones.set(zone.id,{center,sample:{zoneId:zone.id,sourceActorId:zone.sourceActorId,radius:zone.radius,bounds:rect}});
+   }
+   for(const id of zones.keys())if(!living.has(id))zones.delete(id);
+  }
+  function sampleZones(state){
+   const actors=actorBoxes();
+   syncZones(state,actors);
+   return {zones:[...zones.values()].map(({sample})=>({...sample,bounds:{...sample.bounds}})),
+    actors:Object.entries(actors).map(([actorId,actor])=>({actorId,bounds:bounds(actor)}))};
+  }
   function sync(state){
    const actors=actorBoxes();
+   syncZones(state,actors);
    const records=(state.scheduledEffects??[]).filter(record=>record.visualCue==='ground_mine');
    const living=new Set(records.map(record=>record.id));
    for(const id of mines.keys())if(!living.has(id))mines.delete(id);
@@ -71,7 +106,8 @@ export async function loadArenaReferenceSceneFactory(combatRoot){
     mineBounds:mines.get(record.id)??null,targetBounds:actors[record.targetActorId]?bounds(actors[record.targetActorId]):null}));
   }
   function snapshot(){return {mode:'reference-v1',width,height,actors:actorBoxes(),
-   mines:[...mines].map(([id,bounds])=>({id,bounds:{...bounds}}))};}
+   mines:[...mines].map(([id,bounds])=>({id,bounds:{...bounds}})),
+   zones:[...zones.values()].map(({sample})=>({...sample,bounds:{...sample.bounds}}))};}
   return Object.freeze({
    onMovement({actorId,result}){
     const actorSlot=slotFor(actorId);
@@ -91,8 +127,8 @@ export async function loadArenaReferenceSceneFactory(combatRoot){
      barriers:(state.combatEntities??[]).filter(e=>e.kind==='barrier'&&e.hp>0)
       .map(e=>({entityId:e.id,rect:wallRect(e,actors)})).filter(e=>e.rect)};
    },
-   sync,sampleMines,snapshot,
-   dispose(){mines.clear();}
+   sync,sampleMines,sampleZones,snapshot,
+   dispose(){mines.clear();zones.clear();}
   });
  };
 }

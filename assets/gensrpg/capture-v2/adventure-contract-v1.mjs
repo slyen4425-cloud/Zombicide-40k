@@ -726,12 +726,22 @@ function assertSession(session){
   if(!Array.isArray(inventory.xpStones))throw new TypeError('Inventaire de pierres d’XP invalide');
   const sources=new Set();
   for(const entry of inventory.xpStones){
-   const stone=exact(entry,['sourceInstanceId','sourceSpeciesId','xp'],'Pierre d’XP');
+   // Quest stones and loss stones share the same bag and consumption action.
+   // Their origins are disjoint: never fabricate a defeated creature.
+   const fromQuest=Object.hasOwn(entry,'sourceQuestId');
+   const stone=exact(entry,['sourceInstanceId',fromQuest?'sourceQuestId':'sourceSpeciesId','xp'],'Pierre d’XP');
    const id=identity(stone.sourceInstanceId,'xpStone.sourceInstanceId');
    if(instances.has(id)||sources.has(id))throw new RangeError('Source de pierre d’XP déjà possédée ou dupliquée');
    sources.add(id);
-   identity(stone.sourceSpeciesId,'xpStone.sourceSpeciesId');
-   integer(stone.xp,'xpStone.xp');
+   if(fromQuest){
+    identity(stone.sourceQuestId,'xpStone.sourceQuestId');
+    if(!/^quest-stone\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+     throw new RangeError('Identité de pierre de quête invalide');
+    integer(stone.xp,'xpStone.xp',1,100000000);
+   }else{
+    identity(stone.sourceSpeciesId,'xpStone.sourceSpeciesId');
+    integer(stone.xp,'xpStone.xp');
+   }
   }
  }
  const world=object(v.world,'world');

@@ -108,7 +108,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   })));
   for(const stone of session.inventory.xpStones){
    items.push(frozen({id:'xp-stone:'+stone.sourceInstanceId,quantity:1,saleValue:null,
-    name:'Pierre d’XP de '+speciesName(stone.sourceSpeciesId),
+    name:stone.sourceQuestId?'Pierre d’XP de quête':'Pierre d’XP de '+speciesName(stone.sourceSpeciesId),
     xpStone:frozen({sourceInstanceId:stone.sourceInstanceId,xp:stone.xp,targets})}));
   }
  }

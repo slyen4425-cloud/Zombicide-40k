@@ -18,12 +18,13 @@ function copyFile(from,to){
  if(digest(fs.readFileSync(from))!==digest(fs.readFileSync(to)))
   throw Error('Encounter original file changed during transport: '+from);
 }
-function copyTree(from,to){
+function copyTree(from,to,excluded=new Set()){
+ if(excluded.has(from))return;
  const stat=fs.lstatSync(from);
  if(stat.isSymbolicLink())throw Error('Forbidden symlink in official encounter package: '+from);
  if(stat.isDirectory()){
   fs.mkdirSync(to,{recursive:true});
-  for(const entry of fs.readdirSync(from).sort())copyTree(path.join(from,entry),path.join(to,entry));
+  for(const entry of fs.readdirSync(from).sort())copyTree(path.join(from,entry),path.join(to,entry),excluded);
  }else if(stat.isFile())copyFile(from,to);
  else throw Error('Unsupported official encounter file: '+from);
 }
@@ -57,8 +58,12 @@ export function stageOfficialCaptureEncounterBridge({
 
  // Follow the canonical Exploration main .github/workflows/ci.yml layout,
  // which builds the bridge as an overlay on the real Combat repository.
+ // Source archives are retained on Combat main but the signed global-assets
+ // catalog alone owns the runtime images.
+ const authorArchives=new Set(['GenSrpG_humanoides_face_dos.zip','GenSrpG_humanoides_icons.zip','GenSrpG_humanoides_icons_corrigees.zip']
+  .map(name=>path.join(combatRoot,'data/capture/showcase',name)));
  for(const folder of ['src','data','examples/dom-demo'])
-  copyTree(path.join(combatRoot,folder),path.join(battle,folder));
+  copyTree(path.join(combatRoot,folder),path.join(battle,folder),authorArchives);
  // The canonical soundtrack SFX and Battle tracks are explicitly part of
  // Combat main, not a second music provider. Ship the entire original
  // immutable runtime/audio graph (music-v1/private-v1), never fallback URLs.

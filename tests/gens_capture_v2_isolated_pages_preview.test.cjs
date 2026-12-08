@@ -1979,12 +1979,21 @@ test('PWA ships exact native rounded immersion, PNJ positioning and game-window 
  ['vendor/exploration-lab/src/actors/map-actor-npc-settings-v1.js','76ae44cd9d716f03fa40ce235d731a76e3bcb458'],
  ['vendor/exploration-lab/src/render/sculpt-npc-screen-ui-position-v1.js','2e864ff521d88b67ea4e2f4afe7d3e2f8047d58d'],
  ['vendor/exploration-lab/src/ui/sculpt-game-window-theme-v1.js','32da6856c523d72849de533875aee0c7553e2659'],
- ['assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs','0170771e6b3b891fd8350c94b5124c612843e2f2'],
- ['assets/gensrpg/capture-v2/shell-entry-v1.js','bfb6eec6ade9efdc802126225f70ca5598ec958c']
+ ['assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs','0170771e6b3b891fd8350c94b5124c612843e2f2']
  ]){
   const b=read(trial,rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
+ // The publisher relocates exactly five editor URLs to the complete native
+ // Combat audio graph. Prove the source blob and every staged byte rather
+ // than treating the deliberate relocation as an integrity regression.
+ const rel='assets/gensrpg/capture-v2/shell-entry-v1.js';
+ const original=read(path.join(root,'capture-v2-source'),rel);
+ assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'bfb6eec6ade9efdc802126225f70ca5598ec958c');
+ const source=original.toString('utf8'),from='path:"vendor/combat-lab/examples/dom-demo/',to='path:"vendor/exploration-lab/combat-preview/examples/dom-demo/';
+ assert.equal(source.split(from).length,6);
+ assert.ok(!source.includes(to));
+ assert.deepEqual(read(trial,rel),Buffer.from(source.split(from).join(to),'utf8'),'only the five certified editor routes may differ');
  const bridge=read(trial,'assets/gensrpg/capture-v2/capture-exploration-window-theme-v1.mjs').toString('utf8');
  const native=read(trial,'vendor/exploration-lab/src/ui/sculpt-game-window-theme-v1.js').toString('utf8');
  assert.match(bridge,/gensrpg\.exploration\.game-window-theme\.v1/);

@@ -1632,7 +1632,7 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "assets/exploration/actors/animals/catalog.json",
-  "510ff66c15504dcfc5064b421e6553c05ab3145f"
+  "51613b94f8bde2fdbac8ee0f9d4d394ba540205b"
  ],
  [
   "npc-editor.html",
@@ -2164,4 +2164,23 @@ test('PWA ships the certified quest authoring, owner and atomic reward integrati
  assert.match(app,/prepareAdventureQuestOwnerV1/);
  assert.match(commit,/composeQuestResult/);
  assert.match(commit,/store\.save\(recordArenaVictory\(result\.session,world,envelope\)\)/);
+});
+
+test('certified sheep catalog adds 40 exact sprites without replacing the 46 approved chicken frames',()=>{
+ const root='vendor/exploration-lab/';
+ const catalog=json(trial,root+'assets/exploration/actors/animals/catalog.json');
+ const chicken=catalog.animals.find(a=>a.slug==='poule'),sheep=catalog.animals.find(a=>a.slug==='mouton');
+ assert.equal(Object.values(chicken.directions).flat().length,46);
+ assert.equal(Object.keys(sheep.directions).length,8);
+ const frames=Object.values(sheep.directions).flat();
+ assert.equal(frames.length,40);
+ assert.equal(new Set(frames).size,40);
+ assert.equal(Object.keys(sheep.hashes).length,40);
+ for(const direction of Object.values(sheep.directions))assert.equal(direction.length,5);
+ for(const rel of frames){
+  const b=read(trial,root+rel);
+  assert.equal(sha256(b),sheep.hashes[rel],rel);
+  assert.equal(b.readUInt32BE(16),512,rel);
+  assert.equal(b.readUInt32BE(20),512,rel);
+ }
 });

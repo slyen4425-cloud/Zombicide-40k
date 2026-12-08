@@ -523,3 +523,37 @@ test('reference mine is pinned on creation, hits only at native expiry and can b
   }finally{game.dispose();}
  }
 });
+
+test('native zone ticks depend on server-observed bounds, not an asserted hit',async()=>{
+ for(const inside of [true,false]){
+  const data=healingSource();
+  data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,energyChargeAmount:0}));
+  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+  const zone=normalizeSkillDefinition({id:'zone-arena-test',name:'Zone',category:'offensive',form:'aura',element:'fire',
+   approachMode:'none',energyCost:0,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,
+   allowedDistances:['short','medium','long'],targetRelations:['enemy'],effect:{damage:0,tags:[]},
+   effects:[{kind:'persistent_zone',targetScope:'all_enemies',zoneId:'zone',radius:'short',durationMs:5000,
+    tickIntervalMs:1000,reactivation:'refresh',maxActivations:1,radiusGrowthSteps:0,
+    tickEffect:{kind:'damage',targetScope:'all_enemies',amount:5,channel:'fire'}}]});
+  data.skills={...data.skills,[zone.id]:zone};data.skillIdsByActor={player:[zone.id],opponent:['fireball']};
+  let queries=0;
+  const make=await loadNativeMatchFactory(root,{createSpatialFrame:()=>({
+   sampleBarrier:()=>null,
+   sampleZones(state){
+    queries++;
+    return {zones:state.persistentZones.map(z=>({zoneId:z.id,sourceActorId:z.sourceActorId,radius:z.radius,
+     bounds:{left:0,top:0,width:100,height:100}})),
+     actors:[{actorId:'player',bounds:{left:10,top:10,width:10,height:10}},
+      {actorId:'opponent',bounds:{left:inside?45:200,top:45,width:10,height:10}}]};
+   }
+  })});
+  const game=make({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.equal(game.useSkill('Léa',zone.id),true);
+   for(let n=0;n<41;n++)game.step();
+   assert.ok(queries>0);
+   assert.equal(game.snapshot().combat.distance,'medium');
+   assert.equal(game.snapshot().combat.fighters.opponent.hp,inside?90:100);
+  }finally{game.dispose();}
+ }
+});

@@ -1,4 +1,5 @@
 import {applyAdventureObjectInteractionV1} from './adventure-contract-v1.mjs';
+import {ADVENTURE_QUEST_SCHEMAS_V1 as questSchemas} from './adventure-quest-bridge-v1.mjs';
 // Only the authenticated frame supplies placement identity. The parent uses
 // the frozen revision and its already-committed native navigation checkpoint.
 export function resolveAdventureObjectInteractionV1({world,navigation,areaId,objectId,sampleLevel}={}){
@@ -28,23 +29,47 @@ export function commitAdventureObjectInteractionV1({store,world,navigation,areaI
   message:result.applied?result.message:'Objet déjà utilisé.',
   reward:result.applied?result.reward:null,consumed:stored.objectInteractions??[]});
 }
-export function installAdventureObjectInteractionV1({window,frame,context,store,readNavigation,sampleLevel,hasPendingCombat,afterSave}){
+export function installAdventureObjectInteractionV1({window,frame,context,store,readNavigation,sampleLevel,hasPendingCombat,afterSave,resolveArrival}){
  const request='gensrpg.exploration.object-interaction.request.v1',stateRequest='gensrpg.exploration.object-interaction.state.request.v1';
  const reply='gensrpg.capture.v2.object-interaction.response.v1';
  const onMessage=async event=>{
   const data=event.data,active=context();
   if(event.origin!==window.location.origin||event.source!==frame.contentWindow||frame.hidden||!active||
-     ![request,stateRequest].includes(data?.schema)||data.sessionId!==active.sessionId||
+     ![request,stateRequest,questSchemas.command,questSchemas.arrival].includes(data?.schema)||data.sessionId!==active.sessionId||
      typeof data.requestId!=='string'||!/^[a-f0-9-]{36}$/i.test(data.requestId))return;
-  const send=payload=>{if(context()===active&&!frame.hidden)frame.contentWindow?.postMessage({schema:reply,requestId:data.requestId,sessionId:active.sessionId,...payload},window.location.origin);};
+  const send=payload=>{if(context()===active&&!frame.hidden)frame.contentWindow?.postMessage({schema:data.schema===questSchemas.command||data.schema===questSchemas.arrival?questSchemas.reply:reply,requestId:data.requestId,sessionId:active.sessionId,...payload},window.location.origin);};
   try{
    if(!window.navigator.locks?.request)throw Error('Verrou de sauvegarde indisponible');
    await window.navigator.locks.request('gensrpg.capture.v2.adventure-combat:'+active.sessionId,()=>{
     if(context()!==active||frame.hidden)throw Error('Partie modifiée');
     const current=store();const saved=current.load();
     if(saved?.sessionId!==active.sessionId||saved.status!=='playing')throw Error('Partie inactive');
-    if(data.schema===stateRequest){send({ok:true,consumed:saved.objectInteractions??[]});return;}
+    const quest=active.questBridge,now=Date.now();
+    if(data.schema===stateRequest){
+     if(data.questProgression===true){
+      if(!quest)throw Error('Progression indisponible dans cette partie.');
+      if(hasPendingCombat(active.sessionId))throw Error('Combat en cours');
+      const progression=quest.read({store:current,data,now});
+      send({ok:true,consumed:current.load().objectInteractions??[],progression});return;
+     }
+     send({ok:true,consumed:saved.objectInteractions??[]});return;
+    }
     if(hasPendingCombat(active.sessionId))throw Error('Combat en cours');
+    if(data.schema===questSchemas.command||data.schema===questSchemas.arrival||data.action==='pickup'){
+     if(!quest)throw Error('Progression indisponible dans cette partie.');
+     const input={store:current,data,navigation:readNavigation(active),sampleLevel,now};
+     const result=data.schema===questSchemas.command?quest.command(input):
+      data.schema===questSchemas.arrival?quest.arrival({...input,resolveArrival}):quest.pickup(input);
+     const stored=current.load(),pickup=data.action==='pickup';
+     const itemRewards=pickup&&result.ok?result.effects.filter(e=>e.kind==='grantPickup').flatMap(e=>e.items):[];
+     send({ok:result.ok,progression:result.progression,consumed:stored.objectInteractions??[],
+      ...(result.ok?{committed:true,applied:true,...(pickup?{
+       receipt:{areaId:data.areaId,objectId:data.objectId},message:'Objet récupéré.',
+       reward:{currency:0,items:itemRewards}
+      }:{})}:{error:result.reason,message:result.reason==='blocked'?'Les conditions ne sont pas remplies.':'Action indisponible.'})});
+     if(result.ok)try{afterSave?.();}catch(error){console.error('Actualisation après quête',error);}
+     return;
+    }
     const result=commitAdventureObjectInteractionV1({store:current,world:active.world,navigation:readNavigation(active),areaId:data.areaId,objectId:data.objectId,sampleLevel,sessionId:active.sessionId,now:new Date().toISOString()});
     send({ok:true,...result});
     // Future quests subscribe to the official owner after confirmed Core

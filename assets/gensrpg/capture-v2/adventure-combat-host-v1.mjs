@@ -5,7 +5,7 @@ import {commitAdventureCombatResultV1} from './adventure-combat-commit-v1.mjs';
 export const ADVENTURE_COMBAT_REQUEST_V1='gensrpg.capture.v2.adventure-combat-commit.v1';
 
 export function connectAdventureCombatHostV1({
- frame,playUrl,sessionId,worldId,store,locks,readPending,refreshParty,bestiaryCards,progressionCore,onGameOver,onCombatResult
+ frame,playUrl,sessionId,worldId,world,store,locks,readPending,refreshParty,bestiaryCards,progressionCore,onGameOver,onCombatResult
 }){
  const expected=new URL(playUrl);
  function assertPlayLocation(value){
@@ -38,7 +38,7 @@ export function connectAdventureCombatHostV1({
    if(!envelope?.result)throw new Error('Aucun résultat de combat en attente pour cette partie.');
    assertPlayLocation(envelope.returnState.returnUrl);
    const {applied,session,award}=commitAdventureCombatResultV1({
-    store,envelope,bestiaryCards,progressionCore,random:Math.random,now:new Date().toISOString()
+    store,envelope,bestiaryCards,progressionCore,world,random:Math.random,now:new Date().toISOString()
    });
    if(session.status==='playing')refreshParty(session);
    const key=envelope.snapshot.encounterId+':'+envelope.snapshot.returnToken;

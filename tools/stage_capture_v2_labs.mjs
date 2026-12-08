@@ -73,7 +73,10 @@ const required={
   'src/main.js','src/sculpt-lab-main.js',
   'src/play/sculpt-object-interaction-runtime-v1.js',
   'src/ui/sculpt-object-interaction-controls-v1.js',
-  'src/world/world-object-interaction-v1.js'
+  'src/world/world-object-interaction-v1.js',
+  'quest-lab.html','src/play/quest-lab-main-v1.js',
+  'src/play/adventure-quest-owner-adapter-v1.js','src/world/quest-progression-v1.js',
+  'src/world/world-quest-progression-v1.js','src/builder/world-quick-quest-ui-v1.js'
  ]
 };
 const transport=[];

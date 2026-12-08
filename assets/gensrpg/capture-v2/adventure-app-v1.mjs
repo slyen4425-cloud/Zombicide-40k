@@ -81,6 +81,8 @@ import {installAdventureMerchantPlayV1} from './adventure-merchant-play-v1.mjs';
 import {installAdventureObjectInteractionV1} from './adventure-object-interaction-v1.mjs';
 import {prepareAdventureQuestOwnerV1,createAdventureQuestBridgeV1,createAdventureQuestItemViewV1} from './adventure-quest-bridge-v1.mjs';
 import {applyPortalTransition} from '../../../vendor/exploration-lab/src/world/portal-model.js';
+import {resolvePlacedNpcDefinitionsV1} from '../../../vendor/exploration-lab/src/actors/user-npc-definition-v1.js';
+import {createUserNpcStoreV1} from '../../../vendor/exploration-lab/src/storage/user-npc-store-v1.js';
 import {objectDefinitionCatalogV1} from '../../../vendor/exploration-lab/src/objects/object-definition-catalog.js';
 import {resolveWorldObjectAsset} from '../../../vendor/exploration-lab/src/assets/world-object-asset-adapter.js';
 import {SCULPT_WORLD_TILE} from '../../../vendor/exploration-lab/src/builder/sculpt-world-area-link.js';
@@ -2610,7 +2612,10 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  const url=new URL('../../../vendor/exploration-lab/sculpt-lab.html',import.meta.url);
  if(selectedUniverseId!==null)url.searchParams.set('universe',selectedUniverseId);
  const sessionId=result.session.sessionId;
- const questBridge=questOwner?createAdventureQuestBridgeV1({owner:questOwner,world,worldFingerprint:questFingerprint,initialNavigation:result.navigation,sessionId}):null;
+ const questNpcDefinitions=questOwner?new Map((await createUserNpcStoreV1().list()).map(n=>[n.id,n])):null;
+ if(launchEpoch!==journeyLaunchEpoch)return;
+ const questBridge=questOwner?createAdventureQuestBridgeV1({owner:questOwner,world,worldFingerprint:questFingerprint,initialNavigation:result.navigation,sessionId,
+  resolveActors:actors=>resolvePlacedNpcDefinitionsV1(actors,id=>questNpcDefinitions.get(id)??null)}):null;
  url.searchParams.set('play','1');
  // Explorer reuses its native loading masks; only one artwork URI on this
  // same origin is passed by Capture, without copying media into the lab.

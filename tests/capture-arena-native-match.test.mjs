@@ -487,3 +487,39 @@ test('reference scene follows the native moved camp, and does not share position
   assert.deepEqual(b.snapshot(),initial);
  }finally{a.dispose();b.dispose();}
 });
+
+test('reference mine is pinned on creation, hits only at native expiry and can be avoided by moving',async()=>{
+ const {loadArenaReferenceSceneFactory}=await import('../server/capture-arena/reference-scene.mjs');
+ const make=await loadNativeMatchFactory(root,{createSpatialFrame:await loadArenaReferenceSceneFactory(root)});
+ for(const mode of ['stay','leave','return']){
+  const data=healingSource();
+  data.fighters=data.fighters.map(f=>({...f,maxHp:100,initialHp:100,energyChargeAmount:0}));
+  data.fighterConfigs={...data.fighterConfigs,...Object.fromEntries(data.fighters.map(f=>[f.id,f]))};
+  const mine=normalizeSkillDefinition({id:'mine-test',name:'Mine',category:'offensive',form:'area',element:'ice',
+   approachMode:'none',energyCost:4,preparationMs:0,travelMs:0,recoveryMs:0,cooldownMs:0,
+   allowedDistances:['short','medium','long'],targetRelations:['enemy'],
+   effect:{damage:0,heal:0,stunMs:0,interruptsPreparation:false,tags:[]},
+   effects:[{kind:'scheduled_effect',targetScope:'target',visualCue:'ground_mine',trigger:{type:'after_ms',delayMs:2000},
+    effects:[{kind:'damage',targetScope:'target',amount:15,channel:'ice'}]}]});
+  data.skills={...data.skills,[mine.id]:mine};data.skillIdsByActor={player:[mine.id],opponent:['fireball']};
+  const game=make({source:data,challenger:'Léa',defender:'Noé',phase:'live'});
+  try{
+   assert.equal(game.useSkill('Léa',mine.id),true);
+   game.step();
+   assert.equal(game.snapshot().combat.scheduledEffects.length,1);
+   const pinned=game.snapshot().spatial.mines[0];
+   assert.ok(pinned);
+   if(mode!=='stay')assert.equal(game.useSkill('Noé','arena:move:farther'),true);
+   if(mode==='return')assert.equal(game.useSkill('Noé','arena:move:closer'),true);
+   assert.deepEqual(game.snapshot().spatial.mines[0],pinned);
+   for(let n=0;n<38;n++)game.step();
+   assert.equal(game.snapshot().combat.fighters.opponent.hp,100);
+   for(let n=0;n<4;n++)game.step();
+   assert.equal(game.snapshot().combat.fighters.opponent.hp,mode==='leave'?100:85);
+   assert.equal(game.snapshot().combat.scheduledEffects.length,0);
+   assert.deepEqual(game.snapshot().spatial.mines,[]);
+   for(let n=0;n<50;n++)game.step();
+   assert.equal(game.snapshot().combat.fighters.opponent.hp,mode==='leave'?100:85);
+  }finally{game.dispose();}
+ }
+});

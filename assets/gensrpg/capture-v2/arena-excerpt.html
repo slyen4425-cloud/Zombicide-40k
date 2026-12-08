@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Genesis RPG — extrait arènes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10202b;color:#e8eff4;font:16px system-ui,sans-serif}
+main{width:min(980px,100%);margin:auto;padding:16px}h1{font-size:clamp(22px,4vw,36px);margin:0 0 8px}p{line-height:1.45}
+fieldset{border:1px solid #536e80;border-radius:12px;padding:12px;margin:12px 0}legend{color:#b4d7ed;font-weight:bold}
+button,select{font:inherit;color:#f5faff;background:#25465c;border:1px solid #597f95;border-radius:9px;padding:10px 12px;margin:4px}
+button{cursor:pointer}button:disabled{opacity:.55}label{display:inline-block;margin:4px}
+input[type=text]{width:100%;padding:8px;color:#e8eff4;background:#132b38;border:1px solid #597f95;border-radius:8px}
+[hidden]{display:none!important}.hint{color:#b4c6d1;font-size:.92em}#status{font-weight:bold;color:#f3d9a2}a{color:#abd9ff}
+</style></head>
+<body><main><h1>Genesis RPG · Arènes</h1><p class="hint">Extrait de recette isolé. Combat officiel, sans sauvegarde, titre ni récompense réelle. Les animations et la géométrie finale restent en développement.</p>
+<section id="setup"><h2>Choisir une équipe de test</h2><label>Créature active <select id="active"></select></label><label>Réserve <select id="reserve"></select></label>
+<div><button id="ai" disabled>Défier le gardien IA</button><button id="live" disabled>Défi à deux joueurs</button></div></section>
+<section id="invitation" hidden><label for="invite">Lien du deuxième joueur</label><input id="invite" type="text" readonly><p class="hint">Ouvre ce lien dans un deuxième navigateur. Sur téléphone, utilise l'adresse IP du PC si le serveur est ouvert au réseau local.</p></section>
+<p id="status" role="status">Chargement du Combat officiel…</p><div id="arena" hidden></div><p><a href="/">Nouvelle recette</a></p>
+</main><script type="module" src="/assets/gensrpg/capture-v2/arena-excerpt.mjs"></script></body></html>

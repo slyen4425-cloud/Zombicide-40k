@@ -102,25 +102,34 @@ test('Aventure loads byte-identical public-certified Combat visuals, never a flo
  assert.equal(catalog.catalogId,'gensrpg-global-visual-assets');
  assert.ok(catalog.assets.length>0);
 });
-test('official published creature front portraits are physically present, immutable and not duplicated',()=>{
+test('official creature and skill images are physically present, immutable and not duplicated',async()=>{
  const catalog=JSON.parse(fs.readFileSync(path.join(site,
   'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json'),'utf8'));
  const bundle=JSON.parse(fs.readFileSync(path.join(site,
   'vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json'),'utf8'));
  const byId=new Map(catalog.assets.map(asset=>[asset.id,asset]));
  const expected=new Set();
- for(const transfer of bundle.creatureTransfers){
-  const id=transfer?.draft?.presentation?.visual?.front?.assetId;
-  const asset=byId.get(id);
+ function include(binding,role){
+  const asset=byId.get(binding?.assetId);
   if(!asset||asset.mediaType!=='image'||
-     !['sprite','portrait'].includes(asset.assetType)||
-     Number(asset.resource?.frameCount??1)!==1)continue;
+     !(role==='icon'?['icon','portrait']:['sprite','portrait']).includes(asset.assetType)||
+     Number(asset.resource?.frameCount??1)!==1)return;
   const file=asset.resource?.file;
   const allowedPath = /^(?:capture|core)\/[A-Za-z0-9_./-]+\.(?:png|webp|jpg|jpeg)$/i;
-  if(typeof file!=='string'||!allowedPath.test(file)||
-   file.split('/').includes('..'))throw Error('Unsafe published portrait resource');
+  if(typeof file!=='string'||!allowedPath.test(file)||file.split('/').includes('..'))throw Error('Unsafe published visual resource');
   expected.add(file);
  }
+ for(const transfer of bundle.creatureTransfers){
+  const v=transfer?.draft?.presentation?.visual;
+  include(v?.front,'portrait');include(v?.back,'portrait');include(v?.icon,'icon');
+ }
+ for(const transfer of bundle.skillTransfers??[])include(transfer?.draft?.presentation?.visual?.icon,'icon');
+ const {pathToFileURL}=require('node:url');
+ const {captureBestiaryCardsV1}=await import(pathToFileURL(path.join(site,'vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js')).href);
+ const nativeSkills=JSON.parse(fs.readFileSync(path.join(site,'vendor/combat-lab/data/combat/skills/catalog.v1.json'),'utf8')).entries;
+ const statRegistry=JSON.parse(fs.readFileSync(path.join(site,'vendor/combat-lab/data/capture/monster-capture-stat-registry.v1.json'),'utf8'));
+ for(const card of captureBestiaryCardsV1({creatureTransfers:bundle.creatureTransfers,skillTransfers:bundle.skillTransfers,assetCatalog:catalog,statRegistry,nativeSkills}))
+  for(const skill of card.skills??[])include(skill.icon,'icon');
  assert.ok(expected.size>0,'published Bestiary must have at least one ready portrait');
  const mediaRoot=path.join(site,'vendor/exploration-lab/capture-assets/assets/library');
  for(const file of expected){
@@ -131,8 +140,8 @@ test('official published creature front portraits are physically present, immuta
  }
  const list=dir=>fs.existsSync(dir)?fs.readdirSync(dir,{recursive:true,withFileTypes:true})
   .filter(item=>item.isFile()).map(item=>item.name):[];
- assert.ok(list(mediaRoot).length<=Math.max(expected.size*2,expected.size+8),
-  'no full duplicated asset library may be shipped for a small portrait selection');
+ assert.equal(list(mediaRoot).length,expected.size,
+  'ship exactly the deduplicated referenced media, not the full asset library');
 });
 
 test('actual Pages root has ONLY Capture V2 entry and its existing four-mode Shell',()=>{

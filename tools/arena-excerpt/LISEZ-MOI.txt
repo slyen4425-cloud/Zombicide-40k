@@ -1,0 +1,22 @@
+GENESIS RPG - EXTRAIT DE RECETTE DES ARENES
+Version de laboratoire isolee, aucun titre ni sauvegarde publique.
+
+1. Decompresse integralement l'archive dans un dossier.
+2. Installe Node.js 22 LTS ou plus recent si besoin (https://nodejs.org/).
+3. Double-clique DEMARRER-PC.cmd, puis ouvre http://localhost:8787.
+4. Choisis une creature active et une reserve. Defie le gardien IA
+   ou cree un duel a deux joueurs. Pour le duel, ouvre le lien d'invitation
+   dans une autre fenetre du navigateur. Les deux joueurs utilisent
+   chacun leur propre jeton de recette.
+5. Pour tester avec un telephone sur le meme Wi-Fi prive, ferme le serveur
+   PC, lance DEMARRER-RESEAU-LOCAL.cmd, trouve l'adresse IPv4 du PC avec
+   ipconfig et ouvre http://ADRESSE-IP-DU-PC:8787 sur tes appareils.
+   N'autorise le pare-feu que sur le reseau prive de confiance.
+6. Ferme la console pour terminer le serveur.
+
+L'arbitre officiel Combat s'execute cote serveur, sans Supabase.
+Les parties sont temporaires et disparaissent a la fermeture ou a expiration.
+Les titres, recompenses et acquisitions ne sont pas testes dans cet extrait.
+Les animations, les effets natifs complets et les collisions des sprites
+restent incomplets. La geometrie de reference est visible pour le diagnostic.
+Ne pas confondre cette recette avec une publication PWA ou un serveur public.

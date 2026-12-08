@@ -45,21 +45,32 @@ const bundle=JSON.parse(fs.readFileSync(path.join(site,bundleRel),'utf8'));
 if(bundle.schema!=='capture-author-encounter-bundle-v1')throw Error('No official Combat Showcase for portraits');
 const byId=new Map(catalog.assets.map(entry=>[entry.id,entry]));
 const names=new Set();
-for(const transfer of bundle.creatureTransfers??[]){
- const frontId=transfer?.draft?.presentation?.visual?.front?.assetId;
- if(typeof frontId!=='string'||!frontId)continue;
- const asset=byId.get(frontId);
- // Draft-only creatures are intentionally excluded by the Combat Bestiary.
+function includeImage(binding,role){
+ const asset=byId.get(binding?.assetId);
  if(!asset||asset.mediaType!=='image'||
-    !['sprite','portrait'].includes(asset.assetType)||
-    Number(asset.resource?.frameCount??1)!==1)continue;
+    !(role==='icon'?['icon','portrait']:['sprite','portrait']).includes(asset.assetType)||
+    Number(asset.resource?.frameCount??1)!==1)return;
  const file=asset.resource?.file;
- if(typeof file!=='string'||
-   !/^(?:capture|core)\/[\w./-]+\.(?:png|webp|jpg|jpeg)$/i.test(file)||
-   file.split('/').includes('..'))throw Error('Unsafe Combat portrait path');
+ if(typeof file!=='string'||!/^(?:capture|core)\/[\w./-]+\.(?:png|webp|jpg|jpeg)$/i.test(file)||
+    file.split('/').includes('..'))throw Error('Unsafe Combat media path');
  names.add(file);
 }
-if(!names.size)throw Error('No official creature front portraits to transport');
+for(const transfer of bundle.creatureTransfers??[]){
+ const media=transfer?.draft?.presentation?.visual;
+ includeImage(media?.front,'portrait');
+ includeImage(media?.back,'portrait');
+ includeImage(media?.icon,'icon');
+}
+for(const transfer of bundle.skillTransfers??[])includeImage(transfer?.draft?.presentation?.visual?.icon,'icon');
+// The official Bestiary already resolves native catalogue skill icons. Reuse
+// that read-only output, including registered icons from the same catalogue.
+const {pathToFileURL}=await import('node:url');
+const {captureBestiaryCardsV1}=await import(pathToFileURL(path.join(site,'vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js')).href);
+const nativeSkills=JSON.parse(fs.readFileSync(path.join(site,'vendor/combat-lab/data/combat/skills/catalog.v1.json'),'utf8')).entries;
+const statRegistry=JSON.parse(fs.readFileSync(path.join(site,'vendor/combat-lab/data/capture/monster-capture-stat-registry.v1.json'),'utf8'));
+const cards=captureBestiaryCardsV1({creatureTransfers:bundle.creatureTransfers,skillTransfers:bundle.skillTransfers,assetCatalog:catalog,statRegistry,nativeSkills});
+for(const card of cards)for(const skill of card.skills??[])includeImage(skill.icon,'icon');
+if(!names.size)throw Error('No official creature media to transport');
 const patterns=['/data/assets/catalog/*',
  ...[...names].sort().map(file=>'/assets/library/'+file)];
 execFileSync('git',['-C',visual,'sparse-checkout','set','--no-cone',...patterns],
@@ -68,10 +79,10 @@ const mediaRoot=path.join(site,'vendor/exploration-lab/capture-assets/assets/lib
 for(const file of [...names].sort()){
  const from=path.join(visual,'assets/library',file),to=path.join(mediaRoot,file);
  if(!fs.existsSync(from)||!fs.statSync(from).isFile())
-  throw Error('Missing certified Combat front portrait: '+file);
+  throw Error('Missing certified Combat media: '+file);
  fs.mkdirSync(path.dirname(to),{recursive:true});
  fs.copyFileSync(from,to);
  if(!fs.readFileSync(to).equals(fs.readFileSync(from)))
   throw Error('Portrait bytes drifted during official transport: '+file);
 }
-console.log('Capture V2: '+names.size+' immutable front portraits physically staged from '+owner.sha);
+console.log('Capture V2: '+names.size+' immutable creature and skill images physically staged from '+owner.sha);

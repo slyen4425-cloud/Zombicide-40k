@@ -19,17 +19,11 @@ export function createArenaRpc({url,key,fetcher=fetch}){
  };
 }
 
-export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performance.now(),wait=delay}){
- const {context,lease}=ticket;
- const identity={p_challenge:context.challengeId,p_lease:lease};
- let game,consumed=0,started=false,clock=now();
- try{
-  game=createMatch(context);
-  while(!signal?.aborted){
-   const state=game.snapshot();
-   const actions={[context.challenger]:game.actions(context.challenger)};
-   if(context.phase==='live')actions[context.defender]=game.actions(context.defender);
-   const commands=await rpc('exchange',{...identity,p_consumed:consumed,p_display:{
+export function projectArenaDisplay(game,context){
+ const state=game.snapshot();
+ const actions={[context.challenger]:game.actions(context.challenger)};
+ if(context.phase==='live')actions[context.defender]=game.actions(context.defender);
+ return {
     time:state.time,combatSha:context.combatSha,distance:state.combat.distance,spatial:state.spatial??null,
     mines:(state.combat.scheduledEffects??[]).filter(record=>record.visualCue==='ground_mine').map(({id,sourceActorId,targetActorId,sourceSkillId,scheduledAtMs,dueAtMs})=>({id,sourceActorId,targetActorId,sourceSkillId,scheduledAtMs,dueAtMs})),
     zones:(state.combat.persistentZones??[]).map(({id,skillId,sourceActorId,targetId,radius,appliedAtMs,expiresAtMs})=>({id,skillId,sourceActorId,targetId,radius,appliedAtMs,expiresAtMs})),
@@ -39,7 +33,17 @@ export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performan
      members:team.members.map(({id,creatureId,displayName,hp,maxHp})=>({id,creatureId,displayName,hp,maxHp}))
     }])),fighters:Object.fromEntries(Object.entries(state.combat.fighters)
      .map(([id,f])=>[id,{hp:f.hp,maxHp:f.maxHp,energy:f.energy,maxEnergy:f.maxEnergy}]))
-   }});
+   };
+}
+
+export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performance.now(),wait=delay}){
+ const {context,lease}=ticket;
+ const identity={p_challenge:context.challengeId,p_lease:lease};
+ let game,consumed=0,started=false,clock=now();
+ try{
+  game=createMatch(context);
+  while(!signal?.aborted){
+   const commands=await rpc('exchange',{...identity,p_consumed:consumed,p_display:projectArenaDisplay(game,context)});
    for(const command of commands){
     if(command.seq<=consumed)continue;
     if(game.actions(command.player).includes(command.skill)){

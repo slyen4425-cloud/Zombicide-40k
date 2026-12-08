@@ -112,10 +112,11 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   // image decoder, IndexedDB and a reopen of that same owner.
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   const arenaButton=page.getByRole('button',{name:'Ouvrir la bibliothèque d’arènes',exact:true});
-  await arenaButton.locator('..').locator('summary').tap();
+  const arenaSummary=page.locator('#gensCaptureV2Root .captureCreatorGroup > summary').filter({hasText:'Bibliothèque d’arènes'});
+  await arenaSummary.tap();
   await arenaButton.tap();
   const arenaFrame=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="combat"]');
-  await arenaFrame.locator('h1').getByText('Bibliothèque d’arènes',{exact:true}).waitFor({timeout:25000});
+  await arenaFrame.getByRole('heading',{name:'Bibliothèque d’arènes',exact:true}).waitFor({timeout:25000});
   const arenaImage=new PNG({width:320,height:180});
   for(let i=0;i<arenaImage.data.length;i+=4){arenaImage.data[i]=48;arenaImage.data[i+1]=105;arenaImage.data[i+2]=83;arenaImage.data[i+3]=255;}
   await arenaFrame.locator('#files').setInputFiles({name:'arene-recette.png',mimeType:'image/png',buffer:PNG.sync.write(arenaImage)});
@@ -124,8 +125,7 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await arenaFrame.getByRole('textbox',{name:'Nom de arene recette',exact:true}).waitFor();
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
-  const arenaDetails=page.locator('#gensCaptureV2Root .captureCreatorGroup').filter({has:arenaButton});
-  if(!(await arenaDetails.getAttribute('open')!==null))await arenaDetails.locator('summary').tap();
+  if(await arenaSummary.locator('..').getAttribute('open')===null)await arenaSummary.tap();
   await arenaButton.tap();
   await arenaFrame.getByRole('textbox',{name:'Nom de arene recette',exact:true}).waitFor({timeout:25000});
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();

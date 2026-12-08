@@ -512,6 +512,7 @@
  <p id="adventure-play-menu-world"></p>
  <div class="adventure-play-menu-actions">
   <button type="button" id="adventure-menu-continue">Continuer l'aventure</button>
+  <button type="button" id="adventure-open-arenas" hidden>Mes arènes</button>
   <button type="button" id="adventure-open-last-result" hidden>Dernier combat</button>
   <button type="button" id="adventure-return-title" hidden>Retour à l'écran titre</button>
   <button type="button" id="adventure-fullscreen" aria-pressed="false" aria-label="Activer ou quitter le plein écran">Plein écran</button>
@@ -544,10 +545,18 @@
  <div id="adventure-merchant-trades" aria-live="polite"></div>
  <output id="adventure-merchant-message" role="status" aria-live="polite"></output>
 </dialog>
+<dialog id="adventure-arenas-dialog" aria-labelledby="adventure-arenas-title">
+ <h2 id="adventure-arenas-title">Mes arènes</h2>
+ <p class="hint">Mode solo : entre dans une arène configurée et défie son gardien. Le combat officiel se déroule contre l’IA.</p>
+ <p id="adventure-arena-empty">Tu n’as encore gagné aucune arène dans ce monde.</p>
+ <div id="adventure-arena-management"></div>
+ <form method="dialog"><button>Reprendre l’aventure</button></form>
+</dialog>
 <dialog id="adventure-result-dialog" aria-labelledby="adventure-result-title">
  <h2 id="adventure-result-title">Résultat du combat</h2>
  <p id="adventure-result-subtitle" class="hint">XP et récompenses enregistrés dans ta partie.</p>
  <div id="adventure-result-losses" class="adventure-result-losses" role="alert" hidden></div>
+ <section id="adventure-arena-claims" hidden></section>
  <div id="adventure-result-rows" class="rules-list" aria-live="polite"></div>
  <div class="actions"><button id="adventure-result-close" type="button">Continuer l'aventure</button></div>
 </dialog>

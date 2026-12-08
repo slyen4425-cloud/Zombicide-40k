@@ -216,7 +216,7 @@ test('quest and creature-loss XP stones share the existing bag, store and consum
  const initial=newGame();
  const stone={sourceInstanceId:'quest-stone.'+crypto.randomUUID(),sourceQuestId:'progression.'+crypto.randomUUID(),xp:500};
  const legacy={sourceInstanceId:'lost-creature',sourceSpeciesId:'crea_dracendre',xp:250};
- const session={...initial,inventory:{...initial.inventory,xpStones:[stone,legacy]}};
+ const session={...initial,status:'playing',world:{...initial.world,mapRef:'quest-world'},inventory:{...initial.inventory,xpStones:[stone,legacy]}};
  const snapshot=adventurePlaySheetSnapshotV1({session,bestiaryCards:published,statRegistry:{schema:'capture-stat-registry-v1',stats:[]}});
  const view=snapshot.inventory.items.find(x=>x.xpStone?.sourceInstanceId===stone.sourceInstanceId);
  assert.equal(view.name,'Pierre d’XP de quête');

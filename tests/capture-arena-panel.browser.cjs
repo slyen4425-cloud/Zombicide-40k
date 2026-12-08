@@ -10,6 +10,7 @@ test('shared panel handles an invitation and requires a selected defense after a
   await page.route('https://arena.test/**',route=>{
    const url=new URL(route.request().url());
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+   if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=','base64')});
    return route.fulfill({contentType:'text/javascript',path:path.join(process.env.CAPTURE_V2_SITE,url.pathname)});
   });
   await page.goto('https://arena.test/');
@@ -49,17 +50,27 @@ test('from inside the arena the guest selects a registered fighter and sends a s
   await page.route('https://arena.test/**',route=>{
    const url=new URL(route.request().url());
    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+   if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=','base64')});
    return route.fulfill({contentType:'text/javascript',path:path.join(process.env.CAPTURE_V2_SITE,url.pathname)});
   });
   await page.goto('https://arena.test/');
   await page.evaluate(async()=>{
    const {renderSharedArenas}=await import('/assets/gensrpg/capture-v2/adventure-arena-panel-v1.mjs');
+   const {createArenaVisualsV1}=await import('/assets/gensrpg/capture-v2/adventure-arena-visuals-v1.mjs');
+   const combatSha='a'.repeat(40);
+   const asset=(id,file,assetType='sprite')=>({id,assetType,mediaType:'image',resource:{file,frameCount:1}});
+   const bird={id:'bird',name:'Oiseau',portrait:{file:'capture/bird-front.png'},icon:{file:'capture/bird-icon.png'},
+    skills:[{slot:'standard-1',state:'ready',name:'Flamme vive',icon:{file:'capture/flamme.png'}}]};
+   const wolf={id:'wolf',name:'Loup',portrait:{file:'capture/wolf-front.png'},icon:{file:'capture/wolf-icon.png'}};
+   const arenaVisuals=createArenaVisualsV1({combatSha,bestiaryCards:[bird,wolf],
+    creatureTransfers:[{draft:{id:'bird',presentation:{visual:{back:{assetId:'bird-back'}}}},loadout:{slots:[{id:'standard-1',skillId:'flamme'}]}}],
+    assetCatalog:{assets:[asset('bird-back','capture/bird-back.png')]}});
    const me={instanceId:'verified',speciesId:'bird'};
    const local={instanceId:'offline',speciesId:'bird'};
    const data={currentAreaId:'hall',refereeReady:true,titles:[],eligibleIds:['verified'],inbox:[],serverTime:new Date().toISOString()};
    window.recorded=[];
    await renderSharedArenas({root:document.querySelector('main'),room:{roomId:'room',userId:'guest'},
-    session:{party:{active:me,reserve:[local]}},bestiaryCards:[{id:'bird',name:'Oiseau'}],
+    session:{party:{active:me,reserve:[local]}},bestiaryCards:[bird,wolf],arenaVisuals,
     world:{areas:[{id:'town',objects:[{id:'tour',overrides:{championArena:{interiorId:'hall'}}}]}]},
     isCurrent:()=>true,transport:{
      arenaRewards:async()=>[],arenaOverview:async()=>data,
@@ -67,14 +78,21 @@ test('from inside the arena the guest selects a registered fighter and sends a s
       window.recorded.push([room,area,building,members]);
       data.inbox=[{challengeId:'fight',challenger:'guest',phase:'ai',areaId:area,buildingId:building}];
      },
-     arenaMatch:async()=>({phase:'ai',state:{time:1000,distance:'medium',spatial:{mode:'reference-v1',width:1280,height:576,actors:{one:{x:350,y:350,width:300,height:300},two:{x:920,y:190,width:250,height:250}},zones:[{zoneId:'zone',bounds:{left:100,top:100,width:300,height:200}}],mines:[{id:'mine',bounds:{left:900,top:300,width:54.6,height:24.7}}]},mines:[{id:'mine',targetActorId:'two',dueAtMs:3000}],zones:[{id:'zone',skillId:'ronces',expiresAtMs:6000}],entities:[{id:'barrier-test',kind:'barrier',protectedActorId:'two',label:'Mur de glace',hp:50,maxHp:80}],sides:{challenger:'one',defender:'two'},fighters:{one:{hp:9,maxHp:12},two:{hp:7,maxHp:10}},roster:{one:{activeMemberId:'verified',voluntarySwitchCooldownRemainingMs:0,members:[{id:'verified',displayName:'Oiseau',hp:9,maxHp:12},{id:'bench',displayName:'Renard',hp:10,maxHp:10}]},two:{activeMemberId:'enemy',members:[{id:'enemy',displayName:'Loup',hp:7,maxHp:10},{id:'rival:bench',displayName:'Cerf',hp:10,maxHp:10}]}}},skills:['flamme','capture-game-dodge:bird','capture-game-defense:bird','arena:self:soin','arena:switch:bench','arena:reserve:liane:enemy:rival%3Abench','arena:reserve:rel%C3%A8ve:own:bench','arena:move:closer','arena:move:farther']}),
+     arenaMatch:async()=>({phase:'ai',state:{combatSha,time:1000,distance:'medium',spatial:{mode:'reference-v1',width:1280,height:576,actors:{one:{x:350,y:350,width:300,height:300},two:{x:920,y:190,width:250,height:250}},zones:[{zoneId:'zone',bounds:{left:100,top:100,width:300,height:200}}],mines:[{id:'mine',bounds:{left:900,top:300,width:54.6,height:24.7}}]},mines:[{id:'mine',targetActorId:'two',dueAtMs:3000}],zones:[{id:'zone',skillId:'ronces',expiresAtMs:6000}],entities:[{id:'barrier-test',kind:'barrier',protectedActorId:'two',label:'Mur de glace',hp:50,maxHp:80}],sides:{challenger:'one',defender:'two'},fighters:{one:{hp:9,maxHp:12,energy:5,maxEnergy:20},two:{hp:7,maxHp:10,energy:2,maxEnergy:20}},roster:{one:{activeMemberId:'verified',voluntarySwitchCooldownRemainingMs:0,members:[{id:'verified',creatureId:'bird',displayName:'Oiseau',hp:9,maxHp:12},{id:'bench',displayName:'Renard',hp:10,maxHp:10}]},two:{activeMemberId:'enemy',members:[{id:'enemy',creatureId:'wolf',displayName:'Loup',hp:7,maxHp:10},{id:'rival:bench',displayName:'Cerf',hp:10,maxHp:10}]}}},skills:['flamme','capture-game-dodge:bird','capture-game-defense:bird','arena:self:soin','arena:switch:bench','arena:reserve:liane:enemy:rival%3Abench','arena:reserve:rel%C3%A8ve:own:bench','arena:move:closer','arena:move:farther']}),
      arenaCommand:async(id,request,skill)=>window.recorded.push([id,skill])
     }});
   });
   assert.equal(await page.getByRole('checkbox').count(),1);
   await page.getByRole('button',{name:'Lancer le défi'}).click();
   await page.getByRole('button',{name:'Entrer dans le combat'}).click();
-  await page.getByRole('button',{name:'flamme'}).click();
+  const own=page.locator('[data-arena-side="own"]'),rival=page.locator('[data-arena-side="rival"]');
+  await own.getByRole('img',{name:'Oiseau — dos'}).waitFor();
+  assert.match(await own.locator('img').getAttribute('src'),/capture\/bird-back\.png$/);
+  assert.match(await rival.locator('img').getAttribute('src'),/capture\/wolf-front\.png$/);
+  assert.equal(await own.getByRole('progressbar',{name:'Ton équipe — Énergie'}).getAttribute('value'),'5');
+  const flame=page.getByRole('button',{name:'Flamme vive'});
+  assert.match(await flame.locator('img').getAttribute('src'),/capture\/flamme\.png$/);
+  await flame.click();
   await page.getByText('Action envoyée.').waitFor();
   await page.getByRole('button',{name:'Esquive',exact:true}).click();
   await page.waitForFunction(()=>window.recorded.length===3);

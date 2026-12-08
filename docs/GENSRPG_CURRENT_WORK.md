@@ -1,3 +1,9 @@
+## 8 décembre 2026 — Arènes : premier HUD graphique et visuels officiels (C2, NON GREEN)
+
+- START `66b7e5364a0e7128adf7845f9f5548eb4e706e67` (#788 GREEN 5/5, 48040029435), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-zone-scene-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-visuals-2026-12-08`. Branche `work/capture-arenes-visuals-20261208`.
+- Première présentation graphique distante : réutiliser les références face/dos/icône et noms/icônes de compétence des transferts et du catalogue visuel officiel déjà chargés par Adventure, sans catalogue persistant bis, URL inventée, requête supplémentaire ni moteur Combat client. Résolution des images par l'adaptateur publishedCaptureVisualUrlV1. Visée du joueur : créature locale dos, adversaire face, PV/énergie et identité du membre actif issus de l'état serveur ; contrôle de révision du Combat ; commandes de réserve, rappel et ciblage inchangées. HUD indépendant de la géométrie de diagnostic ; animations et FX natifs continus restent à raccorder. Aucune fusion, modification de SQL/main/pins ou publication PWA.
+- Tests Chromium : changement de membre actif, inversion de perspective, visuels officiels, libellé et icône de compétence, envoi exact des identifiants natifs, fallback si média absent.
+
 ## 8 décembre 2026 — Arènes : zones persistantes dans la scène de référence (C2, NON GREEN)
 
 - START `320ce064a19f3d13a9c3c759bd88b496758fab19` (#787 GREEN 5/5, 48038510585), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-mine-zone-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-zone-scene-2026-12-08`. Branche `work/capture-arenes-zone-scene-20261208`.

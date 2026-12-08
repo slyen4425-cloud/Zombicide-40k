@@ -64,6 +64,10 @@ const required={
  combat:[
   'examples/dom-demo/capture-editor-v2.html',
   'examples/dom-demo/bestiary.html',
+  'examples/dom-demo/arena-library-v1.html','examples/dom-demo/arena-library-v1.js',
+  'src/assets/personal-arena-library-v1.js','src/assets/personal-arena-catalog-v1.js',
+  'src/assets/personal-arena-backup-v1.js','src/assets/arena-image-zip-v1.js',
+  'src/assets/official-arena-pack-20261208.js',
   'src/ui/capture-combat-preview-v1.js',
   'src/ui/combat-2v2-test-ui.js'
  ],

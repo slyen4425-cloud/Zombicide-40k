@@ -79,6 +79,8 @@ import {normalizeCaptureItemTemplatesV1,materializeCaptureItemTemplatesV1,
 import {installAdventureEconomyEditorV1} from './adventure-economy-editor-v1.mjs';
 import {installAdventureMerchantPlayV1} from './adventure-merchant-play-v1.mjs';
 import {installAdventureObjectInteractionV1} from './adventure-object-interaction-v1.mjs';
+import {prepareAdventureQuestOwnerV1,createAdventureQuestBridgeV1} from './adventure-quest-bridge-v1.mjs';
+import {applyPortalTransition} from '../../../vendor/exploration-lab/src/world/portal-model.js';
 import {SCULPT_WORLD_TILE} from '../../../vendor/exploration-lab/src/builder/sculpt-world-area-link.js';
 import {createSculptTerrain,importSculptTerrain} from '../../../vendor/exploration-lab/src/world/sculpt-height-model.js';
 import {sculptNavigationSample} from '../../../vendor/exploration-lab/src/core/sculpt-navigation-collision.js';
@@ -2053,6 +2055,7 @@ installAdventureObjectInteractionV1({
  context:()=>!activeCaptureRoom&&!isMerchantPreview&&document.body.dataset.adventurePlaying==='true'?activePlayingSheet:null,
  store:()=>store,
  readNavigation:active=>readExplorationPlay(universeWorldStorage,active.world,{sessionId:active.sessionId}),
+ resolveArrival:applyPortalTransition,
  sampleLevel:(area,x,y)=>{
   // Terrain is the only input needed for elevation; do not re-resolve
   // personal visual assets through a different catalogue in the parent.
@@ -2548,6 +2551,11 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   if(playWorldFingerprint(activated)!==playWorldFingerprint(world))
    throw new Error('Le monde archivé a changé avant son activation : partie conservée.');
  }
+ const questFingerprint=playWorldFingerprint(world);
+ const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom});
+ if(launchEpoch!==journeyLaunchEpoch)return;
+ if(questOwner&&beforeWorldSession?.questProgression&&beforeWorldSession.questProgression.worldFingerprint!==questFingerprint)
+  throw Error('Cette sauvegarde exige la révision de son monde de quêtes. Sauvegarde conservée.');
  if(world?.id&&beforeWorldSession?.world?.mapRef===null){
   store.save(withSelectedAdventureWorldV1(beforeWorldSession,world.id));
  }
@@ -2599,6 +2607,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  const url=new URL('../../../vendor/exploration-lab/sculpt-lab.html',import.meta.url);
  if(selectedUniverseId!==null)url.searchParams.set('universe',selectedUniverseId);
  const sessionId=result.session.sessionId;
+ const questBridge=questOwner?createAdventureQuestBridgeV1({owner:questOwner,world,worldFingerprint:questFingerprint,initialNavigation:result.navigation,sessionId}):null;
  url.searchParams.set('play','1');
  // Explorer reuses its native loading masks; only one artwork URI on this
  // same origin is passed by Capture, without copying media into the lab.
@@ -2642,6 +2651,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   frame,playUrl:url.href,sessionId,worldId:world.id,store,locks:window.navigator.locks,
   readPending:()=>readCombatHandoff(window.localStorage,{sessionId}),
   refreshParty,bestiaryCards:published,progressionCore:window.GensProgressionV1,
+  composeQuestResult:questOwner?input=>questOwner.composeCombat(input):undefined,
   onCombatResult:showAdventureCombatResult,
   onGameOver:session=>{
    dismissJourneyLoading();
@@ -2663,7 +2673,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   }
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.
- activePlayingSheet={sessionId,worldId:world.id,world,refreshParty};
+ activePlayingSheet={sessionId,worldId:world.id,world,refreshParty,questBridge};
  currentSheetCreatureId=result.session.party.active.instanceId;
  $('adventure-open-last-result').hidden=!result.session.lastAward;
  activeCaptureExplorationEvents?.dispose();

@@ -1,0 +1,56 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+ hasAdventureQuestWorldV1,prepareAdventureQuestOwnerV1,createAdventureQuestBridgeV1,
+ createAdventureQuestItemViewV1
+} from '../assets/gensrpg/capture-v2/adventure-quest-bridge-v1.mjs';
+const world={id:'world',questProgression:{quests:[{id:'q'}],gates:[]},areas:[
+ {id:'forest',actors:[{id:'giver',x:10,y:10,npc:{movement:{mode:'static'}}},
+ {id:'walker',x:20,y:10,npc:{movement:{mode:'wander'}}}]},
+ {id:'mountain',actors:[]}],
+ portals:[{id:'north',enabled:true,sourceAreaId:'forest',targetAreaId:'mountain'}]};
+const nav=(currentAreaId='forest',x=10,y=10)=>({sessionId:'save-a',worldId:'world',worldFingerprint:'finger',currentAreaId,x,y});
+const data={sessionId:'save-a',worldId:'world',worldFingerprint:'finger',requestId:'action1',areaId:'forest'};
+test('legacy worlds do not load unpinned progression code; shared and missing engine fail closed',async()=>{
+ let loads=0;const load=async()=>{loads++;return {createAdventureQuestOwnerAdapterV1:input=>input};};
+ assert.equal(hasAdventureQuestWorldV1({areas:[]}),false);
+ assert.equal(await prepareAdventureQuestOwnerV1({world:{areas:[]},worldFingerprint:'finger',load}),null);
+ assert.equal(loads,0);
+ await assert.rejects(prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',online:true,load}),/parties partagées/);
+ assert.equal(loads,0);
+ assert.deepEqual(await prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',load}),{world,worldFingerprint:'finger'});
+ await assert.rejects(prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',load:async()=>{throw Error('missing');}}),/non certifié/);
+});
+test('bridge uses the saved checkpoint and refuses foreign session, wrong area and fake arrival',()=>{
+ const calls=[],owner={enabled:true,readConfirmed:input=>{calls.push(input);return {revision:1};},
+  transact:input=>{calls.push(input);return {ok:true};}};
+ const bridge=createAdventureQuestBridgeV1({owner,world,worldFingerprint:'finger',sessionId:'save-a',initialNavigation:nav()});
+ const store={},sampleLevel=(area,x,y)=>area.id==='forest'?0:1;
+ const base={store,data,navigation:nav(),sampleLevel,now:100};
+ assert.equal(bridge.read(base).revision,1);
+ assert.throws(()=>bridge.command({...base,data:{...data,sessionId:'alien'}}),/incompatible/);
+ assert.throws(()=>bridge.pickup({...base,navigation:nav('mountain')}),/Transition/);
+ bridge.command({...base,data:{...data,command:{kind:'accept',actorId:'giver'},x:999,y:999}});
+ const request=calls.at(-1);
+ assert.equal(request.navigation.x,10);
+ assert.deepEqual(request.actorViews.map(a=>a.id),['giver']);
+ assert.equal(request.sampleLevel(10,10),0);
+ const arrival={...base,data:{...data,portalId:'north',fromAreaId:'forest',toAreaId:'mountain'},
+  navigation:nav('mountain',100,200),resolveArrival:()=>({currentAreaId:'mountain',x:100,y:200})};
+ assert.throws(()=>bridge.arrival({...arrival,navigation:nav('mountain',900,900)}),/Arrivée native/);
+ assert.equal(bridge.arrival(arrival).ok,true);
+ assert.equal(calls.at(-1).arrival.confirmed,true);
+ assert.equal(calls.at(-1).arrival.portalId,'north');
+ assert.throws(()=>bridge.arrival(arrival),/Transition/);
+ assert.throws(()=>bridge.command(base),/Transition/);
+});
+test('quest asset inventory reuses one existing definition and same-origin sprite, never an external URL',()=>{
+ const definition={pickups:[{itemId:'asset:flower',objectDefinitionId:'flower'}]};
+ const project=createAdventureQuestItemViewV1({definition,resolveDefinition:id=>({label:'Fleur bleue',visual:{assetId:id}}),
+ resolveAsset:()=>({path:'./assets/exploration/objects/flower.png'}),baseUrl:'https://example.test/vendor/exploration-lab/'});
+ assert.deepEqual(project('asset:flower'),{name:'Fleur bleue',iconUrl:'https://example.test/vendor/exploration-lab/assets/exploration/objects/flower.png'});
+ assert.equal(project('item.potion'),null);
+ const invalid=createAdventureQuestItemViewV1({definition,resolveDefinition:id=>({label:'Fleur',visual:{assetId:id}}),
+ resolveAsset:()=>({path:'./assets/../../escape.png'}),baseUrl:'https://example.test/vendor/exploration-lab/'});
+ assert.equal(invalid('asset:flower').iconUrl,null);
+});

@@ -21,10 +21,19 @@ test('legacy worlds do not load unpinned progression code; shared and missing en
  assert.deepEqual(await prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',load}),{world,worldFingerprint:'finger'});
  await assert.rejects(prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',load:async()=>{throw Error('missing');}}),/non certifié/);
 });
-test('bridge uses the saved checkpoint and refuses foreign session, wrong area and fake arrival',()=>{
- const calls=[],owner={enabled:true,readConfirmed:input=>{calls.push(input);return {revision:1};},
-  transact:input=>{calls.push(input);return {ok:true};}};
- const bridge=createAdventureQuestBridgeV1({owner,world,worldFingerprint:'finger',sessionId:'save-a',initialNavigation:nav()});
+test('bridge reconciles native receipt after reload and later movement, rejects foreign commands',()=>{
+ const calls=[],events=new Set();
+ const owner={enabled:true,readConfirmed:input=>{calls.push(input);return {revision:1};},
+  transact:input=>{
+   calls.push(input);
+   if(input.kind==='confirmedArrival'){
+    const duplicate=events.has(input.eventId);events.add(input.eventId);
+    return {ok:!duplicate,progression:{state:{eventIds:[...events]}}};
+   }
+   return {ok:true};
+  }};
+ const args={owner,world,worldFingerprint:'finger',sessionId:'save-a'};
+ const bridge=createAdventureQuestBridgeV1({...args,initialNavigation:nav()});
  const store={},sampleLevel=(area,x,y)=>area.id==='forest'?0:1;
  const base={store,data,navigation:nav(),sampleLevel,now:100};
  assert.equal(bridge.read(base).revision,1);
@@ -35,13 +44,20 @@ test('bridge uses the saved checkpoint and refuses foreign session, wrong area a
  assert.equal(request.navigation.x,10);
  assert.deepEqual(request.actorViews.map(a=>a.id),['giver']);
  assert.equal(request.sampleLevel(10,10),0);
- const arrival={...base,data:{...data,portalId:'north',fromAreaId:'forest',toAreaId:'mountain'},
-  navigation:nav('mountain',100,200),resolveArrival:()=>({currentAreaId:'mountain',x:100,y:200})};
- assert.throws(()=>bridge.arrival({...arrival,navigation:nav('mountain',900,900)}),/Arrivée native/);
- assert.equal(bridge.arrival(arrival).ok,true);
+ const receipt={requestId:'arrival1',portalId:'north',fromAreaId:'forest',toAreaId:'mountain'};
+ const arrival={...base,data:{...data,...receipt},
+  navigation:{...nav('mountain',900,900),questArrival:receipt},
+  resolveArrival:()=>({currentAreaId:'mountain',x:100,y:200})};
+ assert.throws(()=>bridge.arrival({...arrival,data:{...arrival.data,requestId:'fake'}}),/Reçu/);
+ assert.throws(()=>bridge.read({...arrival,navigation:nav('mountain')}),/Transition/);
+ const confirmed=bridge.read(arrival);
+ assert.deepEqual(confirmed.state.eventIds,['arrival1']);
  assert.equal(calls.at(-1).arrival.confirmed,true);
  assert.equal(calls.at(-1).arrival.portalId,'north');
- assert.throws(()=>bridge.arrival(arrival),/Transition/);
+ assert.deepEqual(bridge.read(arrival),confirmed);
+ const restarted=createAdventureQuestBridgeV1({...args,initialNavigation:arrival.navigation});
+ assert.deepEqual(restarted.read(arrival),confirmed);
+ assert.equal(events.size,1);
  assert.throws(()=>bridge.command(base),/Transition/);
 });
 test('quest asset inventory reuses one existing definition and same-origin sprite, never an external URL',()=>{

@@ -118,8 +118,7 @@ const manifestPath='docs/GENSRPG_PHASE2_NONPRODUCTION_FILES.json';
 // The exact full-path check still catches every explicit reference.
 const referencesFile=(src,target)=>{
  const base=path.basename(target);
- const escaped=base.replace(/[.*+?^${}()|[\]\\]/g,'\\const report=[];
-for(const target of targets){');
+ const escaped=base.split('.').join('[.]');
  return src.includes(target)||new RegExp('(?:^|[^A-Za-z0-9_.-])'+escaped+'(?![A-Za-z0-9_.-])').test(src);
 };
 assert.equal(referencesFile('vendor/exploration-lab/src/play/world-quest-progression-runtime-v1.js',targets[0]),false);

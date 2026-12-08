@@ -1,3 +1,4 @@
+import {resolvePlacedNpcDefinitionsV1} from '../../../vendor/exploration-lab/src/actors/user-npc-definition-v1.js';
 // Aventure owns the save; the certified Exploration vendor owns progression
 // rules. No copied engine, no independent storage key, no alternate listener.
 const SCHEMAS=Object.freeze({
@@ -21,7 +22,7 @@ export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,onlin
 }
 // Context is the live, scoped Aventure launch. Do not accept client-supplied
 // coordinates, item quantities, balances, result or an arbitrary world.
-export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initialNavigation,sessionId}){
+export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initialNavigation,sessionId,resolveNpcDefinition=()=>null}){
  if(!owner?.enabled||!initialNavigation||initialNavigation.sessionId!==sessionId)
   throw Error('Contexte de progression invalide.');
  let lastAreaId=initialNavigation.questArrival?.fromAreaId??initialNavigation.currentAreaId;
@@ -36,7 +37,7 @@ export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initi
  function actorViews(areaId){
   // V1 uses actual authored coordinates for stationary PNJs only. Moving
   // actors require a separately certified runtime projection from Exploration.
-  return (world.areas.find(a=>a.id===areaId)?.actors??[]).filter(a=>a.npc&&
+  return resolvePlacedNpcDefinitionsV1(world.areas.find(a=>a.id===areaId)?.actors??[],resolveNpcDefinition).filter(a=>a.npc&&
    (a.npc.movement?.mode??'static')==='static');
  }
  function inputFor(data,navigation,sampleLevel,now){

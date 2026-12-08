@@ -792,6 +792,13 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   await resumed.locator('#adventure-play-menu').waitFor({state:'visible'});
   assert.equal(await resumed.locator('#adventure-fullscreen').isVisible(),true);
   assert.equal(await resumed.locator('#adventure-play-remote-status').count(),0);
+  await resumed.locator('#adventure-open-arenas').tap();
+  await resumed.locator('#adventure-arenas-dialog').waitFor({state:'visible'});
+  assert.equal(await resumed.locator('#adventure-arena-empty').isVisible(),true);
+  await resumed.getByRole('button',{name:'Reprendre l’aventure',exact:true}).tap();
+  await resumed.locator('#adventure-arenas-dialog').waitFor({state:'hidden'});
+  await playFrame.locator('#play-menu-button').tap();
+  await resumed.locator('#adventure-play-menu').waitFor({state:'visible'});
   await resumed.locator('#adventure-menu-return-title').tap();
   await page.locator('#gensCaptureV2Root [data-capture-v2-view="adventure"]')
     .waitFor({state:'visible',timeout:15000});

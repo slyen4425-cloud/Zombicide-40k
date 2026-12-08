@@ -1,3 +1,4 @@
+import {createArenaMatchHudV1} from './adventure-arena-visuals-v1.mjs';
 import {arenaProtectionRemaining,collectSoloArenaReward,creditArenaReward,confirmArenaDefense,updateArenaDefense} from './adventure-arena-v1.mjs';
 
 export function renderArenaClaims({root,store,session,bestiaryCards,locks,includeChampions=false}) {
@@ -52,7 +53,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -232,8 +233,9 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  }
  async function showCombat(parent,request){
   const id=request.challengeId;
-  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),scene=document.createElement('div'),controls=document.createElement('div'),notice=document.createElement('p');
-  parent.append(area);scene.hidden=true;area.append(health,bench,entities,fields,scene,controls,notice);notice.setAttribute('role','status');
+  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),scene=document.createElement('div'),hud=document.createElement('div'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);scene.hidden=true;hud.hidden=true;area.append(hud,health,bench,entities,fields,scene,controls,notice);
+  const matchHud=createArenaMatchHudV1({root:hud,visuals:arenaVisuals});notice.setAttribute('role','status');
   let loadout='',sending=false;
   async function poll(){
    if(!current()||!view.contains(area))return;
@@ -255,6 +257,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
       ...(match.state.zones??[]).map(zone=>'Zone · '+zone.skillId+' · '+remaining(zone.expiresAtMs)+' s')
      ].join(' | ');
      const ownActor=sides?.[request.defender===room.userId?'defender':'challenger'];
+     matchHud.render(match.state,ownActor);
+     const media=arenaVisuals?.matches(match.state.combatSha)?arenaVisuals:null;
      const ownTeam=match.state.roster?.[ownActor];
      const shownTeams=ownTeam?[ownTeam]:[];
      const members=ownTeam?.members??[];
@@ -263,7 +267,7 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
      bench.textContent=shownTeams.map(team=>team.members.map(member=>
       (member.id===team.activeMemberId?'Actif : ':'Réserve : ')+member.displayName+' · '+Math.ceil(member.hp)+' / '+Math.ceil(member.maxHp)+' PV').join(' | ')+
       (team.voluntarySwitchCooldownRemainingMs>0?' · Rappel : '+Math.ceil(team.voluntarySwitchCooldownRemainingMs/1000)+' s':'')).join(' / ');
-     const signature=JSON.stringify([match.skills,members.map(member=>[member.id,member.displayName]),rivalMembers.map(member=>[member.id,member.displayName])]);
+     const signature=JSON.stringify([match.state.combatSha,match.skills,members.map(member=>[member.id,member.displayName]),rivalMembers.map(member=>[member.id,member.displayName])]);
      if(loadout!==signature){
       loadout=signature;controls.replaceChildren();
       for(const skill of match.skills){
@@ -277,6 +281,17 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
         const targetId=decodeURIComponent(encodedMember);
         const target=(side==='own'?members:rivalMembers).find(member=>member.id===targetId);
         command.textContent=decodeURIComponent(encodedSkill)+' · '+(target?.displayName??targetId)+' (réserve '+(side==='own'?'alliée':'adverse')+')';
+       }
+       const nativeId=skill.startsWith('arena:reserve:')?decodeURIComponent(skill.split(':')[2]):skill.startsWith('arena:self:')?skill.slice('arena:self:'.length):skill;
+       const official=media?.skill(nativeId);
+       if(official){
+        const label=command.textContent;
+        command.textContent=label===nativeId?official.name:label.startsWith(nativeId+' · ')?official.name+label.slice(nativeId.length):label;
+        if(official.icon){
+         const icon=document.createElement('img');icon.src=official.icon;icon.alt='';
+         icon.style.cssText='width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:6px';
+         icon.addEventListener('error',()=>icon.remove(),{once:true});command.prepend(icon);
+        }
        }
        command.addEventListener('click',async()=>{
         if(sending)return;

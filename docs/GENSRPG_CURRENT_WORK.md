@@ -1,3 +1,9 @@
+## 8 décembre 2026 — Arènes : extrait de recette jouable isolé (C2, NON GREEN)
+
+- START `b4bf774acf6326006ac1ddd9059778a7e80c6342` (#790 GREEN 5/5, 48041132599), main observé `9aa368a1d97d47dbb44b2656ee400f797aaefeb1`. Checkpoints visuals-green et start-capture-arenes-extrait du 8 décembre. Branche `work/capture-arenes-extrait-20261208`.
+- Priorité demandée : un extrait jouable avant publication PWA. Serveur local de recette (Node), utilise le vrai arbitre, le pont de créatures et le panneau d'arène existants ; mêmes projections d'état que le worker. Parties éphémères avec jetons aléatoires, gardien IA ou deux navigateurs, aucune base de production, aucun titre ni inventaire persistant. Extrait livré en archive CI autonome avec la scène de référence ; aucun changement du pin public. Pas encore la recette multijoueur de production ni parité des animations. Audit du transport média : le stage antérieur ne transporte que les portraits avant ; ajouter les dos et icônes référencés officiellement, sans inventer d'ID ni de fichier.
+- Test : création IA et duel, jeton interdit, commande réelle, changement d'état, fermeture, transport média exact et Chromium existant. Publication de l'archive uniquement après contrôles. Aucune fusion PWA tant que la recette complète et la réunification ne sont pas validées.
+
 ## 8 décembre 2026 — Arènes : premier HUD graphique et visuels officiels (C2, NON GREEN)
 
 - START `66b7e5364a0e7128adf7845f9f5548eb4e706e67` (#788 GREEN 5/5, 48040029435), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-zone-scene-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-visuals-2026-12-08`. Branche `work/capture-arenes-visuals-20261208`.

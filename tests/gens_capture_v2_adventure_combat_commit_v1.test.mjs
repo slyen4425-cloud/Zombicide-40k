@@ -289,3 +289,46 @@ test('fixed trainer fragments are persisted in the same one-write CombatResult t
  assert.equal(fx.writes,writes+1);
  assert.equal(fx.store.load().inventory.items['fragment:real-wild'],7);
 });
+
+
+test('victoire d’arène, choix de défense et délai dans la sauvegarde du monde',async()=>{
+ const {confirmArenaDefense,updateArenaDefense,arenaProtectionRemaining}=await import('../assets/gensrpg/capture-v2/adventure-arena-v1.mjs');
+ const fx=fixture(),raw=envelope();
+ raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='lea';
+ raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+ const world={id:'real-world',areas:[{id:'ville',objects:[{id:'maison',overrides:{
+  championArena:{interiorId:'real-area',guardianId:'lea',protectionMinutes:12}
+ }}]}],portals:[{enabled:true,sourceAreaId:'ville',targetAreaId:'real-area',trigger:{kind:'object-anchor',objectId:'maison'}}]};
+ const first=commit(fx.store,raw,{world});
+ assert.equal(first.session.arenaTitles[0].champion,undefined);
+ assert.ok(first.session.arenaTitles[0].victoryKey);
+ assert.equal(commit(fx.store,raw,{world}).applied,false);
+ const pending=fx.store.load().arenaTitles[0];
+ const submit=members=>confirmArenaDefense({store:fx.store,sessionId:fx.store.load().sessionId,worldId:world.id,areaId:'ville',buildingId:'maison',
+  victoryKey:pending.victoryKey,instanceIds:members,now:Date.parse(timestamp)});
+ assert.throws(()=>submit([]));assert.throws(()=>submit(['inconnu']));
+ const member=fx.store.load().party.active.instanceId;
+ const title=submit([member]);
+ assert.equal(title.champion.defense[0].instanceId,member);
+ assert.equal(title.champion.defense[0].speciesId,'real-player');
+ assert.equal(arenaProtectionRemaining(title,Date.parse(timestamp)+12*60000-1),1);
+ assert.equal(arenaProtectionRemaining(title,Date.parse(timestamp)+12*60000),0);
+ assert.throws(()=>submit([member]));
+ assert.deepEqual(fx.store.load().arenaTitles[0],title);
+ const edit={store:fx.store,worldId:world.id,areaId:'ville',buildingId:'maison',instanceIds:[member],now:Date.parse(timestamp)+60000};
+ assert.throws(()=>updateArenaDefense({...edit,sessionId:'autre-joueur'}));
+ const changed=updateArenaDefense({...edit,sessionId:fx.store.load().sessionId});
+ assert.equal(changed.champion.protectedUntil,title.champion.protectedUntil);
+});
+test('un dresseur ordinaire, un lien désactivé ou une victoire hors du mode solo ne donnent aucun titre',()=>{
+ for(const mode of ['unlinked','wrong-guardian','online']){
+  const fx=fixture(),raw=envelope();
+  raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='lea';
+  raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+  const world={id:'real-world',areas:[{id:'ville',objects:[{id:'maison',overrides:{
+   championArena:{interiorId:'real-area',guardianId:mode==='wrong-guardian'?'autre':'lea',protectionMinutes:12}
+  }}]}],portals:[{enabled:mode!=='unlinked',sourceAreaId:'ville',targetAreaId:'real-area',trigger:{kind:'object-anchor',objectId:'maison'}}]};
+  const result=commit(fx.store,raw,{world:mode==='online'?null:world});
+  assert.equal(result.persisted,true);assert.equal(result.session.arenaTitles,undefined);
+ }
+});

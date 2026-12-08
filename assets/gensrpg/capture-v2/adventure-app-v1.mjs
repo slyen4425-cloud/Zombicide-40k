@@ -1,3 +1,4 @@
+import {createArenaVisualsV1} from './adventure-arena-visuals-v1.mjs';
 import {renderArenaClaims,renderSharedArenas,observeArenaInvitations} from './adventure-arena-panel-v1.mjs';
 // GenSrpg Capture V2 UI: configuration/session presentation only.
 // Bestiary publication is computed by the SAME official Combat main function.
@@ -166,7 +167,7 @@ if(isItemEditor){
  document.getElementById('adventure-advanced-panel').open=true;
  const panel=document.getElementById('adventure-loot-panel');panel.open=true;
 }
-let published=[];
+let published=[],arenaVisuals=null;
 // One canonical form and one rules owner, presented in distinct editor routes.
 function setCanonicalItemCategory(category){
  if(!['usable','resource','fragment'].includes(category))
@@ -485,7 +486,7 @@ async function fetchPublishedBestiary(){
    cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
    projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],
    combatSha:delivery.combat.sha,
-   statRegistry,creatureTransfers
+   statRegistry,creatureTransfers,arenaVisuals:null
   });
  }
  // The preview is an installed PWA: its previous worker may still serve JSON
@@ -518,11 +519,13 @@ async function fetchPublishedBestiary(){
  const input={creatureTransfers:bundle.creatureTransfers,
   skillTransfers:bundle.skillTransfers,
   assetCatalog:assets,statRegistry:stats,nativeSkills:skills.entries??[]};
+ const cards=publishedAdventureSpeciesV1(captureBestiaryCardsV1(input));
  return Object.freeze({
-  cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
+  cards,
   projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],
   combatSha:delivery.combat.sha,
-  statRegistry:stats,creatureTransfers:bundle.creatureTransfers
+  statRegistry:stats,creatureTransfers:bundle.creatureTransfers,
+  arenaVisuals:createArenaVisualsV1({...input,bestiaryCards:cards,combatSha:delivery.combat.sha})
  });
 }
 // Only the original Exploration IndexedDB is authoritative for user HeroDefinition images.
@@ -1707,7 +1710,7 @@ $('adventure-open-arenas').addEventListener('click',guarded(()=>{
   $('adventure-arena-empty').hidden=true;
   $('adventure-play-menu').close();
   dialog.showModal();
-  return renderSharedArenas({root,transport:captureRoomTransport,room,session,store,locks:navigator.locks,bestiaryCards:published,world:activePlayingSheet?.world,
+  return renderSharedArenas({root,transport:captureRoomTransport,room,session,store,locks:navigator.locks,bestiaryCards:published,world:activePlayingSheet?.world,arenaVisuals,
    isCurrent:()=>activeCaptureRoom===room&&dialog.open});
  }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
@@ -3122,7 +3125,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   creatorDraftStore=createAdventureCreatorDraftStoreV1({storage:adventureStorage,coreStorage:window.GensStorageV1});
   const official=await fetchPublishedBestiary();
   adventurePerf('boot after official bestiary');
-  published=official.cards;officialCombatSha=official.combatSha;
+  published=official.cards;officialCombatSha=official.combatSha;arenaVisuals=official.arenaVisuals??null;
   if(isMerchantPreview){
    if(window.parent===window||!/^[a-z0-9][a-z0-9_:.-]{0,129}$/i.test(merchantPreviewId)||
       !/^[a-f0-9-]{36}$/i.test(merchantPreviewNonce??''))

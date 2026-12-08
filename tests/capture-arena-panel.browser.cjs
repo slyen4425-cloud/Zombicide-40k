@@ -122,3 +122,46 @@ test('from inside the arena the guest selects a registered fighter and sends a s
   assert.deepEqual(await page.evaluate(()=>window.recorded),[['room','town','tour',['verified']],['fight','flamme'],['fight','capture-game-dodge:bird'],['fight','capture-game-defense:bird'],['fight','arena:self:soin'],['fight','arena:switch:bench'],['fight','arena:reserve:liane:enemy:rival%3Abench'],['fight','arena:reserve:rel%C3%A8ve:own:bench'],['fight','arena:move:closer'],['fight','arena:move:farther']]);
  }finally{await browser.close();}
 });
+
+test('arena HUD follows the actual active member and authenticated side, with safe revision fallback',async()=>{
+ const browser=await chromium.launch();
+ try{
+  const page=await browser.newPage();
+  await page.route('https://arena.test/**',route=>{
+   const url=new URL(route.request().url());
+   if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+   if(url.pathname.endsWith('.png'))return route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aA1sAAAAASUVORK5CYII=','base64')});
+   return route.fulfill({contentType:'text/javascript',path:path.join(process.env.CAPTURE_V2_SITE,url.pathname)});
+  });
+  await page.goto('https://arena.test/');
+  await page.evaluate(async()=>{
+   const {createArenaVisualsV1,createArenaMatchHudV1}=await import('/assets/gensrpg/capture-v2/adventure-arena-visuals-v1.mjs');
+   const combatSha='a'.repeat(40);
+   const ids=['bird','fox','wolf'];
+   const visuals=createArenaVisualsV1({combatSha,
+    bestiaryCards:ids.map(id=>({id,name:id,portrait:{file:'capture/'+id+'-front.png'}})),
+    creatureTransfers:ids.map(id=>({draft:{id,presentation:{visual:{back:{assetId:id+'-back'}}}}})),
+    assetCatalog:{assets:ids.map(id=>({id:id+'-back',assetType:'sprite',mediaType:'image',resource:{file:'capture/'+id+'-back.png'}}))}});
+   const hud=createArenaMatchHudV1({root:document.querySelector('main'),visuals});
+   const member=(id,creatureId)=>({id,creatureId,displayName:creatureId});
+   const state={combatSha,sides:{challenger:'left',defender:'right'},
+    roster:{left:{activeMemberId:'b',members:[member('b','bird'),member('f','fox')]},
+     right:{activeMemberId:'w',members:[member('w','wolf')]}},
+    fighters:{left:{hp:30,maxHp:40,energy:5,maxEnergy:20},right:{hp:60,maxHp:80,energy:12,maxEnergy:20}}};
+   window.renderArenaCase=mode=>{
+    if(mode==='switch')state.roster.left.activeMemberId='f';
+    if(mode==='mismatch')state.combatSha='b'.repeat(40);
+    hud.render(state,'right');
+   };
+   window.renderArenaCase('initial');
+  });
+  const own=page.locator('[data-arena-side="own"]'),rival=page.locator('[data-arena-side="rival"]');
+  await own.getByRole('img',{name:'wolf — dos'}).waitFor();
+  await rival.getByRole('img',{name:'bird — face'}).waitFor();
+  await page.evaluate(()=>window.renderArenaCase('switch'));
+  await rival.getByRole('img',{name:'fox — face'}).waitFor();
+  await page.evaluate(()=>window.renderArenaCase('mismatch'));
+  assert.equal(await page.locator('main img').count(),0);
+  assert.equal(await own.getByRole('progressbar',{name:'Ton équipe — PV'}).getAttribute('value'),'60');
+ }finally{await browser.close();}
+});

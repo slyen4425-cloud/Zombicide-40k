@@ -48,6 +48,8 @@ export async function loadNativeMatchFactory(combatRoot,{createSpatialFrame=null
   const runtime=createCombatRuntime({session,now:()=>time,
    setTimer:callback=>{tick=callback;return 1;},clearTimer:()=>{tick=null;},
    readBarrierContact,
+   readMineSpatialContext:state=>spatial?.sampleMines?.(state)??null,
+   readZoneSpatialContext:state=>spatial?.sampleZones?.(state)??null,
    onResolved(resolution){
     if(resolution.actionType==='command'&&resolution.commandKind==='switch'&&resolution.ok&&resolution.outcome==='completed')
      roster.applyCommandResolution(resolution.actorId,resolution);
@@ -59,6 +61,7 @@ export async function loadNativeMatchFactory(combatRoot,{createSpatialFrame=null
       expectedActiveMemberId:intent.expectedActiveMemberId,completedResolution:resolution
      });
     }
+    spatial?.sync?.(session.snapshot());
    },
    onInterrupted(result){pendingReserve.delete(result.action?.actorId);},
    onRelease({action}){

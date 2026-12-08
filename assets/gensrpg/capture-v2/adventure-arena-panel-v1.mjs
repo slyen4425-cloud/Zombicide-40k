@@ -198,8 +198,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  }
  async function showCombat(parent,request){
   const id=request.challengeId;
-  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
-  parent.append(area);area.append(health,bench,entities,controls,notice);notice.setAttribute('role','status');
+  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);area.append(health,bench,entities,fields,controls,notice);notice.setAttribute('role','status');
   let loadout='',sending=false;
   async function poll(){
    if(!current()||!view.contains(area))return;
@@ -214,6 +214,11 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
      const fighters=ordered.map(actorId=>match.state.fighters[actorId]).filter(Boolean);
      health.textContent=fighters.map((f,index)=>(index?'Défense':'Challenger')+' · '+Math.ceil(f.hp)+' / '+Math.ceil(f.maxHp)+' PV').join('   ')+(match.state.distance?' · Distance : '+({short:'courte',medium:'moyenne',long:'longue'}[match.state.distance]??match.state.distance):'');
      entities.textContent=(match.state.entities??[]).map(entity=>(entity.protectedActorId===sides?.challenger?'Challenger':'Défense')+' · '+(entity.label??'Mur')+' · '+entity.hp+' / '+entity.maxHp+' PV').join(' | ');
+     const remaining=at=>Math.max(0,Math.ceil((at-match.state.time)/1000));
+     fields.textContent=[
+      ...(match.state.mines??[]).map(mine=>'Mine · '+(mine.targetActorId===sides?.challenger?'Challenger':'Défense')+' · '+remaining(mine.dueAtMs)+' s'),
+      ...(match.state.zones??[]).map(zone=>'Zone · '+zone.skillId+' · '+remaining(zone.expiresAtMs)+' s')
+     ].join(' | ');
      const ownActor=sides?.[request.defender===room.userId?'defender':'challenger'];
      const ownTeam=match.state.roster?.[ownActor];
      const shownTeams=ownTeam?[ownTeam]:[];

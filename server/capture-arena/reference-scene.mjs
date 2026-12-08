@@ -48,7 +48,30 @@ export async function loadArenaReferenceSceneFactory(combatRoot){
    }
    return {left:x-size.width/2,top:y-size.height/2,width:size.width,height:size.height};
   }
-  function snapshot(){return {mode:'reference-v1',width,height,actors:actorBoxes()};}
+  const mines=new Map();
+  const bounds=actor=>({left:actor.x-actor.width/2,top:actor.y-actor.height/2,width:actor.width,height:actor.height});
+  function sync(state){
+   const actors=actorBoxes();
+   const records=(state.scheduledEffects??[]).filter(record=>record.visualCue==='ground_mine');
+   const living=new Set(records.map(record=>record.id));
+   for(const id of mines.keys())if(!living.has(id))mines.delete(id);
+   for(const record of records){
+    const target=actors[record.targetActorId];
+    if(!target||mines.has(record.id))continue;
+    // Same author telegraph dimensions as syncScheduledMines in dom-skill-fx.
+    // The target footprint at creation is pinned until native expiry.
+    const w=42*1.3*authorScale,h=19*1.3*authorScale;
+    mines.set(record.id,{left:target.x-w/2,top:target.y+target.height/2-h/2,width:w,height:h});
+   }
+   return records;
+  }
+  function sampleMines(state){
+   const actors=actorBoxes();
+   return sync(state).map(record=>({mineId:record.id,targetActorId:record.targetActorId,
+    mineBounds:mines.get(record.id)??null,targetBounds:actors[record.targetActorId]?bounds(actors[record.targetActorId]):null}));
+  }
+  function snapshot(){return {mode:'reference-v1',width,height,actors:actorBoxes(),
+   mines:[...mines].map(([id,bounds])=>({id,bounds:{...bounds}}))};}
   return Object.freeze({
    onMovement({actorId,result}){
     const actorSlot=slotFor(actorId);
@@ -68,8 +91,8 @@ export async function loadArenaReferenceSceneFactory(combatRoot){
      barriers:(state.combatEntities??[]).filter(e=>e.kind==='barrier'&&e.hp>0)
       .map(e=>({entityId:e.id,rect:wallRect(e,actors)})).filter(e=>e.rect)};
    },
-   snapshot,
-   dispose(){}
+   sync,sampleMines,snapshot,
+   dispose(){mines.clear();}
   });
  };
 }

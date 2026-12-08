@@ -1,0 +1,83 @@
+// Aventure owns the save; the certified Exploration vendor owns progression
+// rules. No copied engine, no independent storage key, no alternate listener.
+const SCHEMAS=Object.freeze({
+ command:'gensrpg.exploration.quest-progression.command.v1',
+ arrival:'gensrpg.exploration.quest-progression.area-changed.v1',
+ reply:'gensrpg.capture.v2.quest-progression.response.v1'
+});
+export const ADVENTURE_QUEST_SCHEMAS_V1=SCHEMAS;
+export function hasAdventureQuestWorldV1(world){
+ return !!(world?.questProgression?.quests?.length||world?.questProgression?.gates?.length||
+  world?.areas?.some(a=>a.objects?.some(o=>o.overrides?.interaction?.action==='pickup')));
+}
+export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,online=false,
+ load=()=>import('../../../vendor/exploration-lab/src/play/adventure-quest-owner-adapter-v1.js')}){
+ if(!hasAdventureQuestWorldV1(world))return null;
+ if(online)throw Error('Les quêtes de ce monde ne sont pas encore compatibles avec les parties partagées.');
+ let module;
+ try{module=await load();}catch{throw Error('Moteur de quêtes Exploration non certifié dans cette version. Sauvegarde conservée.');}
+ if(typeof module?.createAdventureQuestOwnerAdapterV1!=='function')throw Error('Contrat de progression Exploration incompatible.');
+ return module.createAdventureQuestOwnerAdapterV1({world,worldFingerprint});
+}
+// Context is the live, scoped Aventure launch. Do not accept client-supplied
+// coordinates, item quantities, balances, result or an arbitrary world.
+export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initialNavigation,sessionId}){
+ if(!owner?.enabled||!initialNavigation||initialNavigation.sessionId!==sessionId)
+  throw Error('Contexte de progression invalide.');
+ let lastAreaId=initialNavigation.currentAreaId;
+ function assertIdentity(data){
+  if(data.sessionId!==sessionId||data.worldId!==world.id||data.worldFingerprint!==worldFingerprint)
+   throw Error('Monde ou partie de quête incompatible.');
+ }
+ function assertNavigation(navigation){
+  if(navigation?.sessionId!==sessionId||navigation.worldId!==world.id||navigation.worldFingerprint!==worldFingerprint||
+    !Number.isFinite(navigation.x)||!Number.isFinite(navigation.y))throw Error('Position de partie non confirmée.');
+ }
+ function actorViews(areaId){
+  // V1 uses actual authored coordinates for stationary PNJs only. Moving
+  // actors require a separately certified runtime projection from Exploration.
+  return (world.areas.find(a=>a.id===areaId)?.actors??[]).filter(a=>a.npc&&
+   (a.npc.movement?.mode??'static')==='static');
+ }
+ function inputFor(data,navigation,sampleLevel,now){
+  assertIdentity(data);assertNavigation(navigation);
+  if(data.areaId!==lastAreaId||navigation.currentAreaId!==lastAreaId)
+   throw Error('Transition de zone non confirmée.');
+  const area=world.areas.find(a=>a.id===data.areaId);
+  if(!area)throw Error('Carte inconnue.');
+  return {areaId:data.areaId,eventId:data.requestId,now,navigation,
+   sampleLevel:(x,y)=>sampleLevel(area,x,y),actorViews:actorViews(area.id)};
+ }
+ return Object.freeze({
+  owner,worldFingerprint,
+  read({store,data,now}){
+   assertIdentity(data);
+   return owner.readConfirmed({store,now,eventId:'state:'+data.requestId});
+  },
+  pickup({store,data,navigation,sampleLevel,now}){
+   const input=inputFor(data,navigation,sampleLevel,now);
+   return owner.transact({store,...input,kind:'pickup',objectId:data.objectId});
+  },
+  command({store,data,navigation,sampleLevel,now}){
+   const input=inputFor(data,navigation,sampleLevel,now);
+   return owner.transact({store,...input,kind:'command',command:data.command});
+  },
+  arrival({store,data,navigation,now,resolveArrival}){
+   assertIdentity(data);assertNavigation(navigation);
+   if(data.fromAreaId!==lastAreaId||data.toAreaId===lastAreaId||
+     navigation.currentAreaId!==data.toAreaId)throw Error('Transition de zone non confirmée.');
+   const portal=world.portals.find(p=>p.id===data.portalId&&p.enabled===true&&
+     p.sourceAreaId===lastAreaId&&p.targetAreaId===data.toAreaId);
+   if(!portal||typeof resolveArrival!=='function')throw Error('Passage canonique introuvable.');
+   // Use the canonical native resolver; no caller-supplied target position.
+   const expected=resolveArrival(world,{currentAreaId:lastAreaId},portal);
+   if(!expected||expected.currentAreaId!==navigation.currentAreaId||
+     Math.hypot(expected.x-navigation.x,expected.y-navigation.y)>1)
+    throw Error('Arrivée native non confirmée.');
+   const result=owner.transact({store,kind:'confirmedArrival',eventId:data.requestId,now,navigation,
+    arrival:{confirmed:true,sessionId,worldFingerprint,portalId:portal.id,fromAreaId:lastAreaId,toAreaId:data.toAreaId}});
+   if(result.ok)lastAreaId=data.toAreaId;
+   return result;
+  }
+ });
+}

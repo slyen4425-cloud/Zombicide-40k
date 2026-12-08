@@ -743,6 +743,22 @@ function assertSession(session){
  if(Object.hasOwn(v,'trainerVictories'))normalizeAdventureTrainerVictoriesV1(v.trainerVictories);
  if(Object.hasOwn(v,'wildVictories'))normalizeAdventureWildVictoriesV1(v.wildVictories);
  if(Object.hasOwn(v,'objectInteractions'))normalizeAdventureObjectInteractionsV1(v.objectInteractions);
+ // Validate the optional owner envelope at the Core boundary. The canonical
+ // Exploration adapter validates scenario-specific state against the frozen
+ // WorldDocument on launch/read; never reset an incompatible save here.
+ if(Object.hasOwn(v,'questProgression')){
+  const q=exact(v.questProgression,['worldFingerprint','revision','state','availability'],'quest progression');
+  label(q.worldFingerprint,'quest world fingerprint');integer(q.revision,'quest revision',1);
+  object(q.state,'quest state');
+  if(q.state.schema!=='gensrpg.quest-progression.v1')throw Error('Version de progression incompatible');
+  for(const key of ['quests','openedGateIds','eventIds','facts','collectedPickups'])
+   if(!Array.isArray(q.state[key]))throw Error('Progression de quête invalide : '+key);
+  const a=exact(q.availability,['availableQuestIds','turnInReadyQuestIds'],'quest availability');
+  for(const ids of [a.availableQuestIds,a.turnInReadyQuestIds]){
+   if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('Offres de quête invalides');
+   ids.forEach(id=>identity(id,'quest offer id'));
+  }
+ }
  return v;
 }
 // Invert the ONE Core Progression contract, rather than maintaining a

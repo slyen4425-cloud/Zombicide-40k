@@ -355,6 +355,13 @@ export function createCaptureShellCreatorV1({
   back.type='button';back.className='gensCaptureV2MenuBack';
   back.addEventListener('click',()=>root.GensCaptureV2?.home?.());
   container.append(back,heading,help,statusLine);
+  const arenas=make(doc,'details',undefined,'captureCreatorGroup');
+  arenas.append(make(doc,'summary','⚔ Bibliothèque d’arènes'));
+  arenas.append(make(doc,'p','Importe et classe les décors de combat dans la bibliothèque native. Les associations au terrain se règlent dans Carte du monde.'));
+  const openArenas=make(doc,'button','Ouvrir la bibliothèque d’arènes');
+  openArenas.type='button';
+  openArenas.addEventListener('click',()=>root.GensCaptureV2?.open?.('arenas'));
+  arenas.append(openArenas);container.append(arenas);
   const themeUniverse=universe;
   const themeEditor=renderCaptureUiThemeEditorV1({doc,initial:readCaptureUiThemeV1(root.localStorage,themeUniverse),report,
    readMedia:id=>media?.getThemeMedia(themeUniverse,id),

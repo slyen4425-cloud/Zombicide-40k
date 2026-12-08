@@ -19,6 +19,7 @@
     combat:{label:"Règles de combat",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=combat",family:"combat"},
     music:{label:"Musiques",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=music",family:"combat"},
     bestiary:{label:"Bestiaire",path:"vendor/combat-lab/examples/dom-demo/bestiary.html",family:"combat"},
+    arenas:{label:"Bibliothèque d’arènes",path:"vendor/combat-lab/examples/dom-demo/arena-library-v1.html",family:"combat"},
     // One AdventureRules draft, three authoring views; no duplicate shop owner.
     items:{label:"Bibliothèque d’objets",path:"assets/gensrpg/capture-v2/adventure.html?editor=library",family:"capture"},
     drops:{label:"Drops / Ressources",path:"assets/gensrpg/capture-v2/adventure.html?editor=drops",family:"capture"},

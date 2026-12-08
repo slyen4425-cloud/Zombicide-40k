@@ -459,6 +459,10 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
    if(!access.durable)throw Error('Durable owner required');
    const world=createBlankWorldBuilderDraft({id:'merchant-ci-world',width:36*28,height:24*21});
+   // A blank test map starts at the centre of a tile. The real merchant is
+   // placed on the adjacent tile via the native editor (28 world units).
+   const spawn=world.areas.find(a=>a.id===world.initialAreaId).spawns.find(p=>p.id===world.initialSpawnId);
+   spawn.x=17.5*28;spawn.y=11.5*21;
    // This fixture originally seeded only a draft, not an archived blank.
    // Archiving before NPC placement introduces a stale archive on resume.
    await access.saveDraft(world,await access.readDraft());
@@ -494,12 +498,16 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
    await canvas.scrollIntoViewIfNeeded();
    const position=await canvas.evaluate(el=>{
     const p=window.__sculptLabProbe(),rect=el.getBoundingClientRect();
-    for(const [cx,cy] of [[18,12],[17,12],[18,11],[17,11]]){
+    if(p.levelSpread!==1)throw Error('Expected flat blank merchant test terrain');
+    for(const [cx,cy] of [[18,11],[16,11],[17,10],[17,12]]){
      const x=rect.left+p.cameraPan.x+(cx+.5)*28*p.zoom;
-     const y=rect.top+p.cameraPan.y+(cy+.5)*21*p.zoom;
-     if(document.elementFromPoint(x,y)===el)return {x:x-rect.left,y:y-rect.top};
+     // Pick the rendered top face, including the native height projection.
+     const y=rect.top+p.cameraPan.y+((cy+.5)*21-p.highestLevel*18)*p.zoom;
+     const cell=window.__sculptLabProbe({x,y}).probedCell;
+     if(document.elementFromPoint(x,y)===el&&cell?.x===cx&&cell?.y===cy)
+      return {x:x-rect.left,y:y-rect.top};
     }
-    throw Error('No reachable World Builder cell near the start');
+    throw Error('No reachable adjacent World Builder cell near the start '+JSON.stringify(p));
    });
    await canvas.tap({position});
   };
@@ -516,6 +524,17 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   // Real Tester button in the actual World Builder. Both the host and
   // Capture shop are native iframes; no synthetic merchant-open message.
   await builder.locator('#navigation-toggle').tap();
+  const assertCloseMerchant=async frame=>{
+   const proximity=await frame.locator('body').evaluate(async()=>{
+    const {NPC_DIALOGUE_RANGE_V1}=await import('./src/actors/map-actor-npc-settings-v1.js');
+    const player=window.__sculptNavProbe?.()?.player,actor=window.__sculptActorsProbe?.()?.actors[0];
+    return {player,actor,range:NPC_DIALOGUE_RANGE_V1,distance:player&&actor?Math.hypot(player.x-actor.x,player.y-actor.y):null};
+   });
+   assert.equal(proximity.range,36,'keep the author-approved shorter dialogue range');
+   assert.ok(proximity.distance!==null&&proximity.distance>0&&proximity.distance<=proximity.range,
+    'Merchant fixture must be within real interaction range: '+JSON.stringify(proximity));
+  };
+  await assertCloseMerchant(builder);
   await builder.locator('#npc-talk').waitFor({state:'visible',timeout:45000});
   const testBefore=await snapshot();
   const testShop=builder.frameLocator('#npc-merchant-test-frame');
@@ -594,6 +613,9 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
    'gensrpg.capture.v2.adventure.slot.v1:'+id)),fixture.sessionId);
   const play=adventure.frameLocator('#adventure-play-frame');
   await adventure.locator('#adventure-play').tap();
+  await play.locator('#play-menu-button').waitFor({state:'visible',timeout:45000});
+  await adventure.locator('#adventure-launch-loading').waitFor({state:'hidden',timeout:45000});
+  await assertCloseMerchant(play);
   await play.locator('#npc-talk').waitFor({state:'visible',timeout:45000});
   await play.locator('#npc-talk').tap();
   await play.locator('#npc-dialogue-next').filter({hasText:'Commercer'}).waitFor({state:'visible',timeout:15000});

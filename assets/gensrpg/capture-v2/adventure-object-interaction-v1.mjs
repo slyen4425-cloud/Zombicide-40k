@@ -49,7 +49,7 @@ export function installAdventureObjectInteractionV1({window,frame,context,store,
      if(data.questProgression===true){
       if(!quest)throw Error('Progression indisponible dans cette partie.');
       if(hasPendingCombat(active.sessionId))throw Error('Combat en cours');
-      const progression=quest.read({store:current,data,now});
+      const progression=quest.read({store:current,data,now,navigation:readNavigation(active),resolveArrival});
       send({ok:true,consumed:current.load().objectInteractions??[],progression});return;
      }
      send({ok:true,consumed:saved.objectInteractions??[]});return;

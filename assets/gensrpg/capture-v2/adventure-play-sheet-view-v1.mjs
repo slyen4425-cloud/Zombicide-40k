@@ -244,8 +244,8 @@ export function renderAdventureSheetViewV1({
      node('strong','sheet-item-quantity','× '+item.quantity));
     if(item.saleValue!==null)row.append(node('small','sheet-item-value',
      item.saleValue+' '+(snapshot.inventory.currencyLabel??'pièces')+' / unité'));
-    if(!item.fragment&&item.iconKey){
-     const imageUrl=resolveItemIcon?.(item.iconKey);
+    if(!item.fragment&&(item.iconKey||item.questIconUrl)){
+     const imageUrl=item.iconKey?resolveItemIcon?.(item.iconKey):item.questIconUrl;
      if(imageUrl){
       const image=node('img','sheet-item-icon');
       image.alt='Icône de '+item.name;image.src=imageUrl;image.loading='lazy';

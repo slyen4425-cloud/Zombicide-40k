@@ -24,7 +24,7 @@ export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,onlin
 export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initialNavigation,sessionId}){
  if(!owner?.enabled||!initialNavigation||initialNavigation.sessionId!==sessionId)
   throw Error('Contexte de progression invalide.');
- let lastAreaId=initialNavigation.currentAreaId;
+ let lastAreaId=initialNavigation.questArrival?.fromAreaId??initialNavigation.currentAreaId;
  function assertIdentity(data){
   if(data.sessionId!==sessionId||data.worldId!==world.id||data.worldFingerprint!==worldFingerprint)
    throw Error('Monde ou partie de quête incompatible.');
@@ -48,11 +48,32 @@ export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initi
   return {areaId:data.areaId,eventId:data.requestId,now,navigation,
    sampleLevel:(x,y)=>sampleLevel(area,x,y),actorViews:actorViews(area.id)};
  }
+ function reconcileArrival({store,navigation,now,resolveArrival}){
+  assertNavigation(navigation);
+  const receipt=navigation.questArrival;
+  if(!receipt){
+   if(navigation.currentAreaId!==lastAreaId)throw Error('Transition de zone non confirmée.');
+   return null;
+  }
+  const portal=world.portals.find(p=>p.id===receipt.portalId&&p.enabled===true&&
+    p.sourceAreaId===receipt.fromAreaId&&p.targetAreaId===receipt.toAreaId);
+  if(!portal||receipt.toAreaId!==navigation.currentAreaId||typeof resolveArrival!=='function'||
+    !resolveArrival(world,{currentAreaId:receipt.fromAreaId},portal))throw Error('Reçu de passage invalide.');
+  if(lastAreaId!==receipt.fromAreaId&&lastAreaId!==receipt.toAreaId)throw Error('Transition de zone non confirmée.');
+  // Native checkpoint validated spawn when the receipt was written. Later
+  // ordinary movement preserves it, so do not compare the current XY to spawn.
+  const result=owner.transact({store,kind:'confirmedArrival',eventId:receipt.requestId,now,navigation,
+   arrival:{confirmed:true,sessionId,worldFingerprint,portalId:portal.id,fromAreaId:receipt.fromAreaId,toAreaId:receipt.toAreaId}});
+  if(!result.ok&&!result.progression?.state?.eventIds?.includes(receipt.requestId))throw Error('Progression du passage non confirmée.');
+  lastAreaId=receipt.toAreaId;
+  return result.progression;
+ }
  return Object.freeze({
   owner,worldFingerprint,
-  read({store,data,now}){
+  read({store,data,navigation,now,resolveArrival}){
    assertIdentity(data);
-   return owner.readConfirmed({store,now,eventId:'state:'+data.requestId});
+   const progression=reconcileArrival({store,navigation,now,resolveArrival});
+   return progression??owner.readConfirmed({store,now,eventId:'state:'+data.requestId});
   },
   pickup({store,data,navigation,sampleLevel,now}){
    const input=inputFor(data,navigation,sampleLevel,now);
@@ -64,20 +85,11 @@ export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initi
   },
   arrival({store,data,navigation,now,resolveArrival}){
    assertIdentity(data);assertNavigation(navigation);
-   if(data.fromAreaId!==lastAreaId||data.toAreaId===lastAreaId||
-     navigation.currentAreaId!==data.toAreaId)throw Error('Transition de zone non confirmée.');
-   const portal=world.portals.find(p=>p.id===data.portalId&&p.enabled===true&&
-     p.sourceAreaId===lastAreaId&&p.targetAreaId===data.toAreaId);
-   if(!portal||typeof resolveArrival!=='function')throw Error('Passage canonique introuvable.');
-   // Use the canonical native resolver; no caller-supplied target position.
-   const expected=resolveArrival(world,{currentAreaId:lastAreaId},portal);
-   if(!expected||expected.currentAreaId!==navigation.currentAreaId||
-     Math.hypot(expected.x-navigation.x,expected.y-navigation.y)>1)
-    throw Error('Arrivée native non confirmée.');
-   const result=owner.transact({store,kind:'confirmedArrival',eventId:data.requestId,now,navigation,
-    arrival:{confirmed:true,sessionId,worldFingerprint,portalId:portal.id,fromAreaId:lastAreaId,toAreaId:data.toAreaId}});
-   if(result.ok)lastAreaId=data.toAreaId;
-   return result;
+   const receipt=navigation.questArrival;
+   if(!receipt||receipt.requestId!==data.requestId||receipt.fromAreaId!==data.fromAreaId||
+     receipt.toAreaId!==data.toAreaId||receipt.portalId!==data.portalId)
+    throw Error('Reçu de passage non confirmé.');
+   return {ok:true,progression:reconcileArrival({store,navigation,now,resolveArrival}),effects:[]};
   }
  });
 }

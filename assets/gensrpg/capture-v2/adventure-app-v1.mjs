@@ -79,8 +79,10 @@ import {normalizeCaptureItemTemplatesV1,materializeCaptureItemTemplatesV1,
 import {installAdventureEconomyEditorV1} from './adventure-economy-editor-v1.mjs';
 import {installAdventureMerchantPlayV1} from './adventure-merchant-play-v1.mjs';
 import {installAdventureObjectInteractionV1} from './adventure-object-interaction-v1.mjs';
-import {prepareAdventureQuestOwnerV1,createAdventureQuestBridgeV1} from './adventure-quest-bridge-v1.mjs';
+import {prepareAdventureQuestOwnerV1,createAdventureQuestBridgeV1,createAdventureQuestItemViewV1} from './adventure-quest-bridge-v1.mjs';
 import {applyPortalTransition} from '../../../vendor/exploration-lab/src/world/portal-model.js';
+import {objectDefinitionCatalogV1} from '../../../vendor/exploration-lab/src/objects/object-definition-catalog.js';
+import {resolveWorldObjectAsset} from '../../../vendor/exploration-lab/src/assets/world-object-asset-adapter.js';
 import {SCULPT_WORLD_TILE} from '../../../vendor/exploration-lab/src/builder/sculpt-world-area-link.js';
 import {createSculptTerrain,importSculptTerrain} from '../../../vendor/exploration-lab/src/world/sculpt-height-model.js';
 import {sculptNavigationSample} from '../../../vendor/exploration-lab/src/core/sculpt-navigation-collision.js';
@@ -1775,7 +1777,8 @@ function renderPlayingSheet(){
   session,bestiaryCards:published,statRegistry:officialStatRegistry,
   projectCombatVitals:officialCombatVitalsProjector,
   projectOwnedCard:currentSheetTab==='team'?officialOwnedCardProjector:null,
-  selectedInstanceId:currentSheetCreatureId
+  selectedInstanceId:currentSheetCreatureId,
+  projectQuestItem:activePlayingSheet.questItemView??null
  });
  for(const button of document.querySelectorAll('[data-adventure-sheet-tab]')){
   const selected=button.dataset.adventureSheetTab===currentSheetTab;
@@ -2554,7 +2557,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  const questFingerprint=playWorldFingerprint(world);
  const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom});
  if(launchEpoch!==journeyLaunchEpoch)return;
- if(questOwner&&beforeWorldSession?.questProgression&&beforeWorldSession.questProgression.worldFingerprint!==questFingerprint)
+ if(beforeWorldSession?.questProgression&&(!questOwner||beforeWorldSession.questProgression.worldFingerprint!==questFingerprint))
   throw Error('Cette sauvegarde exige la révision de son monde de quêtes. Sauvegarde conservée.');
  if(world?.id&&beforeWorldSession?.world?.mapRef===null){
   store.save(withSelectedAdventureWorldV1(beforeWorldSession,world.id));
@@ -2673,7 +2676,10 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   }
  });
  // Keep the Aventure owner mounted while the native Exploration frame runs.
- activePlayingSheet={sessionId,worldId:world.id,world,refreshParty,questBridge};
+ activePlayingSheet={sessionId,worldId:world.id,world,refreshParty,questBridge,
+  questItemView:questOwner?createAdventureQuestItemViewV1({definition:questOwner.definition,
+   resolveDefinition:id=>objectDefinitionCatalogV1.get(id),resolveAsset:resolveWorldObjectAsset,
+   baseUrl:new URL('../../../vendor/exploration-lab/',import.meta.url)}):null};
  currentSheetCreatureId=result.session.party.active.instanceId;
  $('adventure-open-last-result').hidden=!result.session.lastAward;
  activeCaptureExplorationEvents?.dispose();

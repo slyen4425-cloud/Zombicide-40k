@@ -52,7 +52,7 @@ export async function createArenaExcerptServer({siteRoot,runtimeRoot,starterCata
   const id=randomUUID(),context={challengeId:id,phase:mode,challenger:'challenger',defender:mode==='live'?'defender':null,
    combatSha,rules:{combat:{hpMultiplier:.25}},challengerTeam,
    defense:mode==='live'?defenseTeam:{npc:{kind:'trainer',trainerEngagement:'friendly',trainerRoster:defenseTeam.map(m=>({creatureId:m.speciesId,level:m.level}))}}};
-  const match={id,context,game:build(context),tokens:[],teams:{challenger:challengerTeam,defender:defenseTeam},joined:new Set(),seen:new Map(),timer:null,expiry:null,error:null};
+  const match={id,context,game:build(context),tokens:[],teams:{challenger:challengerTeam,defender:defenseTeam},joined:new Set(),entered:new Set(),seen:new Map(),timer:null,expiry:null,error:null};
   const own=token();match.tokens.push(own);tokens.set(own,{match,player:'challenger'});
   const invite=mode==='live'?token():null;
   if(invite){match.tokens.push(invite);tokens.set(invite,{match,player:'defender'});}
@@ -68,11 +68,12 @@ export async function createArenaExcerptServer({siteRoot,runtimeRoot,starterCata
  function stateFor(match,player){
   const {actions,...state}=projectArenaDisplay(match.game,match.context);
   return {matchId:match.id,phase:match.context.phase,player,team:match.teams[player],state,
-   skills:actions[player]??[],ready:match.context.phase==='ai'||match.joined.size===2,
+   skills:actions[player]??[],connected:match.context.phase==='ai'||match.joined.size===2,
+   ready:match.entered.has('challenger')&&(match.context.phase==='ai'||match.entered.has('defender')),
    verdict:match.game.snapshot().verdict,error:match.error};
  }
  function startClock(match){
-  if(match.timer)return;
+  if(match.timer||match.error||match.game.snapshot().verdict)return;
   match.timer=setInterval(()=>{
    try{
     if(match.game.step()){clearInterval(match.timer);match.timer=null;}
@@ -87,18 +88,23 @@ export async function createArenaExcerptServer({siteRoot,runtimeRoot,starterCata
     const {mode,selection}=await body(req);
     return respond(res,201,create(mode,selection));
    }
-   if(pathname==='/api/match'||pathname==='/api/command'){
+   if(['/api/match','/api/ready','/api/command'].includes(pathname)){
     const auth=participant(req);
     if(!auth)return respond(res,403,{error:'Jeton de recette invalide ou expiré.'});
     const {match,player}=auth;
     if(pathname==='/api/match'&&req.method==='GET'){
      match.joined.add(player);return respond(res,200,stateFor(match,player));
     }
+    if(pathname==='/api/ready'&&req.method==='POST'){
+     match.joined.add(player);match.entered.add(player);
+     if(match.entered.has('challenger')&&(match.context.phase==='ai'||match.entered.has('defender')))startClock(match);
+     return respond(res,200,stateFor(match,player));
+    }
     if(pathname==='/api/command'&&req.method==='POST'){
      const {skill,request}=await body(req);
      if(typeof request!=='string'||!/^[a-f0-9-]{36}$/i.test(request)||typeof skill!=='string'||skill.length>200)
       return respond(res,400,{error:'Commande invalide'});
-     if(match.context.phase==='live'&&match.joined.size!==2)return respond(res,409,{error:'Le deuxième joueur doit rejoindre.'});
+     if(!match.entered.has('challenger')||(match.context.phase==='live'&&!match.entered.has('defender')))return respond(res,409,{error:'Les participants doivent entrer dans le combat.'});
      if(match.error||match.game.snapshot().verdict)return respond(res,409,{error:'Combat terminé.'});
      const key=player+':'+request;
      if(match.seen.has(key))return respond(res,200,match.seen.get(key));
@@ -106,7 +112,6 @@ export async function createArenaExcerptServer({siteRoot,runtimeRoot,starterCata
      if(!match.game.actions(player).includes(skill))return respond(res,409,{error:'Action indisponible'});
      const accepted=match.game.useSkill(player,skill);
      const result={accepted};match.seen.set(key,result);
-     if(accepted&&!match.game.snapshot().verdict)startClock(match);
      return respond(res,200,result);
     }
     return respond(res,405,{error:'Méthode interdite'});

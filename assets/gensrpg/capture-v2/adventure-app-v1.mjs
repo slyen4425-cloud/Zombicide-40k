@@ -2557,7 +2557,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    throw new Error('Le monde archivé a changé avant son activation : partie conservée.');
  }
  const questFingerprint=playWorldFingerprint(world);
- const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom});
+ const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom,fragmentSpeciesIds:published.map(c=>c.id)});
  if(launchEpoch!==journeyLaunchEpoch)return;
  if(beforeWorldSession?.questProgression&&(!questOwner||beforeWorldSession.questProgression.worldFingerprint!==questFingerprint))
   throw Error('Cette sauvegarde exige la révision de son monde de quêtes. Sauvegarde conservée.');

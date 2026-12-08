@@ -70,3 +70,10 @@ test('quest asset inventory reuses one existing definition and same-origin sprit
  resolveAsset:()=>({path:'./assets/../../escape.png'}),baseUrl:'https://example.test/vendor/exploration-lab/'});
  assert.equal(invalid('asset:flower').iconUrl,null);
 });
+
+test('quest owner receives the host bestiary IDs and bag uses world alias without changing asset identity',async()=>{
+ const input=await prepareAdventureQuestOwnerV1({world,worldFingerprint:'finger',fragmentSpeciesIds:['official.species'],load:async()=>({createAdventureQuestOwnerAdapterV1:args=>args})});
+ assert.deepEqual(input.fragmentSpeciesIds,['official.species']);
+ const view=createAdventureQuestItemViewV1({definition:{pickups:[{itemId:'asset:flower',objectDefinitionId:'flower'}],assetLabels:[{definitionId:'flower',label:'Fleur lunaire'}]},resolveDefinition:id=>({label:'Fleur bleue',visual:{assetId:id}}),resolveAsset:()=>({path:'./assets/flower.png'}),baseUrl:'https://example.test/vendor/exploration-lab/'});
+ assert.deepEqual(view('asset:flower'),{name:'Fleur lunaire',iconUrl:'https://example.test/vendor/exploration-lab/assets/flower.png'});
+});

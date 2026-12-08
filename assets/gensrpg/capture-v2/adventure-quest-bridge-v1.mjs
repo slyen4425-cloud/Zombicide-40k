@@ -10,14 +10,14 @@ export function hasAdventureQuestWorldV1(world){
  return !!(world?.questProgression?.quests?.length||world?.questProgression?.gates?.length||
   world?.areas?.some(a=>a.objects?.some(o=>o.overrides?.interaction?.action==='pickup')));
 }
-export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,online=false,
+export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,online=false,fragmentSpeciesIds,
  load=()=>import('../../../vendor/exploration-lab/src/play/adventure-quest-owner-adapter-v1.js')}){
  if(!hasAdventureQuestWorldV1(world))return null;
  if(online)throw Error('Les quêtes de ce monde ne sont pas encore compatibles avec les parties partagées.');
  let module;
  try{module=await load();}catch{throw Error('Moteur de quêtes Exploration non certifié dans cette version. Sauvegarde conservée.');}
  if(typeof module?.createAdventureQuestOwnerAdapterV1!=='function')throw Error('Contrat de progression Exploration incompatible.');
- return module.createAdventureQuestOwnerAdapterV1({world,worldFingerprint});
+ return module.createAdventureQuestOwnerAdapterV1({world,worldFingerprint,...(fragmentSpeciesIds===undefined?{}:{fragmentSpeciesIds})});
 }
 // Context is the live, scoped Aventure launch. Do not accept client-supplied
 // coordinates, item quantities, balances, result or an arbitrary world.
@@ -99,6 +99,7 @@ export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initi
 // assets are supported now; personal asset resolvers can be injected by owner.
 export function createAdventureQuestItemViewV1({definition,resolveDefinition,resolveAsset,baseUrl}){
  const byId=new Map((definition?.pickups??[]).map(p=>[p.itemId,p.objectDefinitionId]));
+ const aliases=new Map((definition?.assetLabels??[]).map(a=>[a.definitionId,a.label]));
  return id=>{
   const definitionId=byId.get(id);
   if(!definitionId)return null;
@@ -109,6 +110,6 @@ export function createAdventureQuestItemViewV1({definition,resolveDefinition,res
    const url=new URL(asset.path,baseUrl),base=new URL('./assets/',baseUrl);
    if(url.origin===base.origin&&url.pathname.startsWith(base.pathname))iconUrl=url.href;
   }
-  return Object.freeze({name:item?.label??definitionId,iconUrl});
+  return Object.freeze({name:aliases.get(definitionId)??item?.label??definitionId,iconUrl});
  };
 }

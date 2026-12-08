@@ -51,7 +51,7 @@ try{
    else if(result.verdict){
     const won=(result.verdict==='won')===(player==='challenger');
     status.textContent=won?'Victoire ! Fin de la recette.':'Défaite. Fin de la recette.';
-   }else status.textContent=result.ready?'Combat prêt. Clique sur « Entrer dans le combat ».':'En attente du deuxième joueur…';
+   }else status.textContent=result.ready?'Combat en cours. L’énergie se recharge selon le moteur Combat.':result.connected?'Clique sur « Entrer dans le combat » (chaque joueur pour un duel).':'En attente du deuxième joueur…';
   }
   announce(first);mounted=true;
   await renderSharedArenas({root:$('arena'),room:{roomId:'recette',userId:player},
@@ -59,7 +59,7 @@ try{
    requestId,isCurrent:()=>mounted,transport:{
     arenaOverview:async()=>{const result=await get();announce(result);return {titles:[],eligibleIds:team.map(m=>m.instanceId),inbox:result.verdict||result.error?[]:[request],serverTime:new Date().toISOString()};},
     arenaRewards:async()=>[],
-    arenaMatch:async()=>{const result=await get();announce(result);return {...result,phase:result.verdict||result.error?'finished':result.phase,skills:result.ready?result.skills:[]};},
+    arenaMatch:async()=>{const result=await post('/api/ready',{},auth);announce(result);return {...result,phase:result.verdict||result.error?'finished':result.phase,skills:result.ready?result.skills:[]};},
     arenaCommand:async(_id,request,skill)=>{const result=await post('/api/command',{request,skill},auth);if(!result.accepted)throw Error('Action refusée par le Combat natif.');}
    }});
  }

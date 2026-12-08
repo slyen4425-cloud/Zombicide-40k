@@ -81,3 +81,22 @@ export function createAdventureQuestBridgeV1({owner,world,worldFingerprint,initi
   }
  });
 }
+
+// Read-only inventory presentation: resolve the existing asset definition
+// rather than creating duplicate loot definitions or media. Native catalog
+// assets are supported now; personal asset resolvers can be injected by owner.
+export function createAdventureQuestItemViewV1({definition,resolveDefinition,resolveAsset,baseUrl}){
+ const byId=new Map((definition?.pickups??[]).map(p=>[p.itemId,p.objectDefinitionId]));
+ return id=>{
+  const definitionId=byId.get(id);
+  if(!definitionId)return null;
+  const item=resolveDefinition(definitionId);
+  const asset=item?.visual?.assetId?resolveAsset(item.visual.assetId):null;
+  let iconUrl=null;
+  if(typeof asset?.path==='string'&&asset.path.startsWith('./assets/')){
+   const url=new URL(asset.path,baseUrl),base=new URL('./assets/',baseUrl);
+   if(url.origin===base.origin&&url.pathname.startsWith(base.pathname))iconUrl=url.href;
+  }
+  return Object.freeze({name:item?.label??definitionId,iconUrl});
+ };
+}

@@ -53,7 +53,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null,requestId=()=>crypto.randomUUID()}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -162,7 +162,7 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     const group=section('Défier '+(title?.champion??'le gardien')+' · '+building.id);
     if(!data.refereeReady)group.append(document.createTextNode("L’arbitre de ce monde est indisponible. Actualise pour réessayer."));
     else if(eligible.length){
-     const key=crypto.randomUUID();
+     const key=requestId();
      picker(group,eligible,eligible,ids=>transport.arenaOpen(roomId,area.id,building.id,key,ids),'Lancer le défi');
     }else group.append(document.createTextNode('Une créature inscrite dans ce monde est requise.'));
    }
@@ -296,7 +296,7 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
        command.addEventListener('click',async()=>{
         if(sending)return;
         sending=true;
-        try{await transport.arenaCommand(id,crypto.randomUUID(),skill);notice.textContent='Action envoyée.';}
+        try{await transport.arenaCommand(id,requestId(),skill);notice.textContent='Action envoyée.';}
         catch(error){notice.textContent=error.message;}finally{sending=false;}
        });
        controls.append(command);

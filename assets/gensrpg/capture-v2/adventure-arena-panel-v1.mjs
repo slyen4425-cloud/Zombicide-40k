@@ -213,7 +213,13 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
    for(const [key,value] of Object.entries({cx:rect.left+rect.width/2,cy:rect.top+rect.height/2,rx:rect.width/2,ry:rect.height/2,fill,stroke,'stroke-width':3}))node.setAttribute(key,String(value));
    node.dataset.referenceKind=kind;svg.append(node);
   }
-  for(const zone of spatial.zones??[])ellipse(zone.bounds,'#75a74d44','#94c56d','zone');
+  for(const zone of spatial.zones??[]){
+   if(zone.radius==='long'){
+    const node=document.createElementNS(ns,'rect');
+    for(const [key,value] of Object.entries({x:0,y:0,width:spatial.width,height:spatial.height,fill:'#75a74d44',stroke:'#94c56d','stroke-width':3}))node.setAttribute(key,String(value));
+    node.dataset.referenceKind='zone';svg.append(node);
+   }else ellipse(zone.bounds,'#75a74d44','#94c56d','zone');
+  }
   for(const mine of spatial.mines??[])ellipse(mine.bounds,'#ffb04566','#ffd07c','mine');
   for(const [id,actor] of Object.entries(spatial.actors??{})){
    const node=document.createElementNS(ns,'rect');

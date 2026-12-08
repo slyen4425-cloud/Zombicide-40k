@@ -2081,3 +2081,23 @@ test('Carglasse V2 travels byte-for-byte in both native Combat consumers; author
   for(const name of ['GenSrpG_humanoides_face_dos.zip','GenSrpG_humanoides_icons.zip','GenSrpG_humanoides_icons_corrigees.zip'])assert.equal(fs.existsSync(path.join(trial,dir+name)),false,name);
  }
 });
+
+test('the certified solo arena promotion ships its title owner and native guardian path without shared arena authority',()=>{
+ const base='assets/gensrpg/capture-v2/';
+ // The previously published pin stays legal during preparation; all later
+ // promotions must preserve this solo feature rather than silently drop it.
+ if(previewSha==='5bd06bfc1bea4b963c634e4ca46d52a4cbd79027')return;
+ for(const file of ['adventure-arena-v1.mjs','adventure-arena-panel-v1.mjs','adventure-combat-commit-v1.mjs','adventure-combat-host-v1.mjs','adventure.html','adventure-app-v1.mjs'])required(trial,base+file);
+ const owner=read(trial,base+'adventure-arena-v1.mjs').toString('utf8');
+ const commit=read(trial,base+'adventure-combat-commit-v1.mjs').toString('utf8');
+ const app=read(trial,base+'adventure-app-v1.mjs').toString('utf8');
+ const html=read(trial,base+'adventure.html').toString('utf8');
+ assert.match(owner,/recordArenaVictory/);
+ assert.match(owner,/guardianId/);
+ assert.match(commit,/store\.save\(recordArenaVictory\(result\.session,world,envelope\)\)/);
+ assert.match(app,/world:onlineContext\?null:world/);
+ assert.match(html,/id="adventure-open-arenas"/);
+ required(trial,'vendor/exploration-lab/src/world/champion-arena.js');
+ required(trial,'vendor/exploration-lab/src/ui/champion-arena-controls.js');
+ assert.equal(fs.existsSync(path.join(trial,'assets/gensrpg/capture-v2/arena-excerpt.html')),false);
+});

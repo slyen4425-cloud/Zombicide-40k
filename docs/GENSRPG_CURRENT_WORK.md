@@ -1,3 +1,9 @@
+## 8 décembre 2026 — Arènes : mines et observations des zones persistantes (C2, NON GREEN)
+
+- START `b0327b80734153a345ec794885f0924b4eb3b403` (#785 GREEN 4/4, 47923350725), main observé `6a67b10af5bec59dc6f5b47250ef316fd4e9c026`. Checkpoints `checkpoint/gensrpg-capture-arenes-reference-scene-green-2026-12-08`, `checkpoint/gensrpg-start-capture-arenes-mine-zone-2026-12-08`. Branche `work/capture-arenes-mine-zone-20261208`.
+- Raccordement des ports readMineSpatialContext et readZoneSpatialContext du Runtime officiel. Mine de référence fixée au sol lors de sa création, empreinte de la cible échantillonnée à l'explosion ; dimensions de télégraphe du rendu officiel 42×1,3 / 19×1,3 unités auteur. Aucun dégât, délai ou calcul d'occupation parallèle. Les zones utilisent le contrat spatial natif si le fournisseur sait les mesurer, sans rectangles inventés en mode référence ; la projection des zones avec sprites et trajectoires reste ouverte. Projection des télégraphes et durées natives dans le worker. Pas de SQL/main/pins/PWA. Mode référence opt-in, pas de publication.
+- Tests : mine immobile, cible quittant le point, retour sur point, délai et dégâts une seule fois ; test de port de zone avec échantillon contrôlé ; absence de géométrie réelle en production explicitement bloquante.
+
 ## 7 décembre 2026 — Arènes : scène géométrique de référence serveur (C2, NON GREEN)
 
 - START `870bd7775191c16c47382777264343fae4ab2471` (#784 GREEN 5/5, 47912507403), main observé `fee686f71d7bbbfb323ede728f14a8d9e175dba7`. Checkpoints `checkpoint/gensrpg-capture-arenes-spatial-green-2026-12-07`, `checkpoint/gensrpg-start-capture-arenes-reference-scene-2026-12-07`. Branche `work/capture-arenes-reference-scene-20261207`.

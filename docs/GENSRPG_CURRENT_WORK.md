@@ -1,3 +1,6 @@
+# 2026-12-09 — Capture dresseurs : pierres XP (NON GREEN)
+- START 14621fc1 (#789), main observé précédemment 17c3363d ; dépend de Exploration #660 (ecd8c6f3, CI et navigateur SUCCESS). Propriétaire Aventure uniquement. Extension facultative trainerReward.xpStones, attribution à la victoire dans la transaction existante, UUID automatiques, provenance dresseur distincte de quête/perte, même sac et consommation. Tests victoire, défaite, fuite, rejeu et compatibilité. Aucun repin, fusion ni publication. Vérification du chemin inter-dépôts et recette réelle nécessaires.
+
 # 2026-12-08 — Quêtes : fragments et noms d’assets (NON GREEN)
 - Le propriétaire Aventure fournit les espèces du Bestiaire publié existant à l’adaptateur Exploration #655 ; la transaction de quête vérifie la politique de fragments active et attribue le même item canonique fragment:<espèce>. Projection du nom de quête personnalisé dans le sac sans changer les IDs ni créer un catalogue. Tests de frontière ajoutés. Aucun repin, aucune fusion, aucune publication. Les objets personnels et le catalogue auteur de l’hôte doivent être vérifiés en navigateur après certification Exploration.
 

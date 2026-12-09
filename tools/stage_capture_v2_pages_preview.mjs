@@ -153,8 +153,9 @@ const certifiedPassageModelsSha='ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b'; // N
 const certifiedImmediateEncouragerSha='8053b20b278c1801565158b5ce8dc760bd3b36af'; // Exploration #646 merged; require exact main CI 47651273740 and Pages 47651273730 before publication; native terrain renderer blob unchanged.
 const certifiedUnifiedContentSha='1aa05c5f054614011ccc262fb5fc448c2125fb17'; // Includes aquatic #648; draft only until exact main CI 47800532907 and Pages 47800532871 succeed.
 const certifiedInterfaceImmersionSha='a4ce7e0cd9d318abd895da3d499701bf6d2d5ec8'; // #650/#651 main; promotion only after exact CI and Pages.
+const certifiedInteriorArenaExplorationSha='e402b3cb26966f28be143521a10dda705d02e4c8'; // exact main CI 48169487873 / Pages 48169487691; renderer byte-identical.
 const certifiedQuestExplorationSha='3c3aab8511768045e0ad4a057b3064845ffd96e1'; // #655 exact main CI 48097836325 and Pages 48097836421 SUCCESS; terrain renderer unchanged.
-const officialCityAssetReleases=[certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
+const officialCityAssetReleases=[certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
@@ -322,13 +323,13 @@ const bridge=stageOfficialCaptureEncounterBridge({
 // Audio regression guard: the Capture shell used the lightweight Combat editor
 // transport, which ships ONLY the victory track. The real Exploration bridge
 // already stages the exact same Combat SHA and its COMPLETE signed audio graph.
-// Reuse that existing transport for all five official Combat editor routes;
+// Reuse that existing transport for all six official Combat editor routes;
 // do not duplicate SFX/music, modify Lab source or add a second sound owner.
 if(bridge.combat?.sha!==sourcePin.combat.sha)
  throw Error('Editor and encounter Combat SHA mismatch');
 const legacyEditor='vendor/combat-lab/examples/dom-demo/';
 const completeEditor='vendor/exploration-lab/combat-preview/examples/dom-demo/';
-for(const name of ['capture-editor-v2.html','capture-editor-v2.js','bestiary.html']){
+for(const name of ['capture-editor-v2.html','capture-editor-v2.js','bestiary.html','arena-library-v1.html','arena-library-v1.js']){
  const original=bytes(trial,legacyEditor+name);
  if(digest(original)!==digest(bytes(trial,completeEditor+name)))
   throw Error('Official editor transport differs from the signed encounter Combat main: '+name);
@@ -349,8 +350,8 @@ const nativeShellPath=path.join(trial,'assets/gensrpg/capture-v2/shell-entry-v1.
 const nativeShell=fs.readFileSync(nativeShellPath,'utf8');
 const fromRoute='path:"'+legacyEditor;
 const toRoute='path:"'+completeEditor;
-if(nativeShell.split(fromRoute).length!==6||nativeShell.includes(toRoute))
- throw Error('Expected exactly five original official Combat editor routes');
+if(nativeShell.split(fromRoute).length!==7||nativeShell.includes(toRoute))
+ throw Error('Expected exactly six original official Combat editor routes');
 fs.writeFileSync(nativeShellPath,nativeShell.split(fromRoute).join(toRoute));
 // Only the PWA's generated, already-verified Combat editor launcher needs an
 // Android iframe integration adjustment. The native Lab remains byte-for-byte
@@ -523,7 +524,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=[certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||

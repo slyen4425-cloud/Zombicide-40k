@@ -658,7 +658,20 @@ test('one-origin nested Pages URL renders real Capture/Combat/2.5D and leaves ro
   await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel[data-active="true"]')
     .waitFor({state:'visible',timeout:25000});
   assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-menu'),'creator');
-  await page.locator('#gensCaptureV2Root .gensCaptureV2CreatorPanel .gensCaptureV2MenuBack').tap();
+  const arenaSummary=page.locator('#gensCaptureV2Root .captureCreatorGroup > summary').filter({hasText:'Bibliothèque d’arènes'});
+  await arenaSummary.tap();
+  await page.getByRole('button',{name:'Ouvrir la bibliothèque d’arènes',exact:true}).tap();
+  const arenaLibrary=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="combat"]');
+  await arenaLibrary.getByRole('heading',{name:'Bibliothèque d’arènes',exact:true}).waitFor({timeout:30000});
+  const tiles=arenaLibrary.locator('.tile img');
+  await tiles.nth(29).waitFor({state:'attached',timeout:30000});
+  assert.equal(await tiles.count(),30);
+  const decoded=await tiles.evaluateAll(async images=>Promise.all(images.map(async img=>{
+    const probe=new Image();probe.src=img.src;await probe.decode();return {url:probe.src,width:probe.naturalWidth,height:probe.naturalHeight};
+  })));
+  assert.equal(new Set(decoded.map(img=>img.url)).size,30);
+  for(const image of decoded){assert.ok(image.width>0&&image.height>0);assert.ok(image.url.includes('/capture-assets/assets/library/core/arenas/'),image.url);}
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   assert.equal(await page.locator('#gensCaptureV2Root').getAttribute('data-menu'),'main');
   await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
   const worldGroup=page.locator('#gensCaptureV2Root [data-editor-group="world"]');

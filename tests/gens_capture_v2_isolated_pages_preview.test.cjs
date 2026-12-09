@@ -1465,10 +1465,13 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  }
  // The original bridge is relocated by the single canonical assembly.
  const originalBridge=read(path.join(root,'preview-exploration-lab'),'integration/combat-bridge/exploration-encounter.js');
- assert.equal(crypto.createHash('sha1').update('blob '+originalBridge.length+String.fromCharCode(0)).update(originalBridge).digest('hex'),'6b68cc18a1216124e4088b74c562a016faf3a4ef');
+ assert.equal(crypto.createHash('sha1').update('blob '+originalBridge.length+String.fromCharCode(0)).update(originalBridge).digest('hex'),'8ebd12cd70d3abdc3a2a682b2f7ffc8ec256586d');
  const shippedBridge=read(trial,'vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.js').toString('utf8');
  assert.match(shippedBridge,/projectAdventureCombatMembersV1/);
  assert.match(shippedBridge,/readScopedAdventurePublishedEncountersV1/);
+ assert.equal(shippedBridge,originalBridge.toString('utf8'),'native bridge transported without modification');
+ assert.match(shippedBridge,/createPersonalArenaCatalogV1/);
+ assert.match(shippedBridge,/personalArenaCatalog\?\.dispose\(\)/);
  const html=read(trial,'vendor/exploration-lab/sculpt-lab.html').toString('utf8');
  assert.doesNotMatch(html,/id="object-passage-(profile|model-library)"/);
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));

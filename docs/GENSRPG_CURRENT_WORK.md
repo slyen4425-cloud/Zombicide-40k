@@ -1,3 +1,6 @@
+# 2026-12-09 — Réconciliation garde visuelle (NON GREEN)
+- Source combinée f5a7675c certifiée 4/4 (48228804033, 48228804045, 48228804110, 48228804041). Publisher ace9292a 7/8 ; Pages 48229151064 arrêté avant staging sur ancien pin du test owned_stats. Compare global-assets 79f90d55...1a22f542 : 7 commits, aucun média modifié/supprimé, 25 fonds ajoutés ; les 570 entrées précédentes sont strictement identiques, 595 au total. Nouveau pin de test exact + empreinte du catalogue complet, 25 contrôles de fichiers maintenus. Main 2f9f5978 inchangé. Nouvelle certification complète requise avant fusion.
+
 - Transport PWA : résolution des images core/arenas vers la bibliothèque certifiée déjà transportée, uniquement dans la copie canonique Combat ; original vérifié byte à byte, unique adaptation d’URL testée, autres médias inchangés. Aucun doublon d’images ni stockage parallèle.
 
 # 2026-12-09 — Publisher combiné intérieurs + arènes (NON GREEN)

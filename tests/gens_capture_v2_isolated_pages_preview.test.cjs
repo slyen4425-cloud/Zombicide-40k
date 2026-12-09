@@ -2188,6 +2188,8 @@ test('certified sheep catalog adds 40 exact sprites without replacing the 46 app
 test('certified arena pack preserves the five original backgrounds and ships all 25 new exact files',()=>{
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'1c320eccfa25830357e858f1d5b3df111d74cf0f','exact certified catalog retains all 570 prior entries and adds 25');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);

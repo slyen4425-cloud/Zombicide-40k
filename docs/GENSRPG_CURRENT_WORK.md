@@ -1,3 +1,6 @@
+# 2026-12-09 — Livraison combinée intérieurs et arènes (NON GREEN)
+- Autorisation auteur 04:28 UTC. Quêtes #797 publiées, push Pages 48167291221 SUCCESS. Source arènes #798 5454b914 verte 4/4. #801 seule modification du pin vers Exploration e402b3cb, échec publisher sur garde de version renderer. Exploration main e402b3cb exact, CI 48169487873 et Pages 48169487691 SUCCESS ; diff depuis dc96cea4 limité au catalogue des objets et trois tests, inclut correctif des 11 bâtiments. Repin unique de #798 ; Combat fbef66a7 et visuels 1a22f542 certifiés inchangés. Publication combinée via #801 après CI exacte, aucun changement de règles ni moteur dupliqué. Ne pas fusionner avant certification.
+
 # 2026-12-08 — Raccord final des sources arènes (NON GREEN)
 - #798 4b181766 4/4 SUCCESS après ouverture du volet Créateur avant recherche du bouton masqué ; import PNG réel et réouverture IndexedDB testés. Exploration main dc96cea4fcded58d7751b687b0b9c9f78094b15f (#656), CI push 48165231582 et Pages 48165231553 SUCCESS ; repin exact. Combat main fbef66a7, CI 48162435146 SUCCESS. Publisher quêtes #797 fusionné sur 2f9f5978, pin source 471b07d2. Ne pas écraser le déploiement concurrent ; nouvelle certification source combinée obligatoire, puis publisher visuels 1a22f542 certifié, six accès natifs et contrôle réel des 30 fonds. Aucun doublon de média.
 

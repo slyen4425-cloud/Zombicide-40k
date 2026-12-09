@@ -552,7 +552,7 @@ export function normalizeAdventureWildVictoriesV1(raw){
 // Instance-scoped NPC victory reward. This is only a transport contract;
 // the official Adventure item catalogue and wallet stay the sole authority.
 export function normalizeAdventureTrainerRewardV1(raw){
- const reward=exact(raw,['currency','items','xpStones'],'trainerReward');
+ const reward=exact(raw,Object.hasOwn(object(raw,'trainerReward'),'xpStones')?['currency','items','xpStones']:['currency','items'],'trainerReward');
  const currency=integer(reward.currency,'trainerReward.currency',0,100000000);
  if(!Array.isArray(reward.items)||reward.items.length>24)
   throw new RangeError('trainerReward.items must contain up to 24 entries');
@@ -564,7 +564,7 @@ export function normalizeAdventureTrainerRewardV1(raw){
   seen.add(itemId);
   return Object.freeze({itemId,quantity:integer(entry.quantity,'trainerReward.quantity',1,9999)});
  });
- const stones=reward.xpStones===undefined?null:exact(reward.xpStones,['quantity','xp'],'trainerReward.xpStones');
+ const stones=!Object.hasOwn(reward,'xpStones')?null:exact(reward.xpStones,['quantity','xp'],'trainerReward.xpStones');
  const xpStones=stones?Object.freeze({quantity:integer(stones.quantity,'trainerReward.xpStones.quantity',1,99),xp:integer(stones.xp,'trainerReward.xpStones.xp',1,100000000)}):null;
  return Object.freeze({currency,items:Object.freeze(items),...(xpStones?{xpStones}:{})});
 }
@@ -732,7 +732,7 @@ function assertSession(session){
    // Their origins are disjoint: never fabricate a defeated creature.
    const fromQuest=Object.hasOwn(entry,'sourceQuestId');
    const fromTrainer=Object.hasOwn(entry,'sourceTrainerId');
-    const stone=exact(entry,['sourceInstanceId',fromQuest?'sourceQuestId':fromTrainer?'sourceTrainerId':'sourceSpeciesId','xp'],'Pierre d’XP');
+   const stone=exact(entry,['sourceInstanceId',fromQuest?'sourceQuestId':fromTrainer?'sourceTrainerId':'sourceSpeciesId','xp'],'Pierre d’XP');
    const id=identity(stone.sourceInstanceId,'xpStone.sourceInstanceId');
    if(instances.has(id)||sources.has(id))throw new RangeError('Source de pierre d’XP déjà possédée ou dupliquée');
    sources.add(id);

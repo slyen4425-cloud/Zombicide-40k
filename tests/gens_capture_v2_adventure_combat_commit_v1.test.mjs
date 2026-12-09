@@ -289,3 +289,21 @@ test('fixed trainer fragments are persisted in the same one-write CombatResult t
  assert.equal(fx.writes,writes+1);
  assert.equal(fx.store.load().inventory.items['fragment:real-wild'],7);
 });
+
+test('trainer XP stones enter the existing inventory once and only after victory',()=>{
+ for(const outcome of ['victory','defeat','fled']){
+  const fx=fixture(),raw=envelope({outcome});
+  raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='xp-guard';
+  raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+  raw.snapshot.context.trainerReward={currency:0,items:[],xpStones:{quantity:3,xp:250}};
+  const result=commit(fx.store,raw),stones=fx.store.load().inventory.xpStones??[];
+  assert.equal(stones.length,outcome==='victory'?3:0);
+  if(outcome==='victory'){
+   assert.deepEqual(result.award.xpStones,{quantity:3,xp:250});
+   assert.equal(new Set(stones.map(s=>s.sourceInstanceId)).size,3);
+   assert.ok(stones.every(s=>s.sourceTrainerId==='xp-guard'&&s.xp===250));
+   const writes=fx.writes;assert.equal(commit(fx.store,raw).applied,false);
+   assert.equal(fx.writes,writes);assert.deepEqual(fx.store.load().inventory.xpStones,stones);
+  }
+ }
+});

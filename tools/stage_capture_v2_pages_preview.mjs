@@ -334,6 +334,20 @@ for(const name of ['capture-editor-v2.html','capture-editor-v2.js','bestiary.htm
  if(digest(original)!==digest(bytes(trial,completeEditor+name)))
   throw Error('Official editor transport differs from the signed encounter Combat main: '+name);
 }
+// Route arena media through the already staged, immutable visual owner.
+// Only the canonical Combat transport receives this URL seam; keep the
+// certified Lab file unchanged in its lightweight transport. No new store.
+const arenaResolverRel='src/assets/global-visual-library.js';
+const arenaResolverOriginal=bytes(trial,'vendor/combat-lab/'+arenaResolverRel);
+const arenaResolverPath=path.join(trial,'vendor/exploration-lab/combat-preview/',arenaResolverRel);
+const arenaResolverSource=fs.readFileSync(arenaResolverPath,'utf8');
+if(!Buffer.from(arenaResolverSource).equals(arenaResolverOriginal))
+ throw Error('Arena media resolver differs from exact Combat main');
+const arenaUrlOriginal='  const url = new URL(relativePath, GLOBAL_VISUAL_LIBRARY.baseUrl);';
+const arenaUrlLocal='  const url = new URL(relativePath, relativePath.startsWith("core/arenas/") ? new URL("../../../capture-assets/assets/library/", import.meta.url) : GLOBAL_VISUAL_LIBRARY.baseUrl);';
+if(arenaResolverSource.split(arenaUrlOriginal).length!==2)
+ throw Error('Unknown arena media resolution seam');
+fs.writeFileSync(arenaResolverPath,arenaResolverSource.replace(arenaUrlOriginal,arenaUrlLocal));
 const canonicalAudio='vendor/exploration-lab/combat-preview/assets/runtime/';
 for(const name of [
  'audio/music-v1/battle-01-cb4ed87d.mp3',

@@ -2356,3 +2356,13 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const anchors=read(trial,'vendor/exploration-lab/src/objects/object-definition-catalog.js');
  assert.equal(crypto.createHash('sha1').update('blob '+anchors.length+String.fromCharCode(0)).update(anchors).digest('hex'),'b0e7056ea7391ab78129cfe40d96bcaae1f8064e');
 });
+
+test('arena resolver redirects only arena image URLs to the one certified local catalog',()=>{
+ const rel='src/assets/global-visual-library.js';
+ const original=read(trial,'vendor/combat-lab/'+rel).toString('utf8');
+ const published=read(trial,'vendor/exploration-lab/combat-preview/'+rel).toString('utf8');
+ const before='  const url = new URL(relativePath, GLOBAL_VISUAL_LIBRARY.baseUrl);';
+ const after='  const url = new URL(relativePath, relativePath.startsWith("core/arenas/") ? new URL("../../../capture-assets/assets/library/", import.meta.url) : GLOBAL_VISUAL_LIBRARY.baseUrl);';
+ assert.equal(original.split(before).length,2);
+ assert.equal(published,original.replace(before,after));
+});

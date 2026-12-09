@@ -1,3 +1,5 @@
+- Transport PWA : résolution des images core/arenas vers la bibliothèque certifiée déjà transportée, uniquement dans la copie canonique Combat ; original vérifié byte à byte, unique adaptation d’URL testée, autres médias inchangés. Aucun doublon d’images ni stockage parallèle.
+
 # 2026-12-09 — Publisher combiné intérieurs + arènes (NON GREEN)
 - #801 initial RED sur version renderer non reconnue. Exploration e402b3cb exact main 48169487873/48169487691 SUCCESS, renderer blob inchangé 69739593. Correctif 11 bâtiments natif, source #798 repinnée f5a7675c ; Combat fbef66a7 CI 48162435146, global-assets 1a22f542 CI 48162254031. Réconciliation des empreintes strictes, six accès natifs vers transport Combat complet, 25 fonds exacts + cinq conservés, recette Chromium du décodage des 30 fonds depuis Créateur. Quêtes #797 déjà publiées. Aucun contrôle désactivé ; attendre CI exacte source et publisher puis fusion si main inchangé.
 

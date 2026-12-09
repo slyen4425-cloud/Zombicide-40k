@@ -29,11 +29,12 @@ test('published Monster Capture stays isolated and retains exact certified origi
  // 2026-11-25: compare 1d138d8...7b882cf confirms ahead by 3, no removed files.
  // Original approved Raiiven/Veuve/Polocendre files stay intact; #399 added 46 idle GIFs + 2 validated Dracendre GIFs on top with CI 45648785403 GREEN.
  // 2026-12-03: Carglasse #408 recuts only its three runtime images; prior catalog IDs remain unchanged.
+ // 2026-12-09: #419 adds 25 arenas. GitHub compare proves only additions plus catalog; all 570 existing catalog entries are identical.
  // The official visual library publishes this exact immutable asset
  // catalog; Pages MUST still validate all referenced physical files and size.
- assert.equal(file.officialVisuals.sha,'79f90d5532e366a13e9d560a7fc8606002fc1965',
+ assert.equal(file.officialVisuals.sha,'1a22f542cfe9436bfc1edb90ea344adb0120f5d4',
   'the certified canonical catalog must retain Raiiven and Veuve jaune plus Polocendre Cheval de feu icon and the four Veuve jaune atlases');
- assert.equal(file.officialVisuals.certifiedCiRun,47880920974,
+ assert.equal(file.officialVisuals.certifiedCiRun,48162254031,
   'provenance is the successful author asset import; final Pages and browser checks remain mandatory');
  const workflow=fs.readFileSync(new URL('../.github/workflows/main.yml',import.meta.url),'utf8');
  assert.match(workflow,/steps\.preview_labs\.outputs\.combat/);

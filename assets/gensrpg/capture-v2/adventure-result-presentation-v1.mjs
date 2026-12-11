@@ -53,6 +53,7 @@ export function projectAdventureCombatAwardV1({session,award,bestiaryCards=[]}={
    Object.freeze({label:'XP du héros',value:'+'+saved.heroXp+' XP'}),
    Object.freeze({label:'Monnaie',value:'+'+saved.currency}),
    Object.freeze({label:'Objets',value:drops.length?drops.join(', '):'Aucun objet'}),
+   ...(saved.xpStones?[Object.freeze({label:'Pierres d’XP',value:saved.xpStones.quantity+' × '+saved.xpStones.xp+' XP · dans le Sac'})]:[]),
    ...(saved.permanentLosses??[]).map(loss=>Object.freeze({
     label:'Perte définitive',
     value:name(loss.speciesId)+' · pierre de '+loss.xp+' XP dans le Sac'

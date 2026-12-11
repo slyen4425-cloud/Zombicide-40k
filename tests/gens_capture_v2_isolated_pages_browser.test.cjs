@@ -171,18 +171,26 @@ test('Adventure applies the saved World Builder arena and commits a native encou
   }
   await openCombatArenaSettings();
   await editor.locator('#world-combat-arena').selectOption({label:'Neige'});
-  await editor.locator('#area-combat-arena').selectOption({label:'Ville'});
+  const areaArenaMode=editor.locator('#area-combat-arena-mode');
+  const areaArena=editor.locator('#area-combat-arena');
+  assert.equal(await areaArenaMode.inputValue(),'inherit');
+  assert.equal(await areaArena.isDisabled(),true,'inherited policy must disable the fixed arena selector');
+  await areaArenaMode.selectOption('fixed');
+  await editor.locator('#area-combat-arena:not([disabled])').waitFor();
+  await areaArena.selectOption({label:'Ville'});
+  assert.equal(await areaArenaMode.inputValue(),'fixed');
    await editor.waitForFunction(async()=>{
     const {openWorldDocumentReleaseAccessV1}=await import('./src/storage/world-document-release-access-v1.js');
     const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
     const world=await access.readDraft();
-    return access.durable&&world?.defaultCombatArenaId==='snow'&&world.areas.find(a=>a.id===world.initialAreaId)?.encounters?.combatArenaId==='city';
+    return access.durable&&world?.defaultCombatArenaId==='snow'&&world.areas.find(a=>a.id===world.initialAreaId)?.encounters?.combatArenaId==='city'&&world.areas.find(a=>a.id===world.initialAreaId)?.encounters?.combatArenaMode==='fixed';
    });
    await editor.locator('#save-state').filter({hasText:'Monde sauvegardé localement'}).waitFor({state:'attached'});
   await editor.reload();
   await openCombatArenaSettings();
   await editor.locator('#area-combat-arena:not([disabled])').waitFor();
   assert.equal(await editor.locator('#area-combat-arena').inputValue(),'city');
+  assert.equal(await editor.locator('#area-combat-arena-mode').inputValue(),'fixed','exclusive arena policy survives reload');
   assert.equal(await editor.locator('#world-combat-arena').inputValue(),'snow');
   await editor.close();
   await page.bringToFront();

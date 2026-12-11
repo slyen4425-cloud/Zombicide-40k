@@ -12,9 +12,10 @@ import vm from 'node:vm';
 import {
  ADVENTURE_RULES_SCHEMA_V1, ADVENTURE_SAVE_SCHEMA_V1, DEFAULT_ADVENTURE_RULES_V1,
  normalizeAdventureRulesV1, calculateAdventureXpV1, publishedAdventureSpeciesV1,
- createAdventureSessionV1, applyAdventureCombatResultV1, createAdventureStoreV1
+ createAdventureSessionV1, applyAdventureCombatResultV1, createAdventureStoreV1,useAdventureXpStoneV1
 } from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
 
+import {adventurePlaySheetSnapshotV1} from '../assets/gensrpg/capture-v2/adventure-play-sheet-v1.mjs';
 const createCore=(path,key)=>{const context={};vm.runInNewContext(
  fs.readFileSync(new URL(path,import.meta.url),'utf8'),context);
  return context[key];};
@@ -209,4 +210,25 @@ test('repeatable rest heals active and KO reserve, persists and cannot mint loot
  assert.throws(()=>commitAdventureObjectInteractionV1({...args,navigation:{...args.navigation,x:400}}),/éloigné/);
  assert.equal(saved.party.active.hp,0);
  assert.equal(commitAdventureObjectInteractionV1(args).applied,true);assert.equal(saved.party.active.hp,null);assert.equal(writes,2);
+});
+
+test('quest and creature-loss XP stones share the existing bag, store and consumption path',()=>{
+ const initial=newGame();
+ const stone={sourceInstanceId:'quest-stone.'+crypto.randomUUID(),sourceQuestId:'progression.'+crypto.randomUUID(),xp:500};
+ const legacy={sourceInstanceId:'lost-creature',sourceSpeciesId:'crea_dracendre',xp:250};
+ const session={...initial,status:'playing',world:{...initial.world,mapRef:'quest-world'},inventory:{...initial.inventory,xpStones:[stone,legacy]}};
+ const snapshot=adventurePlaySheetSnapshotV1({session,bestiaryCards:published,statRegistry:{schema:'capture-stat-registry-v1',stats:[]}});
+ const view=snapshot.inventory.items.find(x=>x.xpStone?.sourceInstanceId===stone.sourceInstanceId);
+ assert.equal(view.name,'Pierre d’XP de quête');
+ assert.equal(view.xpStone.xp,500);
+ assert.ok(snapshot.inventory.items.some(x=>x.name==='Pierre d’XP de Dracendre'));
+ const input={session,sourceInstanceId:stone.sourceInstanceId,instanceId:initial.party.active.instanceId,actionId:'quest-stone-use',now:time(),progressionCore:progression};
+ const used=useAdventureXpStoneV1(input);
+ assert.equal(used.applied,true);
+ assert.equal(used.session.party.active.xp,500);
+ assert.deepEqual(used.session.inventory.xpStones,[legacy]);
+ assert.equal(useAdventureXpStoneV1({...input,session:used.session}).applied,false);
+ assert.throws(()=>useAdventureXpStoneV1({...input,session:used.session,actionId:'new-action'}),/indisponible/);
+ const mixed={...session,inventory:{...session.inventory,xpStones:[{...stone,sourceSpeciesId:'crea_nat_1'}]}};
+ assert.throws(()=>useAdventureXpStoneV1({...input,session:mixed}),/fields|Pierre/);
 });

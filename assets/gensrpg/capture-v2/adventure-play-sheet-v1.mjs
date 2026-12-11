@@ -6,7 +6,7 @@ import {
 import {adventureFragmentSpeciesRulesV1}
  from './adventure-fragments-v1.mjs';
 const frozen=value=>Object.freeze(value);
-export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry,projectCombatVitals=null,projectOwnedCard=null,selectedInstanceId=null}={}){
+export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry,projectCombatVitals=null,projectOwnedCard=null,selectedInstanceId=null,projectQuestItem=null}={}){
  if(session?.status!=='playing')throw new Error('La fiche exige une partie Aventure en cours (playing)');
  if(statRegistry?.schema!=='capture-stat-registry-v1'||!Array.isArray(statRegistry.stats))
   throw new TypeError('Le registre officiel des statistiques Combat est requis');
@@ -68,13 +68,13 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
  // A fragment is a canonical inventory entry, not an independently stored
  // entity. Presentation reads its official species and the authored policy.
  const items=Object.entries(session.inventory.items).map(([id,quantity])=>{
-  const rule=catalog.get(id);
+  const rule=catalog.get(id),questItem=projectQuestItem?.(id);
   const speciesId=id.startsWith('fragment:')?id.slice('fragment:'.length):null;
   const species=speciesId&&rules.fragmentRecruitment?.enabled
    ?published.find(card=>card.id===speciesId):null;
-  if(!species)return frozen({id,name:rule?.name??id,quantity,
+  if(!species)return frozen({id,name:rule?.name??questItem?.name??id,quantity,
    saleValue:rule?.saleValue??null,
-   ...(rule?.iconKey?{iconKey:rule.iconKey}:{}),
+   ...(rule?.iconKey?{iconKey:rule.iconKey}:questItem?.iconUrl?{questIconUrl:questItem.iconUrl}:{}),
    ...(rule?.kind==='usable'&&rule.useEffect?{useEffect:rule.useEffect}:{})});
   const policy=adventureFragmentSpeciesRulesV1(rules.fragmentRecruitment,speciesId);
   const targets=[...members,...stored].filter(member=>member.speciesId===speciesId);
@@ -108,7 +108,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   })));
   for(const stone of session.inventory.xpStones){
    items.push(frozen({id:'xp-stone:'+stone.sourceInstanceId,quantity:1,saleValue:null,
-    name:'Pierre d’XP de '+speciesName(stone.sourceSpeciesId),
+    name:stone.sourceQuestId?'Pierre d’XP de quête':stone.sourceTrainerId?'Pierre d’XP de dresseur':'Pierre d’XP de '+speciesName(stone.sourceSpeciesId),
     xpStone:frozen({sourceInstanceId:stone.sourceInstanceId,xp:stone.xp,targets})}));
   }
  }

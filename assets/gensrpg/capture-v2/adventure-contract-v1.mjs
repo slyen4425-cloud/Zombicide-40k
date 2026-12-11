@@ -552,7 +552,7 @@ export function normalizeAdventureWildVictoriesV1(raw){
 // Instance-scoped NPC victory reward. This is only a transport contract;
 // the official Adventure item catalogue and wallet stay the sole authority.
 export function normalizeAdventureTrainerRewardV1(raw){
- const reward=exact(raw,['currency','items'],'trainerReward');
+ const reward=exact(raw,Object.hasOwn(object(raw,'trainerReward'),'xpStones')?['currency','items','xpStones']:['currency','items'],'trainerReward');
  const currency=integer(reward.currency,'trainerReward.currency',0,100000000);
  if(!Array.isArray(reward.items)||reward.items.length>24)
   throw new RangeError('trainerReward.items must contain up to 24 entries');
@@ -564,7 +564,9 @@ export function normalizeAdventureTrainerRewardV1(raw){
   seen.add(itemId);
   return Object.freeze({itemId,quantity:integer(entry.quantity,'trainerReward.quantity',1,9999)});
  });
- return Object.freeze({currency,items:Object.freeze(items)});
+ const stones=!Object.hasOwn(reward,'xpStones')?null:exact(reward.xpStones,['quantity','xp'],'trainerReward.xpStones');
+ const xpStones=stones?Object.freeze({quantity:integer(stones.quantity,'trainerReward.xpStones.quantity',1,99),xp:integer(stones.xp,'trainerReward.xpStones.xp',1,100000000)}):null;
+ return Object.freeze({currency,items:Object.freeze(items),...(xpStones?{xpStones}:{})});
 }
 export function normalizeAdventureObjectInteractionsV1(raw){
  if(!Array.isArray(raw))throw TypeError('Invalid object interaction history');
@@ -726,12 +728,27 @@ function assertSession(session){
   if(!Array.isArray(inventory.xpStones))throw new TypeError('Inventaire de pierres d’XP invalide');
   const sources=new Set();
   for(const entry of inventory.xpStones){
-   const stone=exact(entry,['sourceInstanceId','sourceSpeciesId','xp'],'Pierre d’XP');
+   // Quest stones and loss stones share the same bag and consumption action.
+   // Their origins are disjoint: never fabricate a defeated creature.
+   const fromQuest=Object.hasOwn(entry,'sourceQuestId');
+   const fromTrainer=Object.hasOwn(entry,'sourceTrainerId');
+   const stone=exact(entry,['sourceInstanceId',fromQuest?'sourceQuestId':fromTrainer?'sourceTrainerId':'sourceSpeciesId','xp'],'Pierre d’XP');
    const id=identity(stone.sourceInstanceId,'xpStone.sourceInstanceId');
    if(instances.has(id)||sources.has(id))throw new RangeError('Source de pierre d’XP déjà possédée ou dupliquée');
    sources.add(id);
-   identity(stone.sourceSpeciesId,'xpStone.sourceSpeciesId');
-   integer(stone.xp,'xpStone.xp');
+   if(fromQuest){
+    identity(stone.sourceQuestId,'xpStone.sourceQuestId');
+    if(!/^quest-stone\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+     throw new RangeError('Identité de pierre de quête invalide');
+    integer(stone.xp,'xpStone.xp',1,100000000);
+   }else if(fromTrainer){
+    identity(stone.sourceTrainerId,'xpStone.sourceTrainerId');
+    if(!/^trainer-stone\.[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw new RangeError('Identité de pierre de dresseur invalide');
+    integer(stone.xp,'xpStone.xp',1,100000000);
+   }else{
+    identity(stone.sourceSpeciesId,'xpStone.sourceSpeciesId');
+    integer(stone.xp,'xpStone.xp');
+   }
   }
  }
  const world=object(v.world,'world');
@@ -743,6 +760,22 @@ function assertSession(session){
  if(Object.hasOwn(v,'trainerVictories'))normalizeAdventureTrainerVictoriesV1(v.trainerVictories);
  if(Object.hasOwn(v,'wildVictories'))normalizeAdventureWildVictoriesV1(v.wildVictories);
  if(Object.hasOwn(v,'objectInteractions'))normalizeAdventureObjectInteractionsV1(v.objectInteractions);
+ // Validate the optional owner envelope at the Core boundary. The canonical
+ // Exploration adapter validates scenario-specific state against the frozen
+ // WorldDocument on launch/read; never reset an incompatible save here.
+ if(Object.hasOwn(v,'questProgression')){
+  const q=exact(v.questProgression,['worldFingerprint','revision','state','availability'],'quest progression');
+  label(q.worldFingerprint,'quest world fingerprint');integer(q.revision,'quest revision',1);
+  object(q.state,'quest state');
+  if(q.state.schema!=='gensrpg.quest-progression.v1')throw Error('Version de progression incompatible');
+  for(const key of ['quests','openedGateIds','eventIds','facts','collectedPickups'])
+   if(!Array.isArray(q.state[key]))throw Error('Progression de quête invalide : '+key);
+  const a=exact(q.availability,['availableQuestIds','turnInReadyQuestIds'],'quest availability');
+  for(const ids of [a.availableQuestIds,a.turnInReadyQuestIds]){
+   if(!Array.isArray(ids)||new Set(ids).size!==ids.length)throw Error('Offres de quête invalides');
+   ids.forEach(id=>identity(id,'quest offer id'));
+  }
+ }
  return v;
 }
 // Invert the ONE Core Progression contract, rather than maintaining a
@@ -1053,6 +1086,10 @@ export function applyAdventureCombatResultV1({
  const defeated=result.outcome==='defeat';
  const {encourage}=rules;
  const losses=[],newStones=[];
+ if(result.outcome==='victory'&&trainerReward?.xpStones){
+  const {quantity,xp}=trainerReward.xpStones;
+  for(let i=0;i<quantity;i++)newStones.push({sourceInstanceId:'trainer-stone.'+globalThis.crypto.randomUUID(),sourceTrainerId:trainer.actorId,xp});
+ }
  if(encourage?.enabled&&nativeMembers){
   for(const [index,fighter] of nativeMembers.entries()){
    const immediate=fighter.encourageRiskResolved===true;
@@ -1079,6 +1116,7 @@ export function applyAdventureCombatResultV1({
   levelBefore:before,levelAfter:level,currency,drops,heroXp,
   ...(rewardWarnings.length?{rewardWarnings}:{}),
   ...(losses.length?{permanentLosses:losses}:{}),
+  ...(result.outcome==='victory'&&trainerReward?.xpStones?{xpStones:trainerReward.xpStones}:{}),
   ...(state.rules.xp.distribution==='all'?{memberXp}:{})
  });
  const {defeatPolicy}=rules.combat;

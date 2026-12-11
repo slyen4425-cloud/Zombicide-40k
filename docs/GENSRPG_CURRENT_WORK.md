@@ -1,3 +1,21 @@
+# 2026-12-10 — Affichage des pierres XP après victoire (NON GREEN)
+- START b8bd6262 (#802, 4 workflows SUCCESS), main 17c3363d. Checkpoint checkpoint/gensrpg-start-trainer-xp-result-ui-20261210. Le reçu existant inclut xpStones mais la fenêtre de résultat ne le projette pas. Périmètre UI lecture seule et tests ; aucun calcul ni modification de l'inventaire, aucun repin ni publication.
+
+# 2026-12-09 — Capture dresseurs : pierres XP (NON GREEN)
+- START 14621fc1 (#789), main observé précédemment 17c3363d ; dépend de Exploration #660 (ecd8c6f3, CI et navigateur SUCCESS). Propriétaire Aventure uniquement. Extension facultative trainerReward.xpStones, attribution à la victoire dans la transaction existante, UUID automatiques, provenance dresseur distincte de quête/perte, même sac et consommation. Tests victoire, défaite, fuite, rejeu et compatibilité. Aucun repin, fusion ni publication. Vérification du chemin inter-dépôts et recette réelle nécessaires.
+
+# 2026-12-08 — Quêtes : fragments et noms d’assets (NON GREEN)
+- Le propriétaire Aventure fournit les espèces du Bestiaire publié existant à l’adaptateur Exploration #655 ; la transaction de quête vérifie la politique de fragments active et attribue le même item canonique fragment:<espèce>. Projection du nom de quête personnalisé dans le sac sans changer les IDs ni créer un catalogue. Tests de frontière ajoutés. Aucun repin, aucune fusion, aucune publication. Les objets personnels et le catalogue auteur de l’hôte doivent être vérifiés en navigateur après certification Exploration.
+
+# 2026-12-08 — Quêtes : réutilisation des pierres d’XP (NON GREEN)
+- Direction auteur : offrir des pierres, pas de gain automatique. Extension additive de la validation de xpStones pour une provenance sourceQuestId, distincte des pertes sourceSpeciesId ; UUID automatique à l’attribution par le moteur Exploration #655. Le même bouton, le même store et le même Core de progression restent propriétaires. Test de sac, consommation unique et compatibilité des pierres historiques ajouté. Aucun repin, aucune fusion, aucun changement de main. Recette intégrée à réaliser après certification du Labo.
+
+# 2026-12-08 — Capture Aventure : raccord progression #652 (NON GREEN)
+- START source V2 cf7bde6abed67a40e5e7e2eb2d77aafd91720750 (pin PWA audité), branche work/capture-adventure-quest-progression-20261208, base PR work/capture-unified-content-source-20261207. PR Explorer #652 réconciliée f9cdccd8 ; aucune promotion avant certification main Exploration. PR #776/#783 et arènes hors périmètre, pas de changement de pin public.
+- Propriétaire Aventure : utiliser le store et le verrou adventure-combat existants ; import dynamique de l'adaptateur Exploration seulement pour un monde avec quêtes/collectes. Ne jamais copier le moteur ou ouvrir une autre sauvegarde. Étendre l'interface d'interaction existante, composition résultat Combat, intégration inventaire asset, preuve navigateur. Anciennes parties sans scénario inchangées. Mode partagé exclu V1 (pas de mutation réseau improvisée). CI source et recette exactes requises, pas de publication.
+
+- Avancement : bridge Aventure V1, extension de l'unique listener d'interaction sous verrou existant, champ de sauvegarde facultatif validé, composition du résultat Combat avant son écriture, projection des items de quête natifs dans le sac. Tests de frontière ajoutés. Limites V1 : PNJ statiques seulement, parties partagées refusées pour les mondes de quêtes, arrivée vérifiée contre le spawn natif (correction de position et reprise ambiguë à tester), assets personnels non résolus par le catalogue natif. Aucun pin modifié ; import du moteur conditionnel et bloqué si absent. Parcours réel non certifié. La PR source reste DRAFT NON GREEN.
+
 # 2026-12-04 — Raccord unifié Exploration + typographie (NON GREEN)
 - Exploration #636, #633 et #637 fusionnés. Main 0bb7d253beeea6daf9f59d7533c933c89177f5d7, arbre b0b0e6a5311a6e6b4bfa95c2605fd54c1d862d6c identique au candidat #637 certifié 4eb32096 (4 workflows SUCCESS). CI main 47405893828 et Pages 47405894205 en cours ; ce raccord est un candidat de test, interdiction de promotion avant succès des deux. Combat et visuels inchangés. Publication unique PR #748. Arènes = éditeur, pas gameplay complet. Aucun effet feu supplémentaire.
 

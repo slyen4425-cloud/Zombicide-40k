@@ -1,3 +1,4 @@
+import {projectAdventureCombatAwardV1} from '../assets/gensrpg/capture-v2/adventure-result-presentation-v1.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -305,5 +306,22 @@ test('trainer XP stones enter the existing inventory once and only after victory
    const writes=fx.writes;assert.equal(commit(fx.store,raw).applied,false);
    assert.equal(fx.writes,writes);assert.deepEqual(fx.store.load().inventory.xpStones,stones);
   }
+ }
+});
+
+test('victory presentation shows persisted trainer XP stones without counting them as immediate XP',()=>{
+ for(const outcome of ['victory','defeat','fled']){
+  const fx=fixture(),raw=envelope({outcome});
+  raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='xp-display';
+  raw.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+  raw.snapshot.context.trainerReward={currency:0,items:[],xpStones:{quantity:3,xp:250}};
+  const receipt=commit(fx.store,raw);
+  const persisted=fx.store.load();const view=projectAdventureCombatAwardV1({session:persisted,award:receipt.award,bestiaryCards:cards});
+  const row=view.rows.find(r=>r.label==='Pierres d’XP');
+  if(outcome==='victory'){
+   assert.equal(row.value,'3 × 250 XP · dans le Sac');
+   assert.equal(receipt.award.xp,1300);
+   assert.equal(persisted.party.active.xp,1300);
+  }else assert.equal(row,undefined);
  }
 });

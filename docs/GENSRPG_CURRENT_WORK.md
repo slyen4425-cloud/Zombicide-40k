@@ -1,3 +1,6 @@
+# 2026-12-10 — Affichage des pierres XP après victoire (NON GREEN)
+- START b8bd6262 (#802, 4 workflows SUCCESS), main 17c3363d. Checkpoint checkpoint/gensrpg-start-trainer-xp-result-ui-20261210. Le reçu existant inclut xpStones mais la fenêtre de résultat ne le projette pas. Périmètre UI lecture seule et tests ; aucun calcul ni modification de l'inventaire, aucun repin ni publication.
+
 # 2026-12-09 — Capture dresseurs : pierres XP (NON GREEN)
 - START 14621fc1 (#789), main observé précédemment 17c3363d ; dépend de Exploration #660 (ecd8c6f3, CI et navigateur SUCCESS). Propriétaire Aventure uniquement. Extension facultative trainerReward.xpStones, attribution à la victoire dans la transaction existante, UUID automatiques, provenance dresseur distincte de quête/perte, même sac et consommation. Tests victoire, défaite, fuite, rejeu et compatibilité. Aucun repin, fusion ni publication. Vérification du chemin inter-dépôts et recette réelle nécessaires.
 

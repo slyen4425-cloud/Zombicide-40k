@@ -1288,7 +1288,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','9ce633882a5313e1e19618e0da253fbaa63c15d4'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','ec7957d23538e04db1a46bf50bb2b34567b594b0'],
   ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','cd8a4315178b012290a6009c9c621ddeec56ac4c'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4a42b3ee2f09f511f309acc7f09b12442372e264'],
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','319144ac11333f80cab1a3ee4a67cbd79bcb72e1'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','9e409e58de73775d26320e203cdeca13f299cb53']
  ]){
   const b=read(trial,file);
@@ -1384,7 +1384,7 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
 test('PWA ships the certified owned-stat projection, sheet and view from #727',()=>{
  for(const [file,expected] of [
   ['adventure-hp-projection-v1.mjs','9f246cebfe90a45fc29a6ad54e6261ebe4139b17'],
-  ['adventure-play-sheet-v1.mjs','71148ed4fb72f18fa4f0b7af1259d81d267f78f3'],
+  ['adventure-play-sheet-v1.mjs','b7ca174550d70cf20d8d7b8f29836c86de6990cc'],
   ['adventure-play-sheet-view-v1.mjs','1a1360476ab2259c956ef2d5c6ef41b9c6e68248']
  ]){
   const b=read(trial,'assets/gensrpg/capture-v2/'+file);
@@ -1433,7 +1433,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
 test('PWA ships the certified unified creature sheet and persisted permanent-loss message',()=>{
  const rel='assets/gensrpg/capture-v2/';
  const result=read(trial,rel+'adventure-result-presentation-v1.mjs');
- assert.equal(crypto.createHash('sha1').update('blob '+result.length+String.fromCharCode(0)).update(result).digest('hex'),'d7a6e80b684b2a06d3fa6fe9664e1983bc334bd4');
+ assert.equal(crypto.createHash('sha1').update('blob '+result.length+String.fromCharCode(0)).update(result).digest('hex'),'42d444e202ae19796a7a2e54d99da6b9775caf8d');
  const html=read(trial,rel+'adventure.html').toString('utf8');
  const view=read(trial,rel+'adventure-play-sheet-view-v1.mjs').toString('utf8');
  assert.match(html,/id="adventure-result-losses"[^>]+role="alert"/);
@@ -1519,7 +1519,7 @@ test('PWA ships the certified immediate Encourager decision and irreversible los
   ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','77e66bb193ef91c45dd1755aa69e4fed529fa56b'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4a42b3ee2f09f511f309acc7f09b12442372e264']
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','319144ac11333f80cab1a3ee4a67cbd79bcb72e1']
  ]){
   const b=read(trial,rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);

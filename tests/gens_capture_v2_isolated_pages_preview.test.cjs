@@ -657,12 +657,12 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'5ae7ac193247267188a00e80f73825bfb65a5c6e');
- assert.equal(pins.combat.certifiedCiRun,48715261616);
+ assert.equal(pins.combat.sha,'b052f69312c40fbbb71ff44ea59c5865bb607164');
+ assert.equal(pins.combat.certifiedCiRun,48831214578);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'1a22f542cfe9436bfc1edb90ea344adb0120f5d4');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,48162254031);
+ assert.equal(previewPin.officialVisuals.sha,'9232e6366e10f871b2fcc62cccd3ed2e70b771d2');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,48796056749);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -670,10 +670,10 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'5ae7ac193247267188a00e80f73825bfb65a5c6e');
- assert.equal(source.combat.certifiedCiRun,48715261616);
+ assert.equal(source.combat.sha,'b052f69312c40fbbb71ff44ea59c5865bb607164');
+ assert.equal(source.combat.certifiedCiRun,48831214578);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'1a22f542cfe9436bfc1edb90ea344adb0120f5d4');
+ assert.equal(previewPin.officialVisuals.sha,'9232e6366e10f871b2fcc62cccd3ed2e70b771d2');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -877,7 +877,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'5ae7ac193247267188a00e80f73825bfb65a5c6e');
+ assert.equal(pinned.combat.sha,'b052f69312c40fbbb71ff44ea59c5865bb607164');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -975,7 +975,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'5ae7ac193247267188a00e80f73825bfb65a5c6e');
+ assert.equal(pins.combat.sha,'b052f69312c40fbbb71ff44ea59c5865bb607164');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1076,10 +1076,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,595);
+ assert.equal(catalog.counts.assets,605);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,315);
+ assert.equal(catalog.counts.sprites,325);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
@@ -1482,7 +1482,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(source.exploration.sha,'e44b6dbf3e224320947ed1f351bf732e622e8ef4');
  assert.equal(source.exploration.certifiedCiRun,48790856548);
- assert.equal(source.combat.sha,'5ae7ac193247267188a00e80f73825bfb65a5c6e');
+ assert.equal(source.combat.sha,'b052f69312c40fbbb71ff44ea59c5865bb607164');
 });
 
 
@@ -2195,7 +2195,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'1c320eccfa25830357e858f1d5b3df111d74cf0f','exact certified catalog retains all 570 prior entries and adds 25');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'d37f1e2efe8faa1f1d8ca9fc8a6ee753b74672af','exact certified catalog retains all 595 prior entries and adds 10 Lupacier assets');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -2373,4 +2373,87 @@ test('arena resolver redirects only arena image URLs to the one certified local 
  const after='  const url = new URL(relativePath, relativePath.startsWith("core/arenas/") ? new URL("../../../capture-assets/assets/library/", import.meta.url) : GLOBAL_VISUAL_LIBRARY.baseUrl);';
  assert.equal(original.split(before).length,2);
  assert.equal(published,original.replace(before,after));
+});
+
+
+test('Lupacier uses the certified native six combat animations and all ten author files ship byte-identically',()=>{
+ const library='vendor/exploration-lab/capture-assets/';
+ const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ const creature=json(trial,'vendor/combat-lab/data/capture/showcase/lupacier.capture-creature-transfer-v1.json').draft;
+ const v=creature.presentation.visual;
+ assert.equal(v.idle.frontAssetId,'pack:capture:creature-lupacier-idle-opponent-gif-v1');
+ assert.equal(v.idle.backAssetId,'pack:capture:creature-lupacier-idle-player-gif-v1');
+ assert.equal(v.movement.assetId,'pack:capture:creature-lupacier-movement-opponent-gif-v1');
+ assert.equal(v.movementBack.assetId,'pack:capture:creature-lupacier-movement-player-gif-v1');
+ assert.equal(v.rangedAttack.assetId,'pack:capture:creature-lupacier-attack-opponent-strip-v1');
+ assert.equal(v.rangedAttackBack.assetId,'pack:capture:creature-lupacier-attack-player-strip-v1');
+ assert.equal(v.rangedAttack.frameCount,21);assert.equal(v.rangedAttackBack.frameCount,25);
+ assert.equal(creature.skillIds.length,5);
+ for(const a of [
+  {
+    "id": "pack:capture:creature-lupacier-attack-player-gif-v1",
+    "file": "capture/creatures/lupacier/animations/attack/player/lupacier_attaque_dos.gif",
+    "sha": "c7189052f9fef1fa94081e8a6d99a5ee402c70c4",
+    "size": 1649555
+  },
+  {
+    "id": "pack:capture:creature-lupacier-attack-opponent-gif-v1",
+    "file": "capture/creatures/lupacier/animations/attack/opponent/lupacier_attaque_face.gif",
+    "sha": "4ab52934f59d4f3a565b8200ca264841f0995326",
+    "size": 1581609
+  },
+  {
+    "id": "pack:capture:creature-lupacier-idle-player-gif-v1",
+    "file": "capture/creatures/lupacier/animations/idle/player/lupacier_idle_dos.gif",
+    "sha": "dfaf95fe0f954ef7cffe9d738c5785ca5eb9ecc5",
+    "size": 1666761
+  },
+  {
+    "id": "pack:capture:creature-lupacier-idle-opponent-gif-v1",
+    "file": "capture/creatures/lupacier/animations/idle/opponent/lupacier_idle_face.gif",
+    "sha": "d84d30e0d272eb0fb76da3fdb4a0f90db31d410b",
+    "size": 2478181
+  },
+  {
+    "id": "pack:capture:creature-lupacier-ko-player-gif-v1",
+    "file": "capture/creatures/lupacier/animations/ko/player/lupacier_ko_dos.gif",
+    "sha": "49a71451596b55848cc693e1d989e456e177ba35",
+    "size": 508621
+  },
+  {
+    "id": "pack:capture:creature-lupacier-ko-opponent-gif-v1",
+    "file": "capture/creatures/lupacier/animations/ko/opponent/lupacier_ko_face.gif",
+    "sha": "d14a6723cea6188b06b5ee4b6830a0250e869578",
+    "size": 508425
+  },
+  {
+    "id": "pack:capture:creature-lupacier-movement-player-gif-v1",
+    "file": "capture/creatures/lupacier/animations/movement/player/lupacier_mouvement_dos.gif",
+    "sha": "5683c080e1f89ceb2f8f0a3e9a7d13920b62b80e",
+    "size": 2466075
+  },
+  {
+    "id": "pack:capture:creature-lupacier-movement-opponent-gif-v1",
+    "file": "capture/creatures/lupacier/animations/movement/opponent/lupacier_mouvement_face.gif",
+    "sha": "8be5db36a592549c3dc00fcee2c50d54d7c86db3",
+    "size": 1978726
+  },
+  {
+    "id": "pack:capture:creature-lupacier-attack-player-strip-v1",
+    "file": "capture/creatures/lupacier/animations/attack/player/lupacier-attack-player-strip.png",
+    "sha": "2386537730224f1997016388db9cb78614218d03",
+    "size": 2195360
+  },
+  {
+    "id": "pack:capture:creature-lupacier-attack-opponent-strip-v1",
+    "file": "capture/creatures/lupacier/animations/attack/opponent/lupacier-attack-opponent-strip.png",
+    "sha": "37baf5360f6217254b6099a1cbee8738c610baa3",
+    "size": 1519507
+  }
+]){
+  const matches=catalog.assets.filter(x=>x.id===a.id);assert.equal(matches.length,1,a.id);
+  assert.equal(matches[0].resource.file,a.file);
+  const b=read(trial,library+'assets/library/'+a.file);assert.equal(b.length,a.size,a.file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),a.sha,a.file);
+ }
 });

@@ -33,9 +33,9 @@ test('published Monster Capture stays isolated and retains exact certified origi
  // 2026-12-11: #429 retains all 595 prior entries byte-identically and adds 10 Lupacier animation assets.
  // The official visual library publishes this exact immutable asset
  // catalog; Pages MUST still validate all referenced physical files and size.
- assert.equal(file.officialVisuals.sha,'9232e6366e10f871b2fcc62cccd3ed2e70b771d2',
+ assert.equal(file.officialVisuals.sha,'548a1d12cf8b4907bc954069d398b66ffcc18bd7',
   'the certified canonical catalog must retain Raiiven and Veuve jaune plus Polocendre Cheval de feu icon and the four Veuve jaune atlases');
- assert.equal(file.officialVisuals.certifiedCiRun,48796056749,
+ assert.equal(file.officialVisuals.certifiedCiRun,48915372880,
   'provenance is the successful author asset import; final Pages and browser checks remain mandatory');
  const workflow=fs.readFileSync(new URL('../.github/workflows/main.yml',import.meta.url),'utf8');
  assert.match(workflow,/steps\.preview_labs\.outputs\.combat/);

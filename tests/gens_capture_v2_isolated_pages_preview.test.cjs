@@ -657,12 +657,12 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'ec9040607cf0cd1171bf01f610370659a0669478');
- assert.equal(pins.combat.certifiedCiRun,48873953971);
+ assert.equal(pins.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
+ assert.equal(pins.combat.certifiedCiRun,48918093413);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'9232e6366e10f871b2fcc62cccd3ed2e70b771d2');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,48796056749);
+ assert.equal(previewPin.officialVisuals.sha,'548a1d12cf8b4907bc954069d398b66ffcc18bd7');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,48915372880);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -670,10 +670,10 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'ec9040607cf0cd1171bf01f610370659a0669478');
- assert.equal(source.combat.certifiedCiRun,48873953971);
+ assert.equal(source.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
+ assert.equal(source.combat.certifiedCiRun,48918093413);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'9232e6366e10f871b2fcc62cccd3ed2e70b771d2');
+ assert.equal(previewPin.officialVisuals.sha,'548a1d12cf8b4907bc954069d398b66ffcc18bd7');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -877,7 +877,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'ec9040607cf0cd1171bf01f610370659a0669478');
+ assert.equal(pinned.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -975,7 +975,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'ec9040607cf0cd1171bf01f610370659a0669478');
+ assert.equal(pins.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1076,10 +1076,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,605);
+ assert.equal(catalog.counts.assets,613);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,325);
+ assert.equal(catalog.counts.sprites,333);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
@@ -1482,7 +1482,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(source.exploration.sha,'1218ea245c51ad4987eb005fec866173bdcb39da');
  assert.equal(source.exploration.certifiedCiRun,48908537293);
- assert.equal(source.combat.sha,'ec9040607cf0cd1171bf01f610370659a0669478');
+ assert.equal(source.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
 });
 
 
@@ -1935,12 +1935,12 @@ test('aquatic immersion native owners travel byte-for-byte; validated terrain re
 });
 
 
-test('Unified PWA carries Carglasse authored creature with all five skills and engine idle',()=>{
+test('Unified PWA carries Carglasse authored creature with all five skills and combined idle',()=>{
  const dir='vendor/combat-lab/data/capture/showcase/';
  const transfer=json(trial,dir+'carglasse.capture-creature-transfer-v1.json');
  assert.equal(transfer.draft.id,'carglasse');
  assert.deepEqual(transfer.draft.skillIds,['carglasse-eclat-givre','carglasse-brume-cristalline','carglasse-carapace-polaire','carglasse-fracture-thermique','carglasse-hiver-absolu']);
- assert.equal(transfer.draft.presentation.visual.idle.mode,'engine');
+ assert.equal(transfer.draft.presentation.visual.idle.mode,'both');
  for(const id of transfer.draft.skillIds)required(trial,dir+id+'.capture-skill-transfer-v1.json');
 });
 test('Unified PWA carries ten approved champion portraits with native dimensions',()=>{
@@ -2195,7 +2195,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'d37f1e2efe8faa1f1d8ca9fc8a6ee753b74672af','exact certified catalog retains all 595 prior entries and adds 10 Lupacier assets');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'ce6ce75de698c2742501787348ac3901a855857e','exact certified catalog retains all 605 prior entries and adds 8 Carglasse assets');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -2474,4 +2474,96 @@ test('PWA ships exact certified arena placement and champion identity owners',()
  const main=read(trial,owners[2][0]).toString('utf8');
  assert.match(main,/Défier le champion/);
  assert.match(main,/Entrer dans l’arène/);
+});
+
+test('Carglasse six native slots and eight certified files ship without losing Lupacier calibration',()=>{
+ const lib='vendor/exploration-lab/capture-assets/';
+ const cat=json(trial,lib+'data/assets/catalog/global-visual-assets.v1.json');
+ const p=json(trial,'vendor/combat-lab/data/capture/showcase/carglasse.capture-creature-transfer-v1.json').draft.presentation;
+ const v=p.visual;
+ const expected=[
+  {
+    "id": "pack:capture:creature-carglasse-attack-player-strip-v1",
+    "file": "capture/creatures/carglasse/animations/attack/player/carglasse-attack-player.png",
+    "sha": "d8a127cfed2c1c2bfae0b309b3386d3f2def97d7",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 63
+  },
+  {
+    "id": "pack:capture:creature-carglasse-attack-opponent-strip-v1",
+    "file": "capture/creatures/carglasse/animations/attack/opponent/carglasse-attack-opponent.png",
+    "sha": "316d2cdb2229d4104789c1df858a01bd696f1573",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 116
+  },
+  {
+    "id": "pack:capture:creature-carglasse-idle-player-strip-v1",
+    "file": "capture/creatures/carglasse/animations/idle/player/carglasse-idle-player.png",
+    "sha": "97534be804c7c45562de727bcfad6e6bb3785a54",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 69
+  },
+  {
+    "id": "pack:capture:creature-carglasse-idle-opponent-strip-v1",
+    "file": "capture/creatures/carglasse/animations/idle/opponent/carglasse-idle-opponent.png",
+    "sha": "c13d7bbc88fac1d03b5753996f43740e2c7d8684",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 59
+  },
+  {
+    "id": "pack:capture:creature-carglasse-ko-player-webp-v1",
+    "file": "capture/creatures/carglasse/animations/ko/player/carglasse-ko-player.webp",
+    "sha": "3ec4f2cf78ca7c45125e5df80f1597a29521a001",
+    "frameCount": 8,
+    "runtime": false,
+    "frameMs": 180
+  },
+  {
+    "id": "pack:capture:creature-carglasse-ko-opponent-webp-v1",
+    "file": "capture/creatures/carglasse/animations/ko/opponent/carglasse-ko-opponent.webp",
+    "sha": "65b36d822dce5a2a275ce81f21a15120aaaf740e",
+    "frameCount": 7,
+    "runtime": false,
+    "frameMs": 70
+  },
+  {
+    "id": "pack:capture:creature-carglasse-movement-player-strip-v1",
+    "file": "capture/creatures/carglasse/animations/movement/player/carglasse-movement-player.png",
+    "sha": "2e1a4d3d47c896d877c7bc32e1a8f818ba71ba3e",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 59
+  },
+  {
+    "id": "pack:capture:creature-carglasse-movement-opponent-strip-v1",
+    "file": "capture/creatures/carglasse/animations/movement/opponent/carglasse-movement-opponent.png",
+    "sha": "e41ada3bc0abdce000b7409169c1e945c35f206b",
+    "frameCount": 36,
+    "runtime": true,
+    "frameMs": 116
+  }
+];
+ assert.equal(v.idle.mode,'both');
+ for(const [role,id] of [['movement','movement-opponent'],['movementBack','movement-player'],['rangedAttack','attack-opponent'],['rangedAttackBack','attack-player']]){
+  assert.equal(v[role].assetId,'pack:capture:creature-carglasse-'+id+'-strip-v1');
+  assert.equal(v[role].frameCount,36);
+ }
+ assert.equal(v.idle.frontAssetId,'pack:capture:creature-carglasse-idle-opponent-strip-v1');
+ assert.equal(v.idle.backAssetId,'pack:capture:creature-carglasse-idle-player-strip-v1');
+ for(const e of expected){
+  const matches=cat.assets.filter(a=>a.id===e.id);assert.equal(matches.length,1,e.id);
+  const a=matches[0];assert.equal(a.resource.file,e.file);
+  const b=read(trial,lib+'assets/library/'+e.file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),e.sha,e.file);
+  if(e.runtime){assert.equal(a.resource.frameCount,36);assert.equal(a.resource.frameMs,e.frameMs);assert.equal(b.readUInt32BE(16),13824);assert.equal(b.readUInt32BE(20),384);}
+  else{assert.ok(!a.compatibility.uses.includes('combat'));}
+ }
+ const l=json(trial,'vendor/combat-lab/data/capture/showcase/lupacier.capture-creature-transfer-v1.json').draft.presentation.visual;
+ assert.equal(l.idle.front.displayScale,0.907);assert.equal(l.idle.back.displayScale,0.933);
+ assert.deepEqual(l.movementScaleByView,{player:1.098,opponent:0.87});
+ assert.deepEqual(l.rangedAttackScaleByView,{player:1.238,opponent:1.359});
 });

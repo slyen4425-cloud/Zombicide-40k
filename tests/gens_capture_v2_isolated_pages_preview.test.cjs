@@ -1642,11 +1642,11 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "npc-editor.html",
-  "a5ad81c064978bca07be19efea4a6e918ed4da1d"
+  "8ffc1d19b772956d5e4fa784a09192df4b2ea365"
  ],
  [
   "src/actors/npc-editor-v1.js",
-  "b369be340c91a59fabb85a7363919b80cca35d15"
+  "2b9ae187bbad66d87d63f1dd96bdb9b262779a8b"
  ],
  [
   "src/actors/actor-animation-zip-import-v1.js",

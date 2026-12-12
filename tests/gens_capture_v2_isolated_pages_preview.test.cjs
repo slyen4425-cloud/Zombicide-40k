@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='1218ea245c51ad4987eb005fec866173bdcb39da';
+const certifiedEncouragerExplorationSha='6e2f3f370cf0ed6408f496f9640c5823f1518442';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'1218ea245c51ad4987eb005fec866173bdcb39da',
+ assert.equal(source.exploration.sha,'6e2f3f370cf0ed6408f496f9640c5823f1518442',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1281,7 +1281,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'69739593d8eef1acbe1304acb19c131b98ccf27b');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,48908537293);
+ assert.equal(pins.exploration.certifiedCiRun,48955734975);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','06d65e93a08db4c6de07ff16fa3e7dc674b7e8ad'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','b09fd4ee6b136078a0681f83ee1c39ba5fa93d3e'],
@@ -1480,8 +1480,8 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'1218ea245c51ad4987eb005fec866173bdcb39da');
- assert.equal(source.exploration.certifiedCiRun,48908537293);
+ assert.equal(source.exploration.sha,'6e2f3f370cf0ed6408f496f9640c5823f1518442');
+ assert.equal(source.exploration.certifiedCiRun,48955734975);
  assert.equal(source.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
 });
 
@@ -1552,7 +1552,7 @@ test('PWA ships exact canonical map occlusion model and independent hero clip',(
 
 test('published editors include the current NPC library, music catalog and nine recordings',()=>{
  const editors = [
-  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','eef60dfb353078dc28c688e688d9796c53e955a5'],
+  ['vendor/exploration-lab/src/actors/npc-visual-library-v1.js','1e1804ffd400f7f64882f362319c705a612f441c'],
   ['vendor/exploration-lab/combat-preview/src/assets/soundtrack-starter-catalog-v1.js','6f641011e9759300d4c2fab79f9494a4dafd21a1']
  ];
  for (const [file,expected] of editors) {
@@ -1642,11 +1642,11 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "npc-editor.html",
-  "a5ad81c064978bca07be19efea4a6e918ed4da1d"
+  "8ffc1d19b772956d5e4fa784a09192df4b2ea365"
  ],
  [
   "src/actors/npc-editor-v1.js",
-  "b369be340c91a59fabb85a7363919b80cca35d15"
+  "2b9ae187bbad66d87d63f1dd96bdb9b262779a8b"
  ],
  [
   "src/actors/actor-animation-zip-import-v1.js",
@@ -2566,4 +2566,21 @@ test('Carglasse six native slots and eight certified files ship without losing L
  assert.equal(l.idle.front.displayScale,0.907);assert.equal(l.idle.back.displayScale,0.933);
  assert.deepEqual(l.movementScaleByView,{player:1.098,opponent:0.87});
  assert.deepEqual(l.rangedAttackScaleByView,{player:1.238,opponent:1.359});
+});
+
+test('Champion map model and independent portrait are delivered by the exact native Exploration editor',()=>{
+ const root='vendor/exploration-lab/';
+ for(const [rel,expected] of [
+  ['npc-editor.html','8ffc1d19b772956d5e4fa784a09192df4b2ea365'],
+  ['src/actors/npc-editor-v1.js','2b9ae187bbad66d87d63f1dd96bdb9b262779a8b'],
+  ['src/actors/npc-visual-library-v1.js','1e1804ffd400f7f64882f362319c705a612f441c']
+ ]){
+  const b=read(trial,root+rel);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
+ }
+ const editor=read(trial,root+'src/actors/npc-editor-v1.js').toString('utf8');
+ assert.match(editor,/if\(source.kind==='champion'\)\{[^}]*chosenLibraryPortrait=file;[^}]*updatePortrait\(\);\s*\}/);
+ assert.match(editor,/chosenLibraryImage=file;chosenLibraryDirections=loadedDirections;/);
+ assert.doesNotMatch(editor,/if\(source.kind==='champion'\)\{[^}]*return;/);
+ assert.match(read(trial,root+'src/actors/npc-visual-library-v1.js').toString('utf8'),/Utiliser comme modèle et portrait/);
 });

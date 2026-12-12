@@ -1666,7 +1666,7 @@ test('Unified PWA transports certified local encounters, arena authoring and all
  ],
  [
   "src/world/world-area-model.js",
-  "fffc76945f0f378e0c6aa571c43c65cecb603f2f"
+  "5e3c6fc628117eea9186b77f41bfa86ffcb6f472"
  ],
  [
   "assets/exploration/actors/animals/poule/E/01.png",

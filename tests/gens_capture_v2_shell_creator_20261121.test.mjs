@@ -263,3 +263,10 @@ test('native Combat test suspends menu ambience with or without fullscreen',()=>
  assert.match(shell,/observe\(combatPreview,\{attributes:true,attributeFilter:\['hidden','data-landscape-required'\]\}\)/);
  assert.match(shell,/watcher\?\.disconnect\(\)/);
 });
+
+test('Creator delegates arena authoring to the existing native Combat route only',()=>{
+ const shell=read('shell-entry-v1.js'),creator=read('shell-creator-presentation-v1.mjs');
+ assert.match(shell,/arenas:\{label:"Bibliothèque d’arènes",path:"vendor\/combat-lab\/examples\/dom-demo\/arena-library-v1\.html",family:"combat"\}/);
+ assert.match(creator,/root\.GensCaptureV2\?\.open\?\.\('arenas'\)/);
+ assert.doesNotMatch(creator,/createPersonalArenaLibraryV1|gensrpg-combat-personal-arenas-v1|selectTerrainCombatArenaV1/);
+});

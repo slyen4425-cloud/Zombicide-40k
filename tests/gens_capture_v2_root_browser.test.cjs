@@ -108,6 +108,27 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
    'Carte du monde and native Terrain 2.5D live in the SAME menu group');
   assert.equal(await page.locator('#gensCaptureV2Root [data-capture-v2-view="explore"]').count(),0,
    'the old duplicate Exploration 2.5D entry must be gone');
+  // The Creator must enter the real native arena owner; exercise the actual
+  // image decoder, IndexedDB and a reopen of that same owner.
+  await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
+  const arenaButton=page.getByRole('button',{name:'Ouvrir la bibliothèque d’arènes',exact:true});
+  const arenaSummary=page.locator('#gensCaptureV2Root .captureCreatorGroup > summary').filter({hasText:'Bibliothèque d’arènes'});
+  await arenaSummary.tap();
+  await arenaButton.tap();
+  const arenaFrame=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="combat"]');
+  await arenaFrame.getByRole('heading',{name:'Bibliothèque d’arènes',exact:true}).waitFor({timeout:25000});
+  const arenaImage=new PNG({width:320,height:180});
+  for(let i=0;i<arenaImage.data.length;i+=4){arenaImage.data[i]=48;arenaImage.data[i+1]=105;arenaImage.data[i+2]=83;arenaImage.data[i+3]=255;}
+  await arenaFrame.locator('#files').setInputFiles({name:'arene-recette.png',mimeType:'image/png',buffer:PNG.sync.write(arenaImage)});
+  await arenaFrame.locator('#import').tap();
+  await arenaFrame.locator('#status').getByText('1 ajoutée(s), 0 déjà présente(s).',{exact:true}).waitFor({timeout:25000});
+  await arenaFrame.getByRole('textbox',{name:'Nom de arene recette',exact:true}).waitFor();
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
+  await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
+  if(await arenaSummary.locator('..').getAttribute('open')===null)await arenaSummary.tap();
+  await arenaButton.tap();
+  await arenaFrame.getByRole('textbox',{name:'Nom de arene recette',exact:true}).waitFor({timeout:25000});
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   // Real Creator -> persisted appearance -> live menu -> native Adventure.
   await page.locator('#gensCaptureV2Root > nav [data-capture-v2-menu="creator"]').tap();
   const themeEditor=page.locator('#gensCaptureV2Root .captureThemeEditor');

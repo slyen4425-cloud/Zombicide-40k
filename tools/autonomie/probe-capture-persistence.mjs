@@ -179,6 +179,71 @@ try{
  assert.ok(importedWorld.areas.flatMap(a=>a.actors||[]).some(a=>a.id===fixture.actorId),'UI roundtrip lost actor placement');
  // World JSON does not carry the separately stored NPC image bundle.
  result.checks.worldAssemblerUiImportSurvivesRestart=true;
+ // First real runtime baseline: native Exploration play, with a test world
+ // containing its restored NPC and media. No changes to the game or user data.
+ result.performance={schema:'gensrpg-exploration-runtime-baseline-v1',
+  scope:'headless CI, small native world, idle requestAnimationFrame cadence; not GPU/device FPS, combat, or a performance acceptance threshold',
+  environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
+ const perf=result.performance;
+ await context.close();context=null;
+ page=await launch(restoreProfile);
+ try{
+  await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,uiName,{timeout:20000});
+  const started=Date.now();
+  await Promise.all([page.waitForURL('**/play.html*',{timeout:30000}),page.locator('#world-play-open').click()]);
+  await page.locator('#play-new').waitFor({state:'visible',timeout:20000});
+  await page.waitForFunction(()=>!document.querySelector('#play-new')?.disabled,null,{timeout:20000});
+  perf.playMenuReadyMs=Date.now()-started;
+  const launchAt=Date.now();
+  await Promise.all([page.waitForURL('**/sculpt-lab.html?play=1*',{timeout:30000}),page.locator('#play-new').click()]);
+  await page.waitForFunction(id=>{
+   const p=window.__sculptPlayProbe?.();
+   const c=document.querySelector('#sculpt-canvas');
+   return p?.active&&p.playing&&p.actor&&p.worldId===id&&p.heroVisualPrepared&&c?.width>0&&c?.height>0&&
+    !document.documentElement.classList.contains('sculpt-play-booting')&&
+    !document.body.classList.contains('sculpt-play-unavailable');
+  },uiName,{timeout:70000});
+  perf.nativePlayReadyMs=Date.now()-launchAt;
+  perf.runtime=await page.evaluate(async()=>{
+   const p=window.__sculptPlayProbe();
+   const c=document.querySelector('#sculpt-canvas');
+   const intervals=[];const longTasks=[];
+   let observer;
+   if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+    observer=new PerformanceObserver(list=>{for(const e of list.getEntries())longTasks.push(e.duration)});
+    observer.observe({entryTypes:['longtask']});
+   }
+   const start=performance.now();
+   await new Promise(resolve=>{
+    let last=null,done=false;
+    const finish=()=>{if(!done){done=true;resolve();}};
+    const timer=setTimeout(finish,4500);
+    function frame(t){
+     if(done)return;
+     if(last!==null)intervals.push(t-last);
+     last=t;
+     if(performance.now()-start>=3000){clearTimeout(timer);finish();}
+     else requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+   });
+   for(const e of observer?.takeRecords()??[])longTasks.push(e.duration);
+   observer?.disconnect();
+   const sorted=[...intervals].sort((a,b)=>a-b);
+   const percentile=q=>sorted.length?Number(sorted[Math.floor((sorted.length-1)*q)].toFixed(2)):null;
+   const resources=performance.getEntriesByType('resource');
+   return {worldId:p.worldId,areaId:p.areaId,canvas:{width:c.width,height:c.height},
+    frameIntervals:sorted.length,p50Ms:percentile(.5),p95Ms:percentile(.95),p99Ms:percentile(.99),
+    over33Ms:intervals.filter(x=>x>33.33).length,longTasksSupported:!!observer,
+    longTaskCount:observer?longTasks.length:null,longTaskTotalMs:observer?Math.round(longTasks.reduce((a,b)=>a+b,0)):null,
+    resourceCount:resources.length,transferBytes:resources.reduce((a,e)=>a+(e.transferSize||0),0)};
+  });
+  assert.ok(perf.runtime.frameIntervals>=10,'Insufficient runtime frame samples');
+  perf.status='measured';
+  result.checks.nativeExplorationRuntimeBaseline=true;
+ }catch(error){
+  perf.status='failed';perf.error=String(error);throw error;
+ }
  result.passed=true;
 }catch(e){result.error=String(e);process.exitCode=1;}
 finally{

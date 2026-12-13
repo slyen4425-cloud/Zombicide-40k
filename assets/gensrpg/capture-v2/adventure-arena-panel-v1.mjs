@@ -53,7 +53,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null,championIdentity=null,resolveChampionVisual=null}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -191,7 +191,9 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
    }else if(request.phase==='won'&&request.challenger===room.userId){
     const message=document.createElement('p');message.textContent='Victoire ! Choisis ta défense pour devenir champion.';group.append(message);
     picker(group,request.eligibleTeam,[],async ids=>{
-     await transport.arenaClaim(request.challengeId,ids);
+     const identity=championIdentity?await championIdentity():null;
+     if(!current())return;
+     await transport.arenaClaim(request.challengeId,ids,identity);
      announceVerdict('claimed',request);
     },'Enregistrer la défense et prendre le titre');
    }else if(['ai','live'].includes(request.phase)&&
@@ -206,6 +208,12 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   if(!data.titles.length)view.append(document.createTextNode('Aucun titre attribué dans ce monde.'));
   for(const title of data.titles){
    const group=section(title.buildingId+' · '+title.champion);
+   const visual=resolveChampionVisual?.(title.officialHeroId);
+   if(visual?.portrait){
+    const img=document.createElement('img');img.src=visual.portrait;img.alt='Portrait de '+title.champion;
+    img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:contain;vertical-align:middle';
+    img.addEventListener('error',()=>img.remove(),{once:true});group.append(img);
+   }
    const deadline=new Date(title.protectedUntil);
    group.append(document.createTextNode(deadline.getTime()>Date.parse(data.serverTime)
     ?'Protégée jusqu’au '+deadline.toLocaleString('fr-FR'):'Protection terminée'));

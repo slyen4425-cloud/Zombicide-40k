@@ -171,8 +171,13 @@
  padding:10px 18px;font-size:clamp(12px,2vw,17px);
  text-align:center;pointer-events:none
 }
-#gensCaptureV2Root[data-native-loading="true"] > .gensCaptureV2NativeBar{
+/* A slow external editor load must remain cancellable. Live Adventure
+   retains its existing uninterrupted transition and combat HUD rules. */
+#gensCaptureV2Root[data-view="adventure"][data-native-loading="true"] > .gensCaptureV2NativeBar{
  display:none!important
+}
+#gensCaptureV2Root:not([data-view="adventure"])[data-native-loading="true"] > .gensCaptureV2NativeBar{
+ display:flex;z-index:102
 }
 
 

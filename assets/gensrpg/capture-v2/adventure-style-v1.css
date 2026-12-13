@@ -867,3 +867,8 @@ body[data-capture-theme-fields~="customFont"] :is(:is(#adventure-play-menu,#adve
 body[data-capture-theme-text-effect=fire] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) :is(button,h2,h3,h4,p,label),#adventure-start-tabs[data-capture-theme-text-effect=fire] button{text-shadow:0 -1px 2px #fff3a1,0 -3px 5px #ff9a22,0 -6px 9px #e52d13}
 body[data-capture-theme-text-effect=glow] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) :is(button,h2,h3,h4,p,label),#adventure-start-tabs[data-capture-theme-text-effect=glow] button{text-shadow:0 0 7px currentColor}
 body[data-capture-theme-text-effect=shadow] :is(#adventure-play-menu,#adventure-play-sheet,#adventure-merchant-dialog,#adventure-result-dialog,#adventure-starter-picker) :is(button,h2,h3,h4,p,label),#adventure-start-tabs[data-capture-theme-text-effect=shadow] button{text-shadow:1px 2px 3px #000}
+
+/* Preserve the current reading position when the stat sheet is refreshed. */
+#adventure-sheet-content{overflow-anchor:none}
+#adventure-stat-caps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#adventure-stat-caps label{display:grid;gap:4px}

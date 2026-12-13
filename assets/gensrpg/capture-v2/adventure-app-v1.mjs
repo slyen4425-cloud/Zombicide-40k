@@ -1701,7 +1701,7 @@ function showAdventureCombatResult({session,award}){
  if(!dialog.open)dialog.showModal();
  $('adventure-result-close').focus();
 }
-$('adventure-open-arenas').addEventListener('click',guarded(()=>{
+$('adventure-open-arenas').addEventListener('click',guarded(async()=>{
  const session=store.load();
  if(session.status!=='playing')return;
  const root=$('adventure-arena-management');

@@ -1,7 +1,7 @@
 // Monster Capture module: native Exploration storage owners, disposable profile; Monster Invoc reference fixture only.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {mkdtemp,rm,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -9,11 +9,11 @@ import {chromium} from 'playwright';
 const root=resolve(process.argv[2]||'_site');
 const report=resolve(process.argv[3]||'offline-capture-persistence.json');
 const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
-let restoreProfile;
+let restoreProfile,uiImportProfile;
 const origin='http://127.0.0.1:18766';
 const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
-const result={scope:'Monster Capture; native world and NPC image storage; separate JSON and NPC bundle restore with fixture-only relink; not full universe backup, end-to-end UI, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
+const result={scope:'Monster Capture; native world and NPC image storage; separate JSON and NPC bundle restore with fixture-only relink; plus native world assembler UI rename/export/import; not full universe backup, full editor coverage, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
 let context;
 const bump=k=>result.blocked[k]=(result.blocked[k]||0)+1;
 async function launch(profileDir=profile){
@@ -138,6 +138,47 @@ try{
  expectedWorld.areas.flatMap(a=>a.actors||[]).find(a=>a.id===fixture.actorId).actorDefinitionId=restored.npcId;
  assert.deepEqual(JSON.parse(restored.worldJson),expectedWorld);
  result.checks.nativeJsonAndNpcBundleRestoreWithExplicitRelink=true;
+ // Exercise the actual UI (not just the storage API). Reopen the restored
+ // profile so the assembler reads the document committed above.
+ await context.close();context=null;
+ page=await launch(restoreProfile);
+ const uiName='offline-ui-'+fixture.worldId;
+ await page.waitForFunction(id=>document.querySelector('#world-name')?.value===id,fixture.worldId,{timeout:20000});
+ await page.locator('#world-name').fill(uiName);
+ await page.locator('#world-name').press('Tab');
+ await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('Monde sauvegardé localement'),null,{timeout:20000});
+ await context.close();context=null;
+ page=await launch(restoreProfile);
+ await page.waitForFunction(id=>document.querySelector('#world-name')?.value===id,uiName,{timeout:20000});
+ result.checks.worldAssemblerUiRenameSurvivesRestart=true;
+ await page.locator('details.world-file-actions > summary').click();
+ const downloadPromise=page.waitForEvent('download',{timeout:20000});
+ await page.locator('#export-world').click();
+ const download=await downloadPromise;
+ const exportPath=join(restoreProfile,'ui-export.world.json');
+ await download.saveAs(exportPath);
+ const uiExport=await readFile(exportPath,'utf8');
+ assert.ok(uiExport.includes(uiName),'UI export did not contain edited world ID');
+ result.checks.worldAssemblerUiExportDownload=true;
+ await context.close();context=null;
+ uiImportProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-ui-import-'));
+ page=await launch(uiImportProfile);
+ await page.waitForFunction(()=>!!document.querySelector('#world-name')?.value,null,{timeout:20000});
+ await page.locator('#import-world').setInputFiles({name:'ui-export.world.json',mimeType:'application/json',buffer:Buffer.from(uiExport)});
+ await page.waitForFunction(id=>document.querySelector('#world-name')?.value===id,uiName,{timeout:20000});
+ await page.waitForFunction(()=>document.querySelector('#save-state')?.textContent.includes('Monde sauvegardé localement'),null,{timeout:20000});
+ await context.close();context=null;
+ page=await launch(uiImportProfile);
+ await page.waitForFunction(id=>document.querySelector('#world-name')?.value===id,uiName,{timeout:20000});
+ const importedWorld=await page.evaluate(async()=>{
+  const {openWorldDocumentReleaseAccessV1}=await import('./src/storage/world-document-release-access-v1.js');
+  const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+  return await access.readDraft();
+ });
+ assert.equal(importedWorld.id,uiName);
+ assert.ok(importedWorld.areas.flatMap(a=>a.actors||[]).some(a=>a.id===fixture.actorId),'UI roundtrip lost actor placement');
+ // World JSON does not carry the separately stored NPC image bundle.
+ result.checks.worldAssemblerUiImportSurvivesRestart=true;
  result.passed=true;
 }catch(e){result.error=String(e);process.exitCode=1;}
 finally{
@@ -145,6 +186,7 @@ finally{
  server.kill();
  await rm(profile,{recursive:true,force:true});
  if(restoreProfile)await rm(restoreProfile,{recursive:true,force:true});
+ if(uiImportProfile)await rm(uiImportProfile,{recursive:true,force:true});
  await writeFile(report,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));
 }

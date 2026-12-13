@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createAdventureSessionV1,SHOWCASE_ADVENTURE_RULES_V1} from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
+import {createAdventureSessionV1,SHOWCASE_ADVENTURE_RULES_V1,normalizeAdventureRulesV1,allocateAdventureStatPointsV1} from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
 import {adventurePlaySheetSnapshotV1} from '../assets/gensrpg/capture-v2/adventure-play-sheet-v1.mjs';
 import {publishedCapturePortraitUrlV1} from '../assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs';
 const published=[{id:'lumilo',name:'Lumilo',skills:[{state:'ready'}],
@@ -126,4 +126,30 @@ test('native Play enters Capture-owned fullscreen from a tap and keeps Sac and t
   'Capture HUD is visible in exploration, not native Combat');
  assert.match(app,/adventure-fullscreen'\)\.addEventListener\('click'/,
   'browser fullscreen must remain an explicit player choice');
+});
+
+test('optional allocation ceilings belong to the same AdventureRules and reject new excess investment without deleting existing points',()=>{
+ const original=save();
+ const rules=normalizeAdventureRulesV1({...original.rules,progression:{...original.rules.progression,statAllocationCaps:{speed:5,health:0}}});
+ assert.deepEqual(rules.progression.statAllocationCaps,{speed:5,health:0});
+ assert.throws(()=>normalizeAdventureRulesV1({...rules,progression:{...rules.progression,statAllocationCaps:{speed:-1}}}),/statAllocationCaps/);
+ const session={...original,rules};
+ const alloc=(state,statId,points)=>allocateAdventureStatPointsV1({session:state,registry,statId,points,now:'2026-11-05T14:01:00Z'});
+ const changed=alloc(session,'speed',5);
+ assert.equal(changed.party.active.statAllocations.speed,5);
+ assert.equal(changed.party.active.statAllocations.health,3,'old investment is preserved');
+ assert.throws(()=>alloc(changed,'speed',1),/Plafond/);
+ assert.throws(()=>alloc(changed,'health',1),/Plafond/);
+ const sheet=adventurePlaySheetSnapshotV1({session:changed,bestiaryCards:published,statRegistry:registry});
+ assert.equal(sheet.creature.stats.find(x=>x.id==='speed').allocationCap,5);
+ assert.equal(sheet.creature.availablePoints,12);
+ assert.equal(original.party.active.statAllocations.speed,undefined);
+ assert.equal(normalizeAdventureRulesV1(original.rules).progression.statAllocationCaps,undefined);
+});
+test('allocation controls stay capped and the native sheet preserves scroll and keyboard focus on refresh',()=>{
+ const read=p=>readFileSync(new URL('../assets/gensrpg/capture-v2/'+p,import.meta.url),'utf8');
+ assert.match(read('adventure.html'),/id="adventure-stat-caps"/);
+ assert.match(read('adventure-play-sheet-view-v1.mjs'),/stat\.allocated\+count>stat\.allocationCap/);
+ assert.match(read('adventure-app-v1.mjs'),/host\.scrollTop=scroll;dialog\.scrollTop=dialogScroll/);
+ assert.match(read('adventure-app-v1.mjs'),/focus\(\{preventScroll:true\}\)/);
 });

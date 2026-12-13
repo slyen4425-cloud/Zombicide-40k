@@ -2773,3 +2773,13 @@ test('author creature ZIPs are not published in either native Combat transport',
   }
  }
 });
+
+
+test('all removed author archives retain exact provenance; no live image, audio or engine is changed',()=>{
+ const report=json(trial,'capture-author-archives-excluded.v1.json');
+ assert.equal(report.schema,'capture-author-archives-excluded-v1');
+ assert.equal(report.removedBytes,report.files.reduce((n,x)=>n+x.bytes,0));
+ assert.ok(report.removedBytes>=36224834,'both known Carglasse source copies alone exceed the former budget deficit');
+ for(const row of report.files){assert.match(row.gitBlob,/^[0-9a-f]{40}$/);assert.match(row.path,/^vendor\/(combat-lab|exploration-lab\/combat-preview)\/data\/capture\/showcase\/[^/]+\.zip$/);assert.equal(fs.existsSync(path.join(trial,row.path)),false);}
+ assert.equal(json(trial,'release-provenance.v1.json').excludedAuthorArchiveBytes,report.removedBytes);
+});

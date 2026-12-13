@@ -9,6 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {assertOfficialMainHistoryPin} from './verify_official_main_pin.mjs';
 import {stageOfficialCaptureEncounterBridge} from './stage_capture_v2_encounter_bridge.mjs';
+import {excludeCaptureAuthorArchives} from './exclude_capture_author_archives.mjs';
 import {releasePreviewPwaForCommit,enableAutomaticPreviewActivation} from './capture_v2_pwa_release.mjs';
 
 const [sourceArg,combatArg,explorationArg,siteArg,visualsArg]=process.argv.slice(2);
@@ -603,8 +604,10 @@ for(const name of sourceOnlyShowcaseArchives){
 }
 console.log('GENSRPG_AUTHOR_ARCHIVES_OMITTED_BYTES',savedArchiveBytes);
 
+const excludedAuthorArchiveBytes=excludeCaptureAuthorArchives({trial,combat});
 const provenance={
   schema:'gensrpg-capture-v2-isolated-pages-preview-v1',
+  excludedAuthorArchiveBytes,
   publicPath:previewPin.publicPath,
   publisherCommit,
   source:{repository:'slyen4425-cloud/Zombicide-40k',

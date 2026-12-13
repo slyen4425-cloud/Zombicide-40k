@@ -657,12 +657,12 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
- assert.equal(pins.combat.certifiedCiRun,48918093413);
+ assert.equal(pins.combat.sha,'311e2db3a5db558fae443c3b17a46f37feb086bd');
+ assert.equal(pins.combat.certifiedCiRun,49089516558);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'548a1d12cf8b4907bc954069d398b66ffcc18bd7');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,48915372880);
+ assert.equal(previewPin.officialVisuals.sha,'4bb92c835857b2c8e06868821fd5b3b03ff4666d');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,49080508978);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -670,10 +670,10 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
- assert.equal(source.combat.certifiedCiRun,48918093413);
+ assert.equal(source.combat.sha,'311e2db3a5db558fae443c3b17a46f37feb086bd');
+ assert.equal(source.combat.certifiedCiRun,49089516558);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'548a1d12cf8b4907bc954069d398b66ffcc18bd7');
+ assert.equal(previewPin.officialVisuals.sha,'4bb92c835857b2c8e06868821fd5b3b03ff4666d');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -877,7 +877,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
+ assert.equal(pinned.combat.sha,'311e2db3a5db558fae443c3b17a46f37feb086bd');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -975,7 +975,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
+ assert.equal(pins.combat.sha,'311e2db3a5db558fae443c3b17a46f37feb086bd');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1076,10 +1076,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,613);
+ assert.equal(catalog.counts.assets,629);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,333);
+ assert.equal(catalog.counts.sprites,349);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
@@ -1482,7 +1482,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(source.exploration.sha,'bb8f714707bdc7e11ea8c34f72359f48789ef42a');
  assert.equal(source.exploration.certifiedCiRun,49089572595);
- assert.equal(source.combat.sha,'09dad4186dedc52b1b37f0b3ba19afada016a32a');
+ assert.equal(source.combat.sha,'311e2db3a5db558fae443c3b17a46f37feb086bd');
 });
 
 
@@ -2195,7 +2195,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'ce6ce75de698c2742501787348ac3901a855857e','exact certified catalog retains all 605 prior entries and adds 8 Carglasse assets');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'147306a00fe8409d9bcf697c4a9b8c7d943e554c','exact certified catalog retains 613 previous entries and adds 16 Vipfer/Krakenor assets');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -2603,4 +2603,164 @@ test('native interior envelope, moved doors and relief materials are transported
  const html=read(trial,root+'sculpt-lab.html').toString('utf8');
  for(const id of ['wall-levels','room-exits','room-door-warning','room-top','room-flank','room-art','room-art-selected','room-lift','room-lift-value','interior-door-south','object-mount-wall','room-art-drag','actor-shadow-details','actor-shadow-enabled','actor-shadow-width','actor-shadow-height','actor-shadow-x','actor-shadow-y','actor-shadow-opacity','actor-shadow-reset','room-verify','sculpt-round-column','sculpt-round-cave'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(read(trial,root+'src/builder/sculpt-world-interior-floors-v1.js').toString('utf8'),/export function worldInteriorHouseDoors/);
+});
+
+
+test('Vipfer and Krakenor: all sixteen exact author media, twelve combat slots and four sounds travel from certified owners',()=>{
+ const lib='vendor/exploration-lab/capture-assets/';
+ const cat=json(trial,lib+'data/assets/catalog/global-visual-assets.v1.json');
+ const entries=[
+  {
+    "id": "pack:capture:creature-vipfer-attack-opponent-strip-v1",
+    "file": "capture/creatures/vipfer/animations/attack/opponent/vipfer-attack-opponent.png",
+    "blob": "2ee1bc602221c9ede554026e0ba687e3853adfa6",
+    "count": 25,
+    "ms": 70,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-vipfer-idle-opponent-strip-v1",
+    "file": "capture/creatures/vipfer/animations/idle/opponent/vipfer-idle-opponent.png",
+    "blob": "ea9a879ded0ca61f4ca3df1d714d30b102c8bf81",
+    "count": 25,
+    "ms": 100,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-vipfer-ko-opponent-webp-v1",
+    "file": "capture/creatures/vipfer/animations/ko/opponent/vipfer-ko-opponent.webp",
+    "blob": "36c54206970dda80aa5606bf006691e8705e824d",
+    "count": 1,
+    "ms": null,
+    "ko": true
+  },
+  {
+    "id": "pack:capture:creature-vipfer-movement-opponent-strip-v1",
+    "file": "capture/creatures/vipfer/animations/movement/opponent/vipfer-movement-opponent.png",
+    "blob": "871968f512cb0ab81bbbbbd9377a2d767bf73260",
+    "count": 24,
+    "ms": 60,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-vipfer-attack-player-strip-v1",
+    "file": "capture/creatures/vipfer/animations/attack/player/vipfer-attack-player.png",
+    "blob": "befbee4607291b7dde7991725d7d63f9e8384aab",
+    "count": 25,
+    "ms": 70,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-vipfer-idle-player-strip-v1",
+    "file": "capture/creatures/vipfer/animations/idle/player/vipfer-idle-player.png",
+    "blob": "2b53e56d3cc95d5963b346efd9a5c350b160afca",
+    "count": 25,
+    "ms": 100,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-vipfer-ko-player-webp-v1",
+    "file": "capture/creatures/vipfer/animations/ko/player/vipfer-ko-player.webp",
+    "blob": "8a67212600190eaf9be7eaf90c561e4f654b3253",
+    "count": 1,
+    "ms": null,
+    "ko": true
+  },
+  {
+    "id": "pack:capture:creature-vipfer-movement-player-strip-v1",
+    "file": "capture/creatures/vipfer/animations/movement/player/vipfer-movement-player.png",
+    "blob": "c7c06fd2d1536f241970290d519fecfa8ae4945a",
+    "count": 24,
+    "ms": 60,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-attack-opponent-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/attack/opponent/pieuvre-attack-opponent.png",
+    "blob": "4cfc60ee550fbafd4dca7b807c762972b54fa162",
+    "count": 25,
+    "ms": 50,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-idle-opponent-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/idle/opponent/pieuvre-idle-opponent.png",
+    "blob": "4a2ab5a66ca8c39236e7d92866fac8e43651dda5",
+    "count": 25,
+    "ms": 100,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-ko-opponent-webp-v1",
+    "file": "capture/creatures/pieuvre/animations/ko/opponent/pieuvre-ko-opponent.webp",
+    "blob": "c7a4cb3eabbfb6b7bc3c821f3042ab675d45fdc7",
+    "count": 1,
+    "ms": null,
+    "ko": true
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-movement-opponent-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/movement/opponent/pieuvre-movement-opponent.png",
+    "blob": "afee1977c6e0c7ef32a56d44cd65687227f503db",
+    "count": 24,
+    "ms": 60,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-attack-player-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/attack/player/pieuvre-attack-player.png",
+    "blob": "bdf6675be18ca556f62c991a567ffb98e2a24855",
+    "count": 25,
+    "ms": 50,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-idle-player-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/idle/player/pieuvre-idle-player.png",
+    "blob": "4b1934612211dea9b51a86d1ac24a07c968e4460",
+    "count": 25,
+    "ms": 100,
+    "ko": false
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-ko-player-webp-v1",
+    "file": "capture/creatures/pieuvre/animations/ko/player/pieuvre-ko-player.webp",
+    "blob": "58e3b5143a7f176f9a36f2a3d11e076f15aa6e0b",
+    "count": 1,
+    "ms": null,
+    "ko": true
+  },
+  {
+    "id": "pack:capture:creature-pieuvre-movement-player-strip-v1",
+    "file": "capture/creatures/pieuvre/animations/movement/player/pieuvre-movement-player.png",
+    "blob": "af00325172faa10c89fc8dfd55ab4e995078a277",
+    "count": 24,
+    "ms": 60,
+    "ko": false
+  }
+];
+ for(const e of entries){
+  const matches=cat.assets.filter(a=>a.id===e.id);assert.equal(matches.length,1,e.id);
+  const a=matches[0];assert.equal(a.resource.file,e.file);assert.equal(a.resource.frameCount,e.count);
+  const b=read(trial,lib+'assets/library/'+e.file);
+  assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),e.blob,e.id);
+  if(e.ko)assert.ok(!a.compatibility.uses.includes('combat'));else{assert.ok(a.compatibility.uses.includes('combat'));assert.equal(a.resource.frameMs,e.ms);assert.equal(b.readUInt32BE(16),512*e.count);assert.equal(b.readUInt32BE(20),512);}
+ }
+ for(const owner of ['vendor/combat-lab/','vendor/exploration-lab/combat-preview/']){
+  for(const [id,slug,sound] of [['Vipfer','vipfer','vipfer-a399c85e'],['crea_mer_3','pieuvre','pieuvre-b720d9b2']]){
+   const p=json(trial,owner+'data/capture/showcase/'+id+'.capture-creature-transfer-v1.json').draft.presentation;
+   const v=p.visual;assert.equal(v.idle.mode,'both');
+   assert.equal(v.idle.frontAssetId,'pack:capture:creature-'+slug+'-idle-opponent-strip-v1');
+   assert.equal(v.idle.backAssetId,'pack:capture:creature-'+slug+'-idle-player-strip-v1');
+   for(const [role,kind,side,count] of [['movement','movement','opponent',24],['movementBack','movement','player',24],['rangedAttack','attack','opponent',25],['rangedAttackBack','attack','player',25]]){
+    assert.equal(v[role].assetId,'pack:capture:creature-'+slug+'-'+kind+'-'+side+'-strip-v1');assert.equal(v[role].frameCount,count);
+   }
+   assert.equal(p.audio.attack.assetId,'gensrpg:sound:'+sound);
+  }
+ }
+ const bank='vendor/exploration-lab/combat-preview/';
+ const meta=json(trial,bank+'data/presentation/audio/private-audio-runtime.v1.json');assert.equal(meta.count,213);
+ for(const [id,digest] of [["vipfer-a399c85e","673420d96ea1e9c833da0ba019f3c24c6842895b9782bfe3a2100496779b9bab"],["vipfer-4988316e","8dcef4f6fb433e53f9dae8a663499839a3c492b85acd44b7a26758207e5439a5"],["pieuvre-b720d9b2","6c2fe348dba4f90c830ecf55d16d60b41a0a1350396534988f3a2a6e490b5e39"],["pieuvre-1214f712","066d1b26270c632579c5f6ba324e621067fe32dd742d12f9595eaef71b249868"]]){
+  assert.ok(meta.entries.some(x=>x.assetId==='gensrpg:sound:'+id));assert.equal(sha256(read(trial,bank+'assets/runtime/audio/private-v1/'+id+'.mp3')),digest,id);
+ }
 });

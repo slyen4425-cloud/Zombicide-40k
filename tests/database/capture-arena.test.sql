@@ -63,13 +63,25 @@ select public.gensrpg_capture_arena_verified_result(:'challenge',true,'[{"instan
 reset role;
 do $$begin if exists(select from gensrpg_capture_private.champion_arenas where champion_id is not null) then raise exception 'victoire seule a attribué le titre';end if;end$$;
 set local role authenticated;
-select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1']) as until \gset
+do $$begin
+ begin
+ perform public.gensrpg_capture_arena_claim(current_setting('arena.test_challenge')::uuid,array['frog-1'],'Héros Léa','https://foreign.test/skin.png');
+ raise exception 'URL arbitraire admise';
+ exception when raise_exception then if sqlerrm<>'Modèle officiel invalide' then raise;end if;end;
+end$$;
+select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'],'Héros Léa','hero.official.02_heros_vert') as until \gset
 select public.gensrpg_capture_arena_heartbeat(:'room');
-select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'])=:'until'::timestamptz as same_deadline \gset
+select public.gensrpg_capture_arena_claim(:'challenge',array['frog-1'],'Héros Léa','hero.official.02_heros_vert')=:'until'::timestamptz as same_deadline \gset
 \if :same_deadline
 \else
  select 1/0;
 \endif
+do $$begin
+ begin
+ perform public.gensrpg_capture_arena_claim(current_setting('arena.test_challenge')::uuid,array['frog-1'],'Autre héros','hero.official.01_heros_bleu');
+ raise exception 'Identité modifiée par replay';
+ exception when raise_exception then if sqlerrm<>'Identité du champion déjà enregistrée' then raise;end if;end;
+end$$;
 select set_config('request.jwt.claim.sub','22222222-2222-4222-8222-222222222222',true);
 select * from public.gensrpg_capture_join_room(:'code','Noé');
 select public.gensrpg_capture_report_position(:'room','map','world-fingerprint','hall',1,1,0);
@@ -159,7 +171,7 @@ declare room uuid=current_setting('arena.test_room')::uuid;
  next_title jsonb;
  ids text[]=public.gensrpg_capture_arena_eligible_ids(room);
 begin
- if title->>'champion' is distinct from 'Léa' or title->>'owned' is distinct from 'true' then raise exception 'Champion absent'; end if;
+ if title->>'champion' is distinct from 'Héros Léa' or title->>'officialHeroId' is distinct from 'hero.official.02_heros_vert' or title->>'owned' is distinct from 'true' then raise exception 'Champion absent'; end if;
  perform public.gensrpg_capture_arena_edit_defense(room,(title->>'id')::uuid,1,ids);
  next_title=public.gensrpg_capture_arena_overview(room)->'titles'->0;
  if next_title->'protectedUntil' is distinct from title->'protectedUntil' or jsonb_array_length(next_title->'defense') is distinct from cardinality(ids)
@@ -171,6 +183,7 @@ declare room uuid=current_setting('arena.test_room')::uuid;
  title jsonb=public.gensrpg_capture_arena_overview(room)->'titles'->0;
 begin
  if title->>'owned' is distinct from 'false' or title->>'defense' is not null then raise exception 'Défense privée exposée'; end if;
+ if title->>'champion' is distinct from 'Héros Léa' or title->>'officialHeroId' is distinct from 'hero.official.02_heros_vert' then raise exception 'Identité du champion non partagée'; end if;
  begin
  perform public.gensrpg_capture_arena_edit_defense(room,(title->>'id')::uuid,2,array['frog-2']);
  raise exception 'Modification étrangère';

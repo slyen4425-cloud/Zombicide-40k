@@ -1,0 +1,102 @@
+// Monster Invoc only: real published Exploration storage owners, disposable profile.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {mkdtemp,rm,writeFile} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join,resolve} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+const root=resolve(process.argv[2]||'_site');
+const report=resolve(process.argv[3]||'offline-capture-persistence.json');
+const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
+const origin='http://127.0.0.1:18766';
+const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
+const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
+const result={scope:'Monster Invoc; native world and NPC image storage; not end-to-end UI import, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
+let context;
+const bump=k=>result.blocked[k]=(result.blocked[k]||0)+1;
+async function launch(){
+ context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:'block',viewport:{width:1280,height:720}});
+ await context.route('**/*',async route=>{
+  const u=new URL(route.request().url());
+  if(/^https?:$/.test(u.protocol)&&u.origin!==origin){bump(u.origin);return route.abort('internetdisconnected');}
+  return route.continue();
+ });
+ await context.routeWebSocket('**/*',ws=>{bump(new URL(ws.url()).origin);ws.close();});
+ const page=context.pages()[0]||await context.newPage();
+ page.on('pageerror',e=>result.pageErrors.push(e.message));
+ const response=await page.goto(origin+base+'world-assembler.html',{waitUntil:'domcontentloaded',timeout:45000});
+ assert.equal(response?.status(),200);
+ return page;
+}
+try{
+ await new Promise((ok,fail)=>{
+  const t=setTimeout(()=>fail(Error('Local server startup timeout')),10000);
+  server.once('error',e=>{clearTimeout(t);fail(e);});
+  server.once('exit',c=>{clearTimeout(t);fail(Error('Local server exited '+c));});
+  server.stdout.on('data',d=>{if(String(d).includes('Local release only:')){clearTimeout(t);ok();}});
+ });
+ let page=await launch();
+ const fixture=await page.evaluate(async()=>{
+  const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1},
+   {importUserNpcBundleV1},{createUserNpcStoreV1}]=await Promise.all([
+   import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js'),
+   import('./src/actors/user-npc-definition-v1.js'),import('./src/storage/user-npc-store-v1.js')]);
+  const id='npc.user.'+crypto.randomUUID();
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#567';ctx.fillRect(32,16,64,96);
+  const png=canvas.toDataURL('image/png').split(',')[1];
+  const npc={schema:'gensrpg.map-actor-npc.v1',version:1,kind:'wild',name:'Offline test',
+   movement:{mode:'wander',radius:90},dialogue:'Offline',questId:'',trainerTeamId:'',merchantId:'',
+   wildBehavior:{mode:'aggressive',detectionRadius:100,disengageRadius:180,returnHome:true,cooldownSeconds:8},
+   wildCreature:{creatureId:'gorice',level:10,npcInstance:{schema:'capture-npc-opponent-instance-v1',statAllocations:{health:150,speed:20,glace:15,defense:50}}}};
+  const imported=importUserNpcBundleV1(JSON.stringify({
+   schema:'gensrpg-exploration-user-npc-bundle-v1',version:1,
+   definition:{schema:'gensrpg-exploration-user-npc-v1',version:1,id,name:'Offline test',role:'wild',
+    mapVisual:{schemaVersion:1,assetId:id+'.base',role:'npc',animation:{mode:'image'},
+     targetHeight:62,mirrorHorizontal:true,sourceFacingX:-1,anchorOverride:{x:null,y:null},
+     shadow:{enabled:true,widthRatio:.58,heightRatio:.16,opacity:.24},
+     motion:{idleAmplitude:.1,walkAmplitude:3.2,idleFrequency:1.25,walkFrequency:5.4}},
+    npc,assets:[{id:id+'.base',width:128,height:128,mimeType:'image/png',base64:png}]}
+  }));
+  const store=createUserNpcStoreV1();await store.put(imported);
+  const stored=await store.get(id);
+  if(!stored)throw Error('NPC not stored');
+  const world=createBlankWorldBuilderDraft({id:'offline-world-'+crypto.randomUUID(),width:36*28,height:24*21});
+  const area=world.areas.find(a=>a.id===world.initialAreaId);
+  const spawn=area.spawns.find(s=>s.id===world.initialSpawnId);
+  const actorId=crypto.randomUUID();
+  area.actors.push({id:actorId,actorDefinitionId:id,x:spawn.x+70,y:spawn.y,npc:null});
+  const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+  if(!access.durable)throw Error('Durable WorldDocument owner unavailable');
+  await access.saveDraft(world,await access.readDraft());
+  if((await access.readDraft())?.id!==world.id)throw Error('World not committed');
+  return {id,worldId:world.id,actorId,png,stored};
+ });
+ assert.ok(fixture.stored.assets?.some(a=>a.id===fixture.id+'.base'&&a.base64===fixture.png),'image bytes not present in native NPC store');
+ result.checks.nativeWorldAndImageCommitted=true;
+ await context.close();context=null;
+ page=await launch();
+ const reopened=await page.evaluate(async({id,actorId})=>{
+  const [{openWorldDocumentReleaseAccessV1},{createUserNpcStoreV1}]=await Promise.all([
+   import('./src/storage/world-document-release-access-v1.js'),import('./src/storage/user-npc-store-v1.js')]);
+  const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+  if(!access.durable)throw Error('Durable owner unavailable after restart');
+  const world=await access.readDraft();
+  const actor=world?.areas.flatMap(a=>a.actors||[]).find(a=>a.id===actorId);
+  return {worldId:world?.id,actorDefinitionId:actor?.actorDefinitionId,stored:await createUserNpcStoreV1().get(id)};
+ },{id:fixture.id,actorId:fixture.actorId});
+ assert.equal(reopened.worldId,fixture.worldId);
+ assert.equal(reopened.actorDefinitionId,fixture.id);
+ assert.deepEqual(reopened.stored,fixture.stored);
+ assert.ok(reopened.stored.assets.some(a=>a.base64===fixture.png));
+ result.checks.worldPlacementAndImageSurviveBrowserRestart=true;
+ result.passed=true;
+}catch(e){result.error=String(e);process.exitCode=1;}
+finally{
+ if(context)await context.close();
+ server.kill();
+ await rm(profile,{recursive:true,force:true});
+ await writeFile(report,JSON.stringify(result,null,2)+'\n');
+ console.log(JSON.stringify(result,null,2));
+}

@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='4530503da3ad2daa796fc89e664e2c4ce67b140e';
+const certifiedEncouragerExplorationSha='4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'4530503da3ad2daa796fc89e664e2c4ce67b140e',
+ assert.equal(source.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1281,7 +1281,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'2b81ff6276c8185cb1a45c3f3dac39025ada6d14');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,49100876480);
+ assert.equal(pins.exploration.certifiedCiRun,49160047092);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','682ec568158a7b69a7fd687adb08a50ff3523d67'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','b09fd4ee6b136078a0681f83ee1c39ba5fa93d3e'],
@@ -1480,8 +1480,8 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'4530503da3ad2daa796fc89e664e2c4ce67b140e');
- assert.equal(source.exploration.certifiedCiRun,49100876480);
+ assert.equal(source.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7');
+ assert.equal(source.exploration.certifiedCiRun,49160047092);
  assert.equal(source.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
 });
 
@@ -3021,4 +3021,27 @@ test('Feralune ships one mythic shadow creature, five skills, six native animati
  const bundle=json(trial,d.combatEncounterBundle.path);
  assert.equal(bundle.creatureTransfers.filter(x=>x.draft.id==='feralune').length,1);
  for(const root of ['vendor/combat-lab/','vendor/exploration-lab/combat-preview/'])assert.equal(fs.existsSync(path.join(trial,root+'Feralune_animations_originales.zip')),false);
+});
+
+
+test('PWA transports exact official hero refresh owner with twelve unchanged models and no duplicated hero sprites',()=>{
+ const root='vendor/exploration-lab/';
+ const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
+ assert.equal(pins.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7');
+ assert.equal(pins.exploration.certifiedCiRun,49160047092);
+ const gitBlob=bytes=>crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
+ for(const [rel,expected] of Object.entries({
+  'src/actors/hero-editor-v1.js':'c58ddb77c24181016f249e1fa18734a3c065a0ea',
+  'src/actors/official-hero-presets-v1.js':'ae2b0a6c1d6e861fc9bbc25131539b55f68a5134',
+  'src/actors/official-hero-sprite-history-v1.js':'441dc4113ae795d5cfe42c9a5661bc44a5b47298',
+  'src/storage/user-hero-store-v1.js':'b87683c8042962b337f3331e95c840d113c75ead',
+  'assets/exploration/actors/official/catalog.json':'c2c23ea02cf423f8853e708fb619f19c9afee152'
+ }))assert.equal(gitBlob(read(trial,root+rel)),expected,rel);
+ const cat=json(trial,root+'assets/exploration/actors/official/catalog.json');
+ assert.equal(cat.heroes.length,12);
+ const paths=cat.heroes.flatMap(hero=>Object.values(hero.directions).flat());
+ assert.equal(paths.length,576);assert.equal(new Set(paths).size,576);
+ for(const rel of paths)assert.ok(read(trial,root+rel).length>0,rel);
+ assert.equal(pins.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
+ assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
 });

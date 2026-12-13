@@ -9,14 +9,15 @@ import {chromium} from 'playwright';
 const root=resolve(process.argv[2]||'_site');
 const report=resolve(process.argv[3]||'offline-capture-persistence.json');
 const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
+let restoreProfile;
 const origin='http://127.0.0.1:18766';
 const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
-const result={scope:'Monster Capture; native world and NPC image storage; not end-to-end UI import, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
+const result={scope:'Monster Capture; native world and NPC image storage; separate JSON and NPC bundle restore with fixture-only relink; not full universe backup, end-to-end UI, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
 let context;
 const bump=k=>result.blocked[k]=(result.blocked[k]||0)+1;
-async function launch(){
- context=await chromium.launchPersistentContext(profile,{headless:true,serviceWorkers:'block',viewport:{width:1280,height:720}});
+async function launch(profileDir=profile){
+ context=await chromium.launchPersistentContext(profileDir,{headless:true,serviceWorkers:'block',viewport:{width:1280,height:720}});
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url());
   if(/^https?:$/.test(u.protocol)&&u.origin!==origin){bump(u.origin);return route.abort('internetdisconnected');}
@@ -94,12 +95,56 @@ try{
  assert.deepEqual(reopened.stored,fixture.stored);
  assert.ok(reopened.stored.assets.some(a=>a.id===reopened.stored.mapVisual.assetId&&a.base64===fixture.png),'image bytes differ after restart');
  result.checks.worldPlacementAndImageSurviveBrowserRestart=true;
+ // Native JSON world and NPC bundle are separate contracts. Never claim that
+ // the world JSON alone carries the NPC media, or change the real user's data.
+ const backup=await page.evaluate(async id=>{
+  const [{serializeWorldBuilderDraft},{openWorldDocumentReleaseAccessV1},{createUserNpcStoreV1},{exportUserNpcBundleV1}]=await Promise.all([
+   import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js'),
+   import('./src/storage/user-npc-store-v1.js'),import('./src/actors/user-npc-definition-v1.js')]);
+  const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+  return {worldJson:serializeWorldBuilderDraft(await access.readDraft()),
+   npcJson:await exportUserNpcBundleV1(await createUserNpcStoreV1().get(id))};
+ },fixture.id);
+ await context.close();context=null;
+ restoreProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-restore-'));
+ page=await launch(restoreProfile);
+ const restored=await page.evaluate(async({backup,actorId,oldId})=>{
+  const [{importWorldBuilderDocument,serializeWorldBuilderDraft},{openWorldDocumentReleaseAccessV1},
+   {createUserNpcStoreV1},{importUserNpcBundleV1,exportUserNpcBundleV1}]=await Promise.all([
+   import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js'),
+   import('./src/storage/user-npc-store-v1.js'),import('./src/actors/user-npc-definition-v1.js')]);
+  const world=importWorldBuilderDocument(backup.worldJson);
+  const store=createUserNpcStoreV1();
+  const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+  if(!access.durable||await store.get(oldId))throw Error('Restore profile is not isolated');
+  const npc=importUserNpcBundleV1(backup.npcJson);
+  if(npc.id===oldId)throw Error('Native import must mint a new ID');
+  const actor=world.areas.flatMap(a=>a.actors||[]).find(a=>a.id===actorId);
+  if(!actor||actor.actorDefinitionId!==oldId)throw Error('World JSON lost original placement');
+  // Explicit fixture-only relink: native NPC import mints a new identity.
+  // This is not a production whole-universe restore implementation.
+  actor.actorDefinitionId=npc.id;
+  await store.put(npc);
+  await access.saveDraft(world,await access.readDraft());
+  const saved=await access.readDraft();
+  return {worldId:saved.id,actor:saved.areas.flatMap(a=>a.actors||[]).find(a=>a.id===actorId),
+   npcId:npc.id,worldJson:serializeWorldBuilderDraft(saved),
+   npc:JSON.parse(await exportUserNpcBundleV1(await store.get(npc.id))).definition};
+ },{backup,actorId:fixture.actorId,oldId:fixture.id});
+ assert.equal(restored.worldId,fixture.worldId);
+ assert.equal(restored.actor.actorDefinitionId,restored.npcId);
+ assert.ok(restored.npc.assets.some(a=>a.id===restored.npc.mapVisual.assetId&&a.base64===fixture.png),'restored image bytes differ');
+ const expectedWorld=JSON.parse(backup.worldJson);
+ expectedWorld.areas.flatMap(a=>a.actors||[]).find(a=>a.id===fixture.actorId).actorDefinitionId=restored.npcId;
+ assert.deepEqual(JSON.parse(restored.worldJson),expectedWorld);
+ result.checks.nativeJsonAndNpcBundleRestoreWithExplicitRelink=true;
  result.passed=true;
 }catch(e){result.error=String(e);process.exitCode=1;}
 finally{
  if(context)await context.close();
  server.kill();
  await rm(profile,{recursive:true,force:true});
+ if(restoreProfile)await rm(restoreProfile,{recursive:true,force:true});
  await writeFile(report,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));
 }

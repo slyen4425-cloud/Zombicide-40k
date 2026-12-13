@@ -40,7 +40,7 @@ import {createAdventurePortfolioStoreV1} from './adventure-portfolio-store-v1.mj
 import {createCaptureUniverseProjectStoreV1} from './universe-project-store-v1.mjs';
 import {createCaptureUniverseAdventureStorageV1} from './universe-adventure-storage-v1.mjs';
 import {adventureSaveDisplayNameV1} from './adventure-save-list-presentation-v1.mjs';
-import {officialHeroPortraitUrlV1} from './adventure-hero-portrait-v1.mjs';
+import {officialHeroPortraitUrlV1,officialChampionHeroIdV1,championOfficialVisualV1} from './adventure-hero-portrait-v1.mjs';
 import {withSelectedAdventureWorldV1,resolveSelectedAdventureWorldV1,
  activateSelectedAdventureWorldV1,checkAdventureWorldArchiveV1}
  from './adventure-world-choice-v1.mjs';
@@ -1707,11 +1707,30 @@ $('adventure-open-arenas').addEventListener('click',guarded(()=>{
  const root=$('adventure-arena-management');
  if(activeCaptureRoom){
   const room=activeCaptureRoom,dialog=$('adventure-arenas-dialog');
+  if(!officialHeroCatalog){
+   try{
+    const {loadOfficialHeroCatalogV1}=await import('../../../vendor/exploration-lab/src/actors/official-hero-presets-v1.js');
+    officialHeroCatalog=await loadOfficialHeroCatalogV1({baseUrl:OFFICIAL_EXPLORATION_HERO_ROOT});
+   }catch(error){console.warn('Catalogue des champions indisponible',error);}
+  }
+  if(activeCaptureRoom!==room||store.load()?.sessionId!==session.sessionId)return;
   $('adventure-arena-empty').hidden=true;
   $('adventure-play-menu').close();
   dialog.showModal();
   return renderSharedArenas({root,transport:captureRoomTransport,room,session,store,locks:navigator.locks,bestiaryCards:published,world:activePlayingSheet?.world,arenaVisuals,
-   isCurrent:()=>activeCaptureRoom===room&&dialog.open});
+   isCurrent:()=>activeCaptureRoom===room&&dialog.open&&store.load()?.sessionId===session.sessionId,
+   resolveChampionVisual:officialHeroId=>championOfficialVisualV1({officialHeroId,catalog:officialHeroCatalog,rootUrl:OFFICIAL_EXPLORATION_HERO_ROOT}),
+   championIdentity:async()=>{
+    const selected=store.load();
+    if(selected?.sessionId!==session.sessionId)throw Error('La partie a changé.');
+    let heroName=selected.hero?.displayName??null,officialHeroId=null;
+    try{
+     const id=selected.hero?.definitionId;
+     const record=id?await (await officialHeroStore()).get(id):null;
+     if(record){heroName??=record.name;officialHeroId=await officialChampionHeroIdV1({record,catalog:officialHeroCatalog,rootUrl:OFFICIAL_EXPLORATION_HERO_ROOT});}
+    }catch(error){console.warn('Modèle du champion indisponible',error);}
+    return {heroName,officialHeroId};
+   }});
  }
  renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
  $('adventure-arena-empty').hidden=!root.hidden;

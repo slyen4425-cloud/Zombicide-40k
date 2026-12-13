@@ -193,20 +193,22 @@ try{
  // Separate functional media/encounter fixtures from the movement baseline.
  // An aggressive NPC can legitimately pause navigation while a battle is open.
  // Use the canonical world owner and an independent blank world, no mock engine.
- for(const scenario of ['empty','author-forest','author-forest-npc','author-forest-cache']){
- const perfKey=scenario==='empty'?'performance':scenario==='author-forest'?'performanceDense':scenario==='author-forest-npc'?'performancePopulated':'performanceDenseCandidate';
+ for(const scenario of ['empty','author-forest','author-forest-npc','author-forest-stress','author-forest-cache','author-forest-stress-cache']){
+ const stress=scenario.includes('-stress'), candidate=scenario.endsWith('-cache');
+ const npcCount=stress?48:scenario==='author-forest-npc'?24:0;
+ const perfKey=scenario==='empty'?'performance':scenario==='author-forest'?'performanceDense':scenario==='author-forest-npc'?'performancePopulated':scenario==='author-forest-stress'?'performanceStress':scenario==='author-forest-cache'?'performanceDenseCandidate':'performanceStressCandidate';
  result[perfKey]={schema:'gensrpg-exploration-runtime-baseline-v1',scenario,
   scope:'headless CI, isolated native map, zero random encounters, optional peaceful wandering NPCs, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
-  environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
+  environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720},cpuThrottleRate:stress?4:1,throttleScope:'after native startup; Chromium renderer CPU only, not a physical mobile device'},status:'pending'};
  const perf=result[perfKey];
  await context.close();context=null;
- if(scenario==='author-forest-cache')await installPlacementExperiment();
+ if(candidate&&originalPlacementModule===undefined)await installPlacementExperiment();
  if(performanceProfile)await rm(performanceProfile,{recursive:true,force:true});
  performanceProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-performance-'));
  page=await launch(performanceProfile);
  try{
   await page.waitForFunction(()=>!!window.__worldAssemblerProbe?.(),null,{timeout:20000});
-  const fixtureInfo=await page.evaluate(async ({scenario,npcFixture})=>{
+  const fixtureInfo=await page.evaluate(async ({scenario,npcFixture,npcCount})=>{
    const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1}]=await Promise.all([
     import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js')]);
    let world=createBlankWorldBuilderDraft({id:'offline-perf-'+crypto.randomUUID(),width:36*28,height:24*21});
@@ -226,7 +228,7 @@ try{
     world=createWorldBuilderDraft({...world,areas:world.areas.map(a=>({...a,actors:[]}))});
     presetInfo={id:preset.id,name:preset.name};
    }
-   if(scenario==='author-forest-npc'){
+   if(npcCount){
     const [{importUserNpcBundleV1},{createUserNpcStoreV1},{createWorldBuilderDraft}]=await Promise.all([
      import('./src/actors/user-npc-definition-v1.js'),import('./src/storage/user-npc-store-v1.js'),import('./src/builder/world-builder-draft.js')]);
     const definition=structuredClone(npcFixture);
@@ -237,8 +239,9 @@ try{
     const area=world.areas.find(a=>a.id===world.initialAreaId);
     // A deterministic grid in the authored forest, leaving the entry clear.
     // Shared sprite tests many actors rather than texture diversity.
-    const actors=Array.from({length:24},(_,i)=>({id:crypto.randomUUID(),actorDefinitionId:npc.id,
-     x:area.width*(.22+.12*(i%6)),y:area.height*(.18+.19*Math.floor(i/6)),npc:null}));
+    const cols=npcCount===48?8:6,rows=Math.ceil(npcCount/cols);
+    const actors=Array.from({length:npcCount},(_,i)=>({id:crypto.randomUUID(),actorDefinitionId:npc.id,
+     x:area.width*(.22+.60*(i%cols)/(cols-1)),y:area.height*(.18+.57*Math.floor(i/cols)/(rows-1)),npc:null}));
     world=createWorldBuilderDraft({...world,areas:world.areas.map(a=>a.id===area.id?{...a,actors}:a)});
    }
    for(const area of world.areas){area.encounters={...area.encounters,randomEnabled:false};}
@@ -246,16 +249,16 @@ try{
    if(!access.durable)throw Error('Performance fixture storage unavailable');
    await access.saveDraft(world,await access.readDraft());
    const saved=await access.readDraft();
-   if(saved?.id!==world.id||saved.areas.some(a=>a.encounters?.randomEnabled!==false)||saved.areas.reduce((n,a)=>n+a.actors.length,0)!==(scenario==='author-forest-npc'?24:0))throw Error('Invalid performance fixture');
+   if(saved?.id!==world.id||saved.areas.some(a=>a.encounters?.randomEnabled!==false)||saved.areas.reduce((n,a)=>n+a.actors.length,0)!==npcCount)throw Error('Invalid performance fixture');
    const area=saved.areas.find(a=>a.id===saved.initialAreaId);
    return {id:saved.id,preset:presetInfo,area:{id:area.id,width:area.width,height:area.height,objects:area.objects.length,actors:area.actors.length},areas:saved.areas.length};
-  },{scenario,npcFixture:scenario==='author-forest-npc'?fixture.stored:null});
+  },{scenario,npcCount,npcFixture:npcCount?fixture.stored:null});
   const perfWorldId=fixtureInfo.id;
   perf.fixture=fixtureInfo;
   await context.close();context=null;
   page=await launch(performanceProfile);
   await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,perfWorldId,{timeout:20000});
-  if(scenario==='author-forest-cache'){
+  if(candidate){
    perf.cacheParity=await page.evaluate(async()=>{
     const [m,{openWorldDocumentReleaseAccessV1},{objectDefinitionCatalogV1}]=await Promise.all([
      import('./src/world/world-object-placement-model.js'),import('./src/storage/world-document-release-access-v1.js'),
@@ -301,10 +304,16 @@ try{
     !document.body.classList.contains('sculpt-play-unavailable');
   },perfWorldId,{timeout:70000});
   perf.nativePlayReadyMs=Date.now()-launchAt;
-  if(scenario==='author-forest-npc'){
-   await page.waitForFunction(()=>window.__sculptNpcWanderProbe?.().count===24,null,{timeout:20000});
+  if(npcCount){
+   await page.waitForFunction(n=>window.__sculptNpcWanderProbe?.().count===n,npcCount,{timeout:20000});
    perf.npcBefore=await page.evaluate(()=>window.__sculptNpcWanderProbe());
-   assert.equal(perf.npcBefore.count,24,'NPC runtime population mismatch');
+   assert.equal(perf.npcBefore.count,npcCount,'NPC runtime population mismatch');
+  }
+  if(stress){
+   const throttle=await context.newCDPSession(page);
+   await throttle.send('Emulation.setCPUThrottlingRate',{rate:4});
+   // Keep the session attached until this isolated browser closes.
+   await page.waitForTimeout(1000);
   }
   perf.encounterBefore=await page.evaluate(()=>window.__sculptEncounterProbe?.());
   assert.ok(!perf.encounterBefore?.pending,'Encounter already pending in performance fixture');
@@ -421,7 +430,7 @@ try{
   movement.displacement=Math.hypot(movement.after.x-before.player.x,movement.after.y-before.player.y);
   movement.keyEvents=await page.evaluate(()=>window.__offlineMovementKeyEvents);
   perf.movement=movement;
-  if(scenario==='author-forest-npc')perf.npcAfter=await page.evaluate(()=>window.__sculptNpcWanderProbe());
+  if(npcCount)perf.npcAfter=await page.evaluate(()=>window.__sculptNpcWanderProbe());
   perf.encounterAfter=await page.evaluate(()=>window.__sculptEncounterProbe?.());
   assert.ok(!perf.encounterAfter?.pending,'Encounter interrupted movement measurement');
   // Sampled JS self-time only, not GPU time or inclusive wall time.
@@ -433,9 +442,9 @@ try{
    .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
   assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
   assert.ok(movement.displacement>5,'Movement fixture did not actually move');
-  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':scenario==='author-forest'?'nativeExplorationDenseMovementBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedMovementBaseline':'nativeExplorationCacheCandidateMovement']=true;
+  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':scenario==='author-forest'?'nativeExplorationDenseMovementBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedMovementBaseline':scenario==='author-forest-stress'?'nativeExplorationStressMovementBaseline':scenario==='author-forest-cache'?'nativeExplorationCacheCandidateMovement':'nativeExplorationStressCacheCandidateMovement']=true;
   perf.status='measured';
-  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':scenario==='author-forest'?'nativeExplorationDenseRuntimeBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedRuntimeBaseline':'nativeExplorationCacheCandidateRuntime']=true;
+  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':scenario==='author-forest'?'nativeExplorationDenseRuntimeBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedRuntimeBaseline':scenario==='author-forest-stress'?'nativeExplorationStressRuntimeBaseline':scenario==='author-forest-cache'?'nativeExplorationCacheCandidateRuntime':'nativeExplorationStressCacheCandidateRuntime']=true;
  }catch(error){
   perf.status='failed';perf.error=String(error);throw error;
  }

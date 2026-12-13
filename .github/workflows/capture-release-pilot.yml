@@ -65,3 +65,8 @@ jobs:
           gh release download "$tag" --dir "${RUNNER_TEMP}/downloaded" --pattern 'manifest.json' --pattern 'monster-capture-lunaire-pilot.zip'
           cmp "${RUNNER_TEMP}/pilot/manifest.json" "${RUNNER_TEMP}/downloaded/manifest.json"
           python tools/build_capture_release_pilot.py --verify --output "${RUNNER_TEMP}/downloaded"
+      - name: Probe browser download from the PWA origin
+        run: |
+          npm install --prefix "${RUNNER_TEMP}/release-probe" --no-save --no-package-lock playwright@1.57.0
+          "${RUNNER_TEMP}/release-probe/node_modules/.bin/playwright" install --with-deps chromium
+          NODE_PATH="${RUNNER_TEMP}/release-probe/node_modules" node tools/probe_capture_release_browser.cjs "${RUNNER_TEMP}/downloaded/manifest.json"

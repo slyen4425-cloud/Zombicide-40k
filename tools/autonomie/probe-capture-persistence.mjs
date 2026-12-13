@@ -182,27 +182,49 @@ try{
  // Separate functional media/encounter fixtures from the movement baseline.
  // An aggressive NPC can legitimately pause navigation while a battle is open.
  // Use the canonical world owner and an independent blank world, no mock engine.
- result.performance={schema:'gensrpg-exploration-runtime-baseline-v1',
-  scope:'headless CI, separate empty native world without random encounters, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
+ for(const scenario of ['empty','author-forest']){
+ const perfKey=scenario==='empty'?'performance':'performanceDense';
+ result[perfKey]={schema:'gensrpg-exploration-runtime-baseline-v1',scenario,
+  scope:'headless CI, isolated native map without actors or random encounters, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
   environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
- const perf=result.performance;
+ const perf=result[perfKey];
  await context.close();context=null;
+ if(performanceProfile)await rm(performanceProfile,{recursive:true,force:true});
  performanceProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-performance-'));
  page=await launch(performanceProfile);
  try{
   await page.waitForFunction(()=>!!window.__worldAssemblerProbe?.(),null,{timeout:20000});
-  const perfWorldId=await page.evaluate(async()=>{
+  const fixtureInfo=await page.evaluate(async scenario=>{
    const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1}]=await Promise.all([
     import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js')]);
-   const world=createBlankWorldBuilderDraft({id:'offline-perf-'+crypto.randomUUID(),width:36*28,height:24*21});
+   let world=createBlankWorldBuilderDraft({id:'offline-perf-'+crypto.randomUUID(),width:36*28,height:24*21});
+   let presetInfo=null;
+   if(scenario==='author-forest'){
+    const [{builtinSculptMapPresets},{createWorldAreaFromSculptMapPreset},{setWorldInitialArea,createWorldBuilderDraft}]=await Promise.all([
+     import('./src/builder/sculpt-builtin-map-presets.js'),import('./src/builder/sculpt-map-preset-library.js'),import('./src/builder/world-builder-draft.js')]);
+    const preset=builtinSculptMapPresets().find(p=>p.id==='map-preset-109');
+    if(!preset)throw Error('Author forest preset not present in reviewed release');
+    const before=new Set(world.areas.map(a=>a.id));
+    world=createWorldAreaFromSculptMapPreset(world,preset,{name:'Performance forest',initializeEncounters:false});
+    const area=world.areas.find(a=>!before.has(a.id)&&a.kind==='exterior');
+    if(!area||!area.objects.length)throw Error('Forest preset is not populated');
+    world=setWorldInitialArea(world,area.id);
+    // Keep authored geometry, sprites, portals and collisions, but exclude
+    // actors in this rendering baseline to avoid combat pauses. Test copy only.
+    world=createWorldBuilderDraft({...world,areas:world.areas.map(a=>({...a,actors:[]}))});
+    presetInfo={id:preset.id,name:preset.name};
+   }
    for(const area of world.areas){area.encounters={...area.encounters,randomEnabled:false};}
    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
    if(!access.durable)throw Error('Performance fixture storage unavailable');
    await access.saveDraft(world,await access.readDraft());
    const saved=await access.readDraft();
    if(saved?.id!==world.id||saved.areas.some(a=>a.actors.length||a.encounters?.randomEnabled!==false))throw Error('Invalid performance fixture');
-   return saved.id;
-  });
+   const area=saved.areas.find(a=>a.id===saved.initialAreaId);
+   return {id:saved.id,preset:presetInfo,area:{id:area.id,width:area.width,height:area.height,objects:area.objects.length,actors:area.actors.length},areas:saved.areas.length};
+  },scenario);
+  const perfWorldId=fixtureInfo.id;
+  perf.fixture=fixtureInfo;
   await context.close();context=null;
   page=await launch(performanceProfile);
   await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,perfWorldId,{timeout:20000});
@@ -279,7 +301,7 @@ try{
   // discovery phase, not a bypass of collisions or a synthetic teleport.
   perf.directionProbes=[];
   let direction;
-  for(const key of ['ArrowLeft','ArrowUp','ArrowDown','ArrowRight']){
+  for(const key of (scenario==='author-forest'?['ArrowRight','ArrowDown','ArrowUp','ArrowLeft']:['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'])){
    const start=await page.evaluate(()=>window.__sculptNavProbe());
    assert.ok(start?.enabled&&start.player,'Native navigation unavailable');
    await page.keyboard.down(key);
@@ -343,15 +365,16 @@ try{
   const hits=new Map();
   for(const id of profile.samples??[])hits.set(id,(hits.get(id)||0)+1);
   movement.cpuProfile={sampleCount:profile.samples?.length??0,
-   topSelfSamples:[...hits].map(([id,count])=>({name:nodes.get(id)?.functionName||'(anonymous)',url:(nodes.get(id)?.url||'').replace(origin,''),line:(nodes.get(id)?.lineNumber??-1)+1,count}))
+   topSelfSamples:[...hits].map(([id,count])=>({name:nodes.get(id)?.functionName||'(anonymous)',url:(nodes.get(id)?.url||'').replace(origin,'').split('?')[0],line:(nodes.get(id)?.lineNumber??-1)+1,count}))
    .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
   assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
   assert.ok(movement.displacement>5,'Movement fixture did not actually move');
-  result.checks.nativeExplorationMovementBaseline=true;
+  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':'nativeExplorationDenseMovementBaseline']=true;
   perf.status='measured';
-  result.checks.nativeExplorationRuntimeBaseline=true;
+  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':'nativeExplorationDenseRuntimeBaseline']=true;
  }catch(error){
   perf.status='failed';perf.error=String(error);throw error;
+ }
  }
  result.passed=true;
 }catch(e){result.error=String(e);process.exitCode=1;}

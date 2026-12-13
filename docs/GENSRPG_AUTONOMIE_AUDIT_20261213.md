@@ -22,5 +22,8 @@
 4. Multijoueur : identifier API PvP/session existantes; séparer simulation/rendu/transport, version de protocole et de contenu. Serveur autoritaire pour progression/combat, commandes validées, snapshots et reconnexion, parties privées puis hébergement persistant. Identités/authentification, ACL, sauvegardes des joueurs distinctes des univers des créateurs, contrôle de coûts, limites uploads, tests d'isolation. Mode solo reste hors ligne; aucun choix de transport/serveur irréversible avant preuve.
 5. Intégration : conserver import simple image -> asset éditable (collisions, profondeur, occlusion, animation, ponts et intérieurs) et formats canoniques. Windows/PWA/Android restent compatibles; aucune régression d'éditeur. Chaque lot est isolé, preview indépendante, CI SHA exact, puis validation auteur avant promotion. GitHub reste outil de source et livraison, jamais stockage des univers clients.
 
+## Priorité demandée par l'auteur
+Chantier prioritaire, en parallèle des développements courants. Priorité opérationnelle : préflight local reproductible, puis autonomie hors ligne; conserver stockage et multijoueur comme contraintes de conception dès le départ. Aucune fusion ni publication anticipée.
+
 ## Prochain micro-lot
 Préflight local reproductible, read-only vis-à-vis de la version publiée : inventaire des URL réseau et du staging Pages, scénario offline à froid avec univers de test exportable. Définir la liste des chemins et des propriétaires avec le coordinateur avant code. Aucun exécutable, serveur ou benchmark n'est encore validé.

@@ -2,9 +2,11 @@ import http from 'node:http';
 import { realpath, stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { resolve, relative, isAbsolute, extname, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const root = await realpath(resolve(process.argv[2] || '_site'));
-const port = Number(process.argv[3] || 8765);
+export async function startLocalServer({root:releaseRoot='_site',port=8765}={}) {
+const root = await realpath(resolve(releaseRoot));
+port=Number(port);
 if (!Number.isInteger(port) || port < 1024 || port > 65535) throw Error('Invalid port');
 for (const file of ['index.html', 'manifest.webmanifest', 'service-worker.js']) {
   if (!(await stat(resolve(root, file))).isFile()) throw Error('Missing release file: '+file);
@@ -31,4 +33,15 @@ const server = http.createServer(async (req,res) => {
     const stream=createReadStream(file); stream.on('error',()=>res.destroy()); stream.pipe(res);
   } catch(e) { if(!res.headersSent) fail(e instanceof URIError?400:404); else res.destroy(); }
 });
-server.listen(port,'127.0.0.1',()=>console.log('Local release only: http://127.0.0.1:'+port+'/'));
+await new Promise((ok,fail)=>{
+ server.once('error',fail);
+ server.listen(port,'127.0.0.1',()=>{server.removeListener('error',fail);ok();});
+});
+return server;
+}
+
+if(process.argv[1] && pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
+ const port=Number(process.argv[3]||8765);
+ await startLocalServer({root:process.argv[2]||'_site',port});
+ console.log('Local release only: http://127.0.0.1:'+port+'/');
+}

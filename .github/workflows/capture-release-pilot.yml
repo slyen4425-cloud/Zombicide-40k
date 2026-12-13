@@ -1,0 +1,62 @@
+name: Monster Capture - Release pack pilot
+on:
+  pull_request:
+    paths:
+      - 'tools/build_capture_release_pilot.py'
+      - 'tests/test_capture_release_pilot.py'
+      - '.github/workflows/capture-release-pilot.yml'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish a public prerelease of the approved pilot (no production change)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: capture-release-pilot
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tests/test_capture_release_pilot.py
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 04daaaf70cd939074b026633d61ed1d1d0d3bfb4
+          path: combat-source
+          persist-credentials: false
+      - run: |
+          python tools/build_capture_release_pilot.py --source combat-source/assets/library/capture/creatures/creature_lunaire/animations --sha 04daaaf70cd939074b026633d61ed1d1d0d3bfb4 --output "${RUNNER_TEMP}/pilot"
+          python tools/build_capture_release_pilot.py --verify --output "${RUNNER_TEMP}/pilot"
+  publish:
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 04daaaf70cd939074b026633d61ed1d1d0d3bfb4
+          path: combat-source
+          persist-credentials: false
+      - name: Build and verify exact pack
+        run: |
+          python tools/build_capture_release_pilot.py --source combat-source/assets/library/capture/creatures/creature_lunaire/animations --sha 04daaaf70cd939074b026633d61ed1d1d0d3bfb4 --output "${RUNNER_TEMP}/pilot"
+      - name: Create immutable pilot prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="capture-pack-pilot-04daaaf70cd9-v1"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --prerelease --latest=false --title "Monster Capture - pack lunaire pilote" --notes "Test de distribution, non utilise par la PWA. Aucun changement de production." "${RUNNER_TEMP}/pilot/monster-capture-lunaire-pilot.zip" "${RUNNER_TEMP}/pilot/manifest.json"
+          fi
+          mkdir "${RUNNER_TEMP}/downloaded"
+          gh release download "$tag" --dir "${RUNNER_TEMP}/downloaded" --pattern 'manifest.json' --pattern 'monster-capture-lunaire-pilot.zip'
+          cmp "${RUNNER_TEMP}/pilot/manifest.json" "${RUNNER_TEMP}/downloaded/manifest.json"
+          python tools/build_capture_release_pilot.py --verify --output "${RUNNER_TEMP}/downloaded"

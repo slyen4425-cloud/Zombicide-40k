@@ -39,7 +39,7 @@ try{
  let page=await launch();
  const fixture=await page.evaluate(async()=>{
   const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1},
-   {importUserNpcBundleV1},{createUserNpcStoreV1}]=await Promise.all([
+   {importUserNpcBundleV1,exportUserNpcBundleV1},{createUserNpcStoreV1}]=await Promise.all([
    import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js'),
    import('./src/actors/user-npc-definition-v1.js'),import('./src/storage/user-npc-store-v1.js')]);
   const id='npc.user.'+crypto.randomUUID();
@@ -71,25 +71,28 @@ try{
   if(!access.durable)throw Error('Durable WorldDocument owner unavailable');
   await access.saveDraft(world,await access.readDraft());
   if((await access.readDraft())?.id!==world.id)throw Error('World not committed');
-  return {id:stored.id,worldId:world.id,actorId,png,stored};
+  const exported=JSON.parse(await exportUserNpcBundleV1(stored)).definition;
+  return {id:stored.id,worldId:world.id,actorId,png,stored:exported};
  });
  assert.ok(fixture.stored.assets?.some(a=>a.id===fixture.stored.mapVisual.assetId&&a.base64===fixture.png),'image bytes not present in native NPC store');
  result.checks.nativeWorldAndImageCommitted=true;
  await context.close();context=null;
  page=await launch();
  const reopened=await page.evaluate(async({id,actorId})=>{
-  const [{openWorldDocumentReleaseAccessV1},{createUserNpcStoreV1}]=await Promise.all([
-   import('./src/storage/world-document-release-access-v1.js'),import('./src/storage/user-npc-store-v1.js')]);
+  const [{openWorldDocumentReleaseAccessV1},{createUserNpcStoreV1},{exportUserNpcBundleV1}]=await Promise.all([
+   import('./src/storage/world-document-release-access-v1.js'),import('./src/storage/user-npc-store-v1.js'),import('./src/actors/user-npc-definition-v1.js')]);
   const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
   if(!access.durable)throw Error('Durable owner unavailable after restart');
   const world=await access.readDraft();
   const actor=world?.areas.flatMap(a=>a.actors||[]).find(a=>a.id===actorId);
-  return {worldId:world?.id,actorDefinitionId:actor?.actorDefinitionId,stored:await createUserNpcStoreV1().get(id)};
+  const stored=await createUserNpcStoreV1().get(id);
+  if(!stored)throw Error('NPC not found after restart: '+id);
+  return {worldId:world?.id,actorDefinitionId:actor?.actorDefinitionId,stored:JSON.parse(await exportUserNpcBundleV1(stored)).definition};
  },{id:fixture.id,actorId:fixture.actorId});
  assert.equal(reopened.worldId,fixture.worldId);
  assert.equal(reopened.actorDefinitionId,fixture.id);
  assert.deepEqual(reopened.stored,fixture.stored);
- assert.ok(reopened.stored.assets.some(a=>a.base64===fixture.png));
+ assert.ok(reopened.stored.assets.some(a=>a.id===reopened.stored.mapVisual.assetId&&a.base64===fixture.png),'image bytes differ after restart');
  result.checks.worldPlacementAndImageSurviveBrowserRestart=true;
  result.passed=true;
 }catch(e){result.error=String(e);process.exitCode=1;}

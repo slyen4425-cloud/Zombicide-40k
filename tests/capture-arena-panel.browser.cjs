@@ -165,3 +165,59 @@ test('arena HUD follows the actual active member and authenticated side, with sa
   assert.equal(await own.getByRole('progressbar',{name:'Ton équipe — PV'}).getAttribute('value'),'60');
  }finally{await browser.close();}
 });
+
+
+test('server terminal arena phase stays visible after refresh, from both participant perspectives',async()=>{
+ const browser=await chromium.launch();
+ try{
+  for(const [role,phase,expected] of [
+   ['challenger','won','Victoire ! Félicitations. Enregistre ta défense pour devenir champion de cette arène.'],
+   ['challenger','lost','Défaite : le champion a remporté le combat. Tu peux tenter un nouveau défi.'],
+   ['defender','won','Défaite : le challenger a remporté le combat. Le titre change uniquement après validation de sa défense.'],
+   ['defender','lost','Victoire ! Tu as défendu ton titre de champion.'],
+   ['challenger','expired','Défi expiré. Aucun titre attribué à la suite de ce combat.']
+  ]){
+   const page=await browser.newPage();
+   await page.route('https://arena.test/**',route=>{
+    const url=new URL(route.request().url());
+    if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:'<main></main>'});
+    return route.fulfill({contentType:'text/javascript',path:path.join(process.env.CAPTURE_V2_SITE,url.pathname)});
+   });
+   await page.goto('https://arena.test/');
+   await page.evaluate(async({role,phase})=>{
+    const {renderSharedArenas}=await import('/assets/gensrpg/capture-v2/adventure-arena-panel-v1.mjs');
+    const member={instanceId:'one',speciesId:'bird'};
+    const request={challengeId:'fight',challenger:'guest',defender:'host',phase:'live',buildingId:'Tour',eligibleTeam:[member]};
+    const data={titles:[],eligibleIds:['one'],inbox:[request],serverTime:new Date().toISOString()};
+    window.finishArena=false;window.claims=0;
+    await renderSharedArenas({root:document.querySelector('main'),isCurrent:()=>true,
+     room:{roomId:'room',userId:role==='challenger'?'guest':'host'},session:{party:{active:member,reserve:[]}},
+     bestiaryCards:[{id:'bird',name:'Oiseau'}],
+     transport:{arenaRewards:async()=>[],arenaOverview:async()=>data,
+      arenaMatch:async()=>{
+       if(!window.finishArena)return {phase:'live',state:null,skills:[]};
+       request.phase=phase;data.inbox=phase==='won'?[request]:[];
+       return {phase,state:null,skills:[]};
+      },
+      arenaClaim:async()=>{window.claims++;data.inbox=[];}
+     }});
+   },{role,phase});
+   await page.getByRole('button',{name:'Entrer dans le combat'}).click();
+   await page.getByText('En attente de l’arbitre…').waitFor();
+   await page.evaluate(()=>window.finishArena=true);
+   const result=page.locator('[data-arena-result]');
+   await result.waitFor({state:'visible'});
+   assert.equal(await result.textContent(),expected);
+   await page.getByRole('button',{name:'Actualiser'}).click();
+   assert.equal(await result.textContent(),expected);
+   assert.equal(await page.evaluate(()=>window.claims),0);
+   if(role==='challenger'&&phase==='won'){
+    await page.getByRole('checkbox',{name:'Oiseau'}).check();
+    await page.getByRole('button',{name:'Enregistrer la défense et prendre le titre'}).click();
+    await page.getByText('Félicitations ! Tu es le nouveau champion de cette arène.',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.claims),1);
+   }
+   await page.close();
+  }
+ }finally{await browser.close();}
+});

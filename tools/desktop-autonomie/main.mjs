@@ -8,8 +8,10 @@ const port=18767, origin='http://127.0.0.1:'+port;
 const entry=origin+'/preview/capture-v2-pr225/';
 const smoke=process.argv.includes('--smoke-test');
 const report=process.env.GENSRPG_SMOKE_REPORT;
+const smokeRead=smoke&&process.argv.includes('--smoke-read');
+const smokeProfile=smoke&&(process.env.GENSRPG_SMOKE_PROFILE||mkdtempSync(join(tmpdir(),'gensrpg-desktop-smoke-')));
 app.setName('Genesis RPG - Autonomie Preview');
-app.setPath('userData',smoke?mkdtempSync(join(tmpdir(),'gensrpg-desktop-smoke-')):join(app.getPath('appData'),'GenesisRPG-Autonomie-Preview'));
+app.setPath('userData',smoke?smokeProfile:join(app.getPath('appData'),'GenesisRPG-Autonomie-Preview'));
 app.commandLine.appendSwitch('disable-background-networking');
 let server,win,finished=false;
 const sameOrigin=url=>{try{return new URL(url).origin===origin}catch{return false}};
@@ -49,11 +51,14 @@ else {
   await win.loadURL(entry);
   if(smoke){
    const state=await win.webContents.executeJavaScript(`(async()=>{
+    const readOnly=${smokeRead};
     const db=await new Promise((ok,fail)=>{const req=indexedDB.open('gensrpg-desktop-smoke',1);req.onupgradeneeded=()=>req.result.createObjectStore('probe');req.onerror=()=>fail(req.error);req.onsuccess=()=>ok(req.result);});
-    await new Promise((ok,fail)=>{const tx=db.transaction('probe','readwrite');tx.objectStore('probe').put('ok','key');tx.oncomplete=ok;tx.onerror=()=>fail(tx.error);});db.close();
-    return {title:document.title,url:location.href,secureContext:isSecureContext,indexedDB:true,body:!!document.body};
+    if(!readOnly)await new Promise((ok,fail)=>{const tx=db.transaction('probe','readwrite');tx.objectStore('probe').put('ok','key');tx.oncomplete=ok;tx.onerror=()=>fail(tx.error);});
+    const value=await new Promise((ok,fail)=>{const tx=db.transaction('probe','readonly');const req=tx.objectStore('probe').get('key');req.onsuccess=()=>ok(req.result);req.onerror=()=>fail(req.error);});db.close();
+    if(!readOnly)localStorage.setItem('gensrpg-desktop-smoke','ok');
+    return {title:document.title,url:location.href,secureContext:isSecureContext,indexedDB:value==='ok',localStorage:localStorage.getItem('gensrpg-desktop-smoke')==='ok',mode:readOnly?'read':'write',body:!!document.body};
    })()`);
-   const passed=state.url.startsWith(entry)&&state.secureContext&&state.indexedDB&&state.body;
+   const passed=state.url.startsWith(entry)&&state.secureContext&&state.indexedDB&&state.localStorage&&state.body;
    finish(passed?0:1,{passed,state,blocked,electron:process.versions.electron});
   }
  }).catch(error=>{

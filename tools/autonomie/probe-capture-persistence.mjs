@@ -9,7 +9,7 @@ import {chromium} from 'playwright';
 const root=resolve(process.argv[2]||'_site');
 const report=resolve(process.argv[3]||'offline-capture-persistence.json');
 const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
-let restoreProfile,uiImportProfile;
+let restoreProfile,uiImportProfile,performanceProfile;
 const origin='http://127.0.0.1:18766';
 const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
@@ -179,16 +179,33 @@ try{
  assert.ok(importedWorld.areas.flatMap(a=>a.actors||[]).some(a=>a.id===fixture.actorId),'UI roundtrip lost actor placement');
  // World JSON does not carry the separately stored NPC image bundle.
  result.checks.worldAssemblerUiImportSurvivesRestart=true;
- // First real runtime baseline: native Exploration play, with a test world
- // containing its restored NPC and media. No changes to the game or user data.
+ // Separate functional media/encounter fixtures from the movement baseline.
+ // An aggressive NPC can legitimately pause navigation while a battle is open.
+ // Use the canonical world owner and an independent blank world, no mock engine.
  result.performance={schema:'gensrpg-exploration-runtime-baseline-v1',
-  scope:'headless CI, small native world, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
+  scope:'headless CI, separate empty native world without random encounters, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
   environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
  const perf=result.performance;
  await context.close();context=null;
- page=await launch(restoreProfile);
+ performanceProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-performance-'));
+ page=await launch(performanceProfile);
  try{
-  await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,uiName,{timeout:20000});
+  await page.waitForFunction(()=>!!window.__worldAssemblerProbe?.(),null,{timeout:20000});
+  const perfWorldId=await page.evaluate(async()=>{
+   const [{createBlankWorldBuilderDraft},{openWorldDocumentReleaseAccessV1}]=await Promise.all([
+    import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js')]);
+   const world=createBlankWorldBuilderDraft({id:'offline-perf-'+crypto.randomUUID(),width:36*28,height:24*21});
+   for(const area of world.areas){area.encounters={...area.encounters,randomEnabled:false};}
+   const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+   if(!access.durable)throw Error('Performance fixture storage unavailable');
+   await access.saveDraft(world,await access.readDraft());
+   const saved=await access.readDraft();
+   if(saved?.id!==world.id||saved.areas.some(a=>a.actors.length||a.encounters?.randomEnabled!==false))throw Error('Invalid performance fixture');
+   return saved.id;
+  });
+  await context.close();context=null;
+  page=await launch(performanceProfile);
+  await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,perfWorldId,{timeout:20000});
   const started=Date.now();
   await Promise.all([page.waitForURL('**/play.html*',{timeout:30000}),page.locator('#world-play-open').click()]);
   await page.locator('#play-new').waitFor({state:'visible',timeout:20000});
@@ -202,8 +219,10 @@ try{
    return p?.active&&p.playing&&p.actor&&p.worldId===id&&p.heroVisualPrepared&&c?.width>0&&c?.height>0&&
     !document.documentElement.classList.contains('sculpt-play-booting')&&
     !document.body.classList.contains('sculpt-play-unavailable');
-  },uiName,{timeout:70000});
+  },perfWorldId,{timeout:70000});
   perf.nativePlayReadyMs=Date.now()-launchAt;
+  perf.encounterBefore=await page.evaluate(()=>window.__sculptEncounterProbe?.());
+  assert.ok(!perf.encounterBefore?.pending,'Encounter already pending in performance fixture');
   perf.runtime=await page.evaluate(async()=>{
    const p=window.__sculptPlayProbe();
    const c=document.querySelector('#sculpt-canvas');
@@ -265,10 +284,10 @@ try{
    assert.ok(start?.enabled&&start.player,'Native navigation unavailable');
    await page.keyboard.down(key);
    try{await page.waitForTimeout(600);}finally{await page.keyboard.up(key);}
-   const end=await page.evaluate(()=>({nav:window.__sculptNavProbe(),keys:window.__offlineMovementKeyEvents.slice(-1)}));
+   const end=await page.evaluate(()=>({nav:window.__sculptNavProbe(),keys:window.__offlineMovementKeyEvents.slice(-1),encounter:window.__sculptEncounterProbe?.(),dialogs:[...document.querySelectorAll('dialog[open]')].map(e=>e.id)}));
    const distance=Math.hypot(end.nav.player.x-start.player.x,end.nav.player.y-start.player.y);
    perf.directionProbes.push({key,distance,inputElapsedMs:end.nav.inputElapsedMs,blocked:end.nav.blocked,
-    blockReason:end.nav.blockReason,activeFrames:end.nav.activeFrames,keys:end.keys});
+    blockReason:end.nav.blockReason,activeFrames:end.nav.activeFrames,keys:end.keys,encounter:end.encounter,dialogs:end.dialogs});
    if(distance>5){direction=key;break;}
   }
   assert.ok(direction,'No traversable direction responded to keyboard; see directionProbes');
@@ -317,6 +336,8 @@ try{
   movement.displacement=Math.hypot(movement.after.x-before.player.x,movement.after.y-before.player.y);
   movement.keyEvents=await page.evaluate(()=>window.__offlineMovementKeyEvents);
   perf.movement=movement;
+  perf.encounterAfter=await page.evaluate(()=>window.__sculptEncounterProbe?.());
+  assert.ok(!perf.encounterAfter?.pending,'Encounter interrupted movement measurement');
   // Sampled JS self-time only, not GPU time or inclusive wall time.
   const nodes=new Map(profile.nodes.map(n=>[n.id,n.callFrame]));
   const hits=new Map();
@@ -340,6 +361,7 @@ finally{
  await rm(profile,{recursive:true,force:true});
  if(restoreProfile)await rm(restoreProfile,{recursive:true,force:true});
  if(uiImportProfile)await rm(uiImportProfile,{recursive:true,force:true});
+ if(performanceProfile)await rm(performanceProfile,{recursive:true,force:true});
  await writeFile(report,JSON.stringify(result,null,2)+'\n');
  console.log(JSON.stringify(result,null,2));
 }

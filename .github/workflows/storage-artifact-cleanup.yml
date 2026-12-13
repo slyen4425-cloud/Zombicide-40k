@@ -1,0 +1,51 @@
+name: Storage - superseded review artifacts
+on:
+  pull_request:
+    paths:
+      - 'tools/cleanup_superseded_review_artifacts.mjs'
+      - 'tests/cleanup_superseded_review_artifacts.test.mjs'
+      - '.github/workflows/storage-artifact-cleanup.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'tools/cleanup_superseded_review_artifacts.mjs'
+      - 'tests/cleanup_superseded_review_artifacts.test.mjs'
+      - '.github/workflows/storage-artifact-cleanup.yml'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Delete eligible old reviews (false = inventory only)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: storage-artifact-cleanup
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/cleanup_superseded_review_artifacts.test.mjs
+      - run: node tools/cleanup_superseded_review_artifacts.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+  cleanup:
+    needs: audit
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.apply))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/cleanup_superseded_review_artifacts.test.mjs
+      - run: node tools/cleanup_superseded_review_artifacts.mjs --apply
+        env:
+          GH_TOKEN: ${{ github.token }}

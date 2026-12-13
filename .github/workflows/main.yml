@@ -733,7 +733,7 @@ jobs:
           name: capture-v2-isolated-preview-review-${{ github.sha }}
           path: _site/preview/capture-v2-pr225/
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 3
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

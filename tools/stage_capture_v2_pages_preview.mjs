@@ -555,55 +555,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expected;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else throw Error('Unreviewed Exploration renderer version; certification required');
-// Keep original author ZIPs in Combat Git, not in two browser transports.
-// Explicit reviewed list; no extension-wide pruning of player import packs.
-const sourceOnlyShowcaseArchives=[
-  "Carglasse_Animations_WebP_renommees.zip",
-  "vipfer_monster_capture.zip",
-  "veuve_jaune_monster_capture_corrige.zip",
-  "veldra_monster_capture_valide.zip",
-  "ephemus_monster_capture_VALIDE.zip",
-  "carglasse_monster_capture_valide.zip",
-  "raiiven_monster_capture_valide.zip"
-];
-const archiveReferences=new Map(sourceOnlyShowcaseArchives.map(n=>[n.toLowerCase(),[]]));
-function inspectArchiveReferences(dir){
- for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
-  const file=path.join(dir,entry.name);
-  if(entry.isDirectory())inspectArchiveReferences(file);
-  else if(entry.isFile()&&/\.(?:html?|js|mjs|cjs|css|json|webmanifest|svg|txt|xml|map)$/i.test(entry.name)){
-   const content=fs.readFileSync(file,'utf8').toLowerCase();
-   for(const [name,refs] of archiveReferences)
-    if(content.includes(name))refs.push(path.relative(trial,file));
-  }
- }
-}
-inspectArchiveReferences(trial);
-let savedArchiveBytes=0;
-for(const name of sourceOnlyShowcaseArchives){
- const rel='data/capture/showcase/'+name;
- const copies=['vendor/combat-lab/','vendor/exploration-lab/combat-preview/']
-  .map(root=>path.join(trial,root+rel)).filter(file=>fs.existsSync(file));
- if(!copies.length)continue;
- const refs=archiveReferences.get(name.toLowerCase());
- if(refs.length){
-  console.warn('Retain referenced Showcase ZIP:',name,refs);
-  continue;
- }
- const sourceBytes=bytes(combat,rel);
- if(sourceBytes.subarray(0,4).toString('hex')!=='504b0304')
-  throw Error('Expected author ZIP: '+rel);
- for(const file of copies){
-  if(fs.lstatSync(file).isSymbolicLink()||!fs.readFileSync(file).equals(sourceBytes))
-   throw Error('Showcase archive transport drift: '+file);
- }
- for(const file of copies){
-  fs.unlinkSync(file);
-  savedArchiveBytes+=sourceBytes.length;
- }
-}
-console.log('GENSRPG_AUTHOR_ARCHIVES_OMITTED_BYTES',savedArchiveBytes);
-
+// Single release-only archive exclusion, with exact source hashes and byte accounting.
 const excludedAuthorArchiveBytes=excludeCaptureAuthorArchives({trial,combat});
 const provenance={
   schema:'gensrpg-capture-v2-isolated-pages-preview-v1',

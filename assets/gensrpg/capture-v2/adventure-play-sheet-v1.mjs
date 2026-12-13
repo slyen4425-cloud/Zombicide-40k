@@ -57,6 +57,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   }
   return frozen({id:stat.id,label:isGameHp?'PV maximum en jeu':stat.label,
    allocated:selected.statAllocations?.[stat.id]??0,
+   ...(rules.progression.statAllocationCaps?.[stat.id]===undefined?{}:{allocationCap:rules.progression.statAllocationCaps[stat.id]}),
    baseValue:isGameHp?vitals.maxHp:totalValue,
    ...(hasOwnedProjection?{authoredValue,ownedTotalValue:totalValue,details:frozen(details)}:{}),
    ...(isGameHp?{gameHp:true,authoredBaseHp:vitals.labMaxHp,

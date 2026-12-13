@@ -74,6 +74,7 @@ function statGrid(stats,{availablePoints=null,onAllocate=null}={}){
   cell.append(node('span','sheet-stat-bonus',
    (stat.gameHp?'Points Santé investis : +':'Points attribués : +')+stat.allocated+
    (stat.gameHp||stat.ownedTotalValue!==undefined?' (déjà inclus)':'')));
+  if(stat.allocationCap!==undefined)cell.append(node('small','sheet-stat-source','Plafond : '+stat.allocated+' / '+stat.allocationCap+' points investis'));
   if(stat.gameHp){
    cell.append(node('small','sheet-stat-source','PV originaux au Labo : '+stat.authoredBaseHp));
    if(stat.gainedGameHp!==undefined)cell.append(node('small','sheet-stat-source',
@@ -90,7 +91,8 @@ function statGrid(stats,{availablePoints=null,onAllocate=null}={}){
    for(const count of [1,5]){
     const button=node('button','', '+'+count);
     button.type='button';
-    button.disabled=availablePoints<count;
+    button.disabled=availablePoints<count||(stat.allocationCap!==undefined&&stat.allocated+count>stat.allocationCap);
+    button.dataset.allocateStat=stat.id;button.dataset.allocateCount=String(count);
     button.setAttribute('aria-label','Attribuer '+count+' point(s) : '+stat.label);
     button.addEventListener('click',()=>onAllocate(stat.id,count));
     buttons.append(button);

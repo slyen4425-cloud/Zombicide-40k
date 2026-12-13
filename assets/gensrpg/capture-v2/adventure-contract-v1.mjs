@@ -196,7 +196,7 @@ export function normalizeAdventureRulesV1(input){
  number(xp.globalMultiplier,'globalMultiplier',0,100);
  if(!['active','all'].includes(xp.distribution))
    throw new RangeError('xp.distribution must be active (legacy) or all (entire team)');
- const {xpBands:bandsRaw,statPointsPerLevel:pointsRaw,...baseProgression}=
+ const {xpBands:bandsRaw,statPointsPerLevel:pointsRaw,statAllocationCaps:capsRaw,...baseProgression}=
   object(rule.progression,'progression');
  const p=exact(baseProgression,['xpCurveMode','xpPerLevel','maxLevel'],'progression');
  if(p.xpCurveMode!=='linear'&&p.xpCurveMode!=='custom')
@@ -209,6 +209,7 @@ export function normalizeAdventureRulesV1(input){
    throw new RangeError('Niveau initial supérieur au niveau maximum de l aventure');
  }
  if(pointsRaw!==undefined)integer(pointsRaw,'statPointsPerLevel',0,1000);
+ const statAllocationCaps=capsRaw===undefined?undefined:Object.fromEntries(Object.entries(object(capsRaw,'statAllocationCaps')).map(([id,cap])=>[identity(id,'statAllocationCaps.statId'),integer(cap,'statAllocationCaps.'+id,0,100000)]));
  if(p.xpCurveMode==='linear'&&bandsRaw!==undefined)
   throw new RangeError('Linear XP curve cannot declare custom bands');
  let bands;
@@ -282,6 +283,7 @@ export function normalizeAdventureRulesV1(input){
    globalMultiplier:xp.globalMultiplier,distribution:xp.distribution},
   progression:{xpCurveMode:p.xpCurveMode,xpPerLevel:p.xpPerLevel,maxLevel:p.maxLevel,
     ...(pointsRaw===undefined?{}:{statPointsPerLevel:pointsRaw}),
+    ...(statAllocationCaps===undefined?{}:{statAllocationCaps}),
     ...(bands===undefined?{}:{xpBands:bands})},
   loot:{currencyPerVictory:loot.currencyPerVictory,items,drops,
     ...(currencyMultiplierRaw===undefined?{}:{currencyMultiplier:currencyMultiplierRaw})},
@@ -397,7 +399,10 @@ export function allocateAdventureStatPointsV1({session,registry,statId,points,in
  if(amount>availableAdventureStatPointsV1(v,actor.instanceId))
   throw new RangeError('Not enough available creature stat points');
  const statAllocations={...(actor.statAllocations??{})};
- statAllocations[id]=(statAllocations[id]??0)+amount;
+ const cap=normalizeAdventureRulesV1(v.rules).progression.statAllocationCaps?.[id];
+ const next=(statAllocations[id]??0)+amount;
+ if(cap!==undefined&&next>cap)throw new RangeError('Plafond de points investis atteint pour cette statistique ('+cap+').');
+ statAllocations[id]=next;
  const changed={...actor,statAllocations};
  const party=actor.instanceId===v.party.active.instanceId
   ?{...v.party,active:changed}

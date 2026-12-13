@@ -79,6 +79,17 @@ export function stageOfficialCaptureEncounterBridge({
    throw Error('Official Combat demo SFX unavailable: '+filename);
  }
  copyTree(path.join(combatRoot,demoAudio),path.join(battle,demoAudio));
+ // Built-in Burrow stages are native Combat-main resources, not global-assets
+ // catalog entries. The exact resolver uses these three local WebP atlases.
+ // Do not ship the sixty author frames or copy a second image library.
+ const burrowAtlasPaths=['start','travel','impact'].map(stage=>
+  'assets/library/capture/sprites/skills/burrow_terrain/'+stage+'/sprite_burrow_'+stage+'_atlas.webp');
+ for(const rel of burrowAtlasPaths){
+  const from=path.join(combatRoot,rel),raw=fs.readFileSync(from);
+  if(raw.toString('ascii',0,4)!=='RIFF'||raw.toString('ascii',8,12)!=='WEBP')
+   throw Error('Invalid official Burrow terrain atlas: '+rel);
+  copyFile(from,path.join(battle,rel));
+ }
  for(const name of ['exploration-encounter.html','exploration-encounter.js',
    'exploration-native-source-v1.js','party.preview.v1.json'])
   copyFile(path.join(explorationRoot,'integration/combat-bridge',name),
@@ -118,6 +129,7 @@ export function stageOfficialCaptureEncounterBridge({
   copyFile(from,to);
   files.push({path:base+rel,sha256:digest(fs.readFileSync(to))});
  };
+ for(const rel of burrowAtlasPaths)files.push({path:base+'combat-preview/'+rel,sha256:digest(fs.readFileSync(path.join(battle,rel)))});
  const catalogRel='capture-assets/data/assets/catalog/global-visual-assets.v1.json';
  record(catalogFrom,path.join(target,catalogRel),catalogRel);
  const mediaRoot=path.join(visualsRoot,'assets/library');

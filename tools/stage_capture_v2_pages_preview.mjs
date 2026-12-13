@@ -9,6 +9,7 @@ import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {assertOfficialMainHistoryPin} from './verify_official_main_pin.mjs';
 import {stageOfficialCaptureEncounterBridge} from './stage_capture_v2_encounter_bridge.mjs';
+import {excludeCaptureAuthorArchives} from './exclude_capture_author_archives.mjs';
 import {releasePreviewPwaForCommit,enableAutomaticPreviewActivation} from './capture_v2_pwa_release.mjs';
 
 const [sourceArg,combatArg,explorationArg,siteArg,visualsArg]=process.argv.slice(2);
@@ -162,7 +163,8 @@ const certifiedInteriorDepthSha='38dcda712a1f277a0b8f2cc92a3b5464c65dda45'; // #
 const certifiedInteriorWallPlacementSha='7bafd79a7aece9b61a78e42379b332d34ffd6f2e'; // #667: candidate, main CI 49002606859 and Pages 49002606847 must succeed before promotion.
 const certifiedInteriorSouthShadowSha='eb42cb308392dc22f901df6d1279cbb321527192'; // #668: main CI 49037255612 and Pages 49037255643 required before promotion.
 const certifiedInteriorDirectPlacementSha='bb8f714707bdc7e11ea8c34f72359f48789ef42a'; // #669: main CI 49089572595 and Pages 49089572608 required before promotion.
-const officialCityAssetReleases=[certifiedInteriorDirectPlacementSha,certifiedInteriorSouthShadowSha,certifiedInteriorWallPlacementSha,certifiedInteriorDepthSha,certifiedChampionMapModelSha,certifiedArenaImmersionExplorationSha,certifiedArenaCorrectionsExplorationSha,certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
+const certifiedCleanWallHeroScaleSha='4530503da3ad2daa796fc89e664e2c4ce67b140e'; // #670: main CI 49100876480 and Pages 49100876427 SUCCESS.
+const officialCityAssetReleases=[certifiedCleanWallHeroScaleSha,certifiedInteriorDirectPlacementSha,certifiedInteriorSouthShadowSha,certifiedInteriorWallPlacementSha,certifiedInteriorDepthSha,certifiedChampionMapModelSha,certifiedArenaImmersionExplorationSha,certifiedArenaCorrectionsExplorationSha,certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha,certifiedAlphaFogSha,certifiedPortalSafeSha,certifiedPaintedTerrainSha,certifiedEncouragerExplorationSha,certifiedWaterObjectCityBorderSha,certifiedAdventureSettingsSha];
 const certifiedLivingWaterRelease=sha=>[certifiedLivingWaterSha,certifiedPatrolSha,certifiedGreenHeroSha,certifiedGraphicIndexedDbSha,certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sha);
 const modernRoadWater=[certifiedRoadWaterSha,certifiedPlayRevisionSha,certifiedOrganicPlaySha,certifiedNavigationBrushSha,certifiedOrganicWaterSha,certifiedObjectInteractionSha,...officialCityAssetReleases].includes(sourcePin.exploration.sha);
 const livingWaterAtlasFiles=Object.freeze(modernRoadWater?{eau_bleue_profonde:740465,eau_turquoise:971091,eau_riviere:650338,eau_marais:649825,lave:1000934}:{
@@ -545,7 +547,7 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expectedSouthBlob;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else if(certifiedLivingWaterRelease(sourcePin.exploration.sha)){
- const expected=[certifiedInteriorDirectPlacementSha,certifiedInteriorSouthShadowSha,certifiedInteriorWallPlacementSha,certifiedInteriorDepthSha].includes(sourcePin.exploration.sha)?'2b81ff6276c8185cb1a45c3f3dac39025ada6d14':[certifiedChampionMapModelSha,certifiedArenaImmersionExplorationSha,certifiedArenaCorrectionsExplorationSha,certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
+ const expected=[certifiedCleanWallHeroScaleSha,certifiedInteriorDirectPlacementSha,certifiedInteriorSouthShadowSha,certifiedInteriorWallPlacementSha,certifiedInteriorDepthSha].includes(sourcePin.exploration.sha)?'2b81ff6276c8185cb1a45c3f3dac39025ada6d14':[certifiedChampionMapModelSha,certifiedArenaImmersionExplorationSha,certifiedArenaCorrectionsExplorationSha,certifiedInteriorArenaExplorationSha,certifiedQuestExplorationSha,certifiedInterfaceImmersionSha,certifiedUnifiedContentSha,certifiedImmediateEncouragerSha,certifiedPassageModelsSha,certifiedBoundCombatWorldSha,certifiedWildFullHealthSha,certifiedNpcReadinessSha,certifiedObjectDefaultsSha,certifiedContactDepthOcclusionSha].includes(sourcePin.exploration.sha)?'69739593d8eef1acbe1304acb19c131b98ccf27b':officialCityAssetReleases.includes(sourcePin.exploration.sha)?'8866a25ddd0ce1397f0bd3a73b52a3e2aa4d2536':[certifiedOrganicWaterSha,certifiedObjectInteractionSha].includes(sourcePin.exploration.sha)?'b3a6bac8d31e4f713be9397fa3fa92b7148cdd2f':sourcePin.exploration.sha===certifiedNavigationBrushSha?'a73d56eb55a9eaf5e496eae28ca59ea00f3147cd':[certifiedPlayRevisionSha,certifiedOrganicPlaySha].includes(sourcePin.exploration.sha)?'bf3f7fec0aaaf997942d01b3a256d55896a71334':modernRoadWater?'0ad5f4d95840eed5204063eb76cff073c591ffee':sourcePin.exploration.sha===certifiedGraphicIndexedDbSha?'29cd0e76c5eee0faec1acfeb3a0a9ea589f062db':'f9dc12bd8979625828347b51f0805853da44f3f4';
  if(gitBlobSha(pinnedSouthRenderer)!==expected||
     !pinnedSouthRenderer.includes(officialSouthBacking)||
     !pinnedSouthRenderer.includes('if(ramp.navigationOnly)continue;')||
@@ -554,8 +556,11 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expected;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else throw Error('Unreviewed Exploration renderer version; certification required');
+// Single release-only archive exclusion, with exact source hashes and byte accounting.
+const excludedAuthorArchiveBytes=excludeCaptureAuthorArchives({trial,combat});
 const provenance={
   schema:'gensrpg-capture-v2-isolated-pages-preview-v1',
+  excludedAuthorArchiveBytes,
   publicPath:previewPin.publicPath,
   publisherCommit,
   source:{repository:'slyen4425-cloud/Zombicide-40k',

@@ -468,7 +468,8 @@ export function createCaptureRoomTransportV1({client}={}){
   arenaRewardAck:(prize,save)=>arenaRpc('reward_ack',{p_prize:checkUuid(prize),p_save:save}),
   arenaOverview:room=>arenaRpc('overview',{p_room:checkUuid(room)}),
   arenaReply:(challenge,accept)=>arenaRpc('reply',{p_challenge:checkUuid(challenge),p_accept:accept}),
-  arenaClaim:(challenge,ids)=>arenaRpc('claim',{p_challenge:checkUuid(challenge),p_members:ids}),
+  arenaClaim:(challenge,ids,identity=null)=>arenaRpc('claim',{p_challenge:checkUuid(challenge),p_members:ids,
+   ...(identity?{p_hero_name:identity.heroName??null,p_official_hero_id:identity.officialHeroId??null}:{})}),
   arenaEditDefense:(room,title,ids)=>arenaRpc('edit_defense',{
    p_room:checkUuid(room),p_title:checkUuid(title.id),p_revision:title.revision,p_members:ids
   }),

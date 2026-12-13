@@ -1,0 +1,53 @@
+name: Autonomie - diagnostic local isole
+on:
+  push:
+    branches:
+      - work/gensrpg-autonomie-audit-2026-12-13
+    paths:
+      - 'tools/autonomie/**'
+      - '.github/workflows/autonomie-offline-probe.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  offline-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntaxe
+        run: |
+          node --check tools/autonomie/serve-local.mjs
+          node --check tools/autonomie/probe-offline.mjs
+      - name: Retrieve existing reviewed Pages artifact (no publication)
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+          repository: slyen4425-cloud/Zombicide-40k
+          run-id: 49089676138
+          github-token: ${{ github.token }}
+          path: release-archive
+      - name: Extract exact reviewed release to disposable folder
+        run: |
+          mkdir -p _site
+          test -f release-archive/artifact.tar
+          tar -xf release-archive/artifact.tar -C _site
+          test -f _site/index.html
+          test -f _site/preview/capture-v2-pr225/index.html
+      - name: Install test browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0
+          npx playwright install chromium
+      - name: Probe cold startup with external network blocked
+        run: node tools/autonomie/probe-offline.mjs _site offline-probe.json
+      - name: Retain diagnostic even if startup fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: autonomie-offline-probe
+          path: offline-probe.json
+          if-no-files-found: warn
+          retention-days: 7

@@ -193,13 +193,24 @@ try{
  // Separate functional media/encounter fixtures from the movement baseline.
  // An aggressive NPC can legitimately pause navigation while a battle is open.
  // Use the canonical world owner and an independent blank world, no mock engine.
- for(const scenario of ['empty','author-forest','author-forest-npc','author-forest-stress','author-forest-cache','author-forest-stress-cache']){
- const stress=scenario.includes('-stress'), candidate=scenario.endsWith('-cache');
- const npcCount=stress?48:scenario==='author-forest-npc'?24:0;
- const perfKey=scenario==='empty'?'performance':scenario==='author-forest'?'performanceDense':scenario==='author-forest-npc'?'performancePopulated':scenario==='author-forest-stress'?'performanceStress':scenario==='author-forest-cache'?'performanceDenseCandidate':'performanceStressCandidate';
+ // Factorial comparison: change one variable at a time (actor count or
+ // renderer CPU budget), then compare the existing cache candidate.
+ const scenarios=[
+  ['empty','performance',0,1,'nativeExploration','Baseline'],
+  ['author-forest','performanceDense',0,1,'nativeExplorationDense','Baseline'],
+  ['author-forest-npc','performancePopulated',24,1,'nativeExplorationPopulated','Baseline'],
+  ['author-forest-npc48','performance48',48,1,'nativeExploration48','Baseline'],
+  ['author-forest-stress0','performanceStress0',0,4,'nativeExplorationStress0','Baseline'],
+  ['author-forest-stress24','performanceStress24',24,4,'nativeExplorationStress24','Baseline'],
+  ['author-forest-stress','performanceStress',48,4,'nativeExplorationStress','Baseline'],
+  ['author-forest-cache','performanceDenseCandidate',0,1,'nativeExplorationCacheCandidate',''],
+  ['author-forest-stress-cache','performanceStressCandidate',48,4,'nativeExplorationStressCacheCandidate','']
+ ];
+ for(const [scenario,perfKey,npcCount,cpuRate,checkPrefix,checkSuffix] of scenarios){
+ const stress=cpuRate>1,candidate=scenario.endsWith('-cache');
  result[perfKey]={schema:'gensrpg-exploration-runtime-baseline-v1',scenario,
   scope:'headless CI, isolated native map, zero random encounters, optional peaceful wandering NPCs, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
-  environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720},cpuThrottleRate:stress?4:1,throttleScope:'after native startup; Chromium renderer CPU only, not a physical mobile device'},status:'pending'};
+  environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720},cpuThrottleRate:cpuRate,throttleScope:'after native startup; Chromium renderer CPU only, not a physical mobile device'},status:'pending'};
  const perf=result[perfKey];
  await context.close();context=null;
  if(candidate&&originalPlacementModule===undefined)await installPlacementExperiment();
@@ -311,7 +322,7 @@ try{
   }
   if(stress){
    const throttle=await context.newCDPSession(page);
-   await throttle.send('Emulation.setCPUThrottlingRate',{rate:4});
+   await throttle.send('Emulation.setCPUThrottlingRate',{rate:cpuRate});
    // Keep the session attached until this isolated browser closes.
    await page.waitForTimeout(1000);
   }
@@ -396,7 +407,12 @@ try{
    try{
     movement=await page.evaluate(async()=>{
      const before=window.__sculptNavProbe();
-     const frames=[],engineSamples=[];let last;
+     const frames=[],engineSamples=[],longTasks=[];let last;
+     let observer;
+     if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+      observer=new PerformanceObserver(list=>{for(const e of list.getEntries())longTasks.push(e.duration)});
+      observer.observe({entryTypes:['longtask']});
+     }
      const start=performance.now();
      await new Promise(resolve=>{
       let done=false;
@@ -416,9 +432,11 @@ try{
       requestAnimationFrame(tick);
      });
      const after=window.__sculptNavProbe();
+     for(const e of observer?.takeRecords()??[])longTasks.push(e.duration);
+     observer?.disconnect();
      const sorted=[...frames].sort((a,b)=>a-b);
      const q=n=>sorted.length?Number(sorted[Math.floor((sorted.length-1)*n)].toFixed(2)):null;
-     return {before:before.player,after:after.player,frameIntervals:frames.length,p50Ms:q(.5),p95Ms:q(.95),p99Ms:q(.99),over33Ms:frames.filter(x=>x>33.33).length,engineSamples};
+     return {before:before.player,after:after.player,frameIntervals:frames.length,p50Ms:q(.5),p95Ms:q(.95),p99Ms:q(.99),over33Ms:frames.filter(x=>x>33.33).length,longTasksSupported:!!observer,longTaskCount:observer?longTasks.length:null,longTaskTotalMs:observer?Math.round(longTasks.reduce((a,b)=>a+b,0)):null,engineSamples};
     });
    }finally{await page.keyboard.up(direction);}
   }finally{
@@ -442,9 +460,9 @@ try{
    .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
   assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
   assert.ok(movement.displacement>5,'Movement fixture did not actually move');
-  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':scenario==='author-forest'?'nativeExplorationDenseMovementBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedMovementBaseline':scenario==='author-forest-stress'?'nativeExplorationStressMovementBaseline':scenario==='author-forest-cache'?'nativeExplorationCacheCandidateMovement':'nativeExplorationStressCacheCandidateMovement']=true;
+  result.checks[checkPrefix+'Movement'+checkSuffix]=true;
   perf.status='measured';
-  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':scenario==='author-forest'?'nativeExplorationDenseRuntimeBaseline':scenario==='author-forest-npc'?'nativeExplorationPopulatedRuntimeBaseline':scenario==='author-forest-stress'?'nativeExplorationStressRuntimeBaseline':scenario==='author-forest-cache'?'nativeExplorationCacheCandidateRuntime':'nativeExplorationStressCacheCandidateRuntime']=true;
+  result.checks[checkPrefix+'Runtime'+checkSuffix]=true;
  }catch(error){
   perf.status='failed';perf.error=String(error);throw error;
  }

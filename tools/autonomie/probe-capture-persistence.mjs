@@ -241,15 +241,45 @@ try{
   assert.ok(perf.runtime.frameIntervals>=10,'Insufficient runtime frame samples');
   // Compare idle cadence with real keyboard movement, and sample the engine's
   // own simulation/render counters independently from browser RAF.
+  // Focus the game surface without clicking a potentially interactive NPC.
+  // The actual engine ignores keyboard input while a form control has focus.
+  await page.bringToFront();
+  perf.inputFocus=await page.evaluate(()=>{
+   const initial=document.activeElement?.tagName;
+   document.activeElement?.blur();
+   const canvas=document.querySelector('#sculpt-canvas');
+   if(!canvas.hasAttribute('tabindex'))canvas.tabIndex=-1;
+   canvas.focus({preventScroll:true});
+   window.__offlineMovementKeyEvents=[];
+   window.addEventListener('keydown',e=>window.__offlineMovementKeyEvents.push({
+    key:e.key,accepted:e.defaultPrevented,focus:document.activeElement?.tagName, trusted:e.isTrusted
+   }));
+   return {initial,active:document.activeElement?.tagName,focused:document.hasFocus()};
+  });
+  // Try short, genuine inputs away from possible obstacles. This is a
+  // discovery phase, not a bypass of collisions or a synthetic teleport.
+  perf.directionProbes=[];
+  let direction;
+  for(const key of ['ArrowLeft','ArrowUp','ArrowDown','ArrowRight']){
+   const start=await page.evaluate(()=>window.__sculptNavProbe());
+   assert.ok(start?.enabled&&start.player,'Native navigation unavailable');
+   await page.keyboard.down(key);
+   try{await page.waitForTimeout(600);}finally{await page.keyboard.up(key);}
+   const end=await page.evaluate(()=>({nav:window.__sculptNavProbe(),keys:window.__offlineMovementKeyEvents.slice(-1)}));
+   const distance=Math.hypot(end.nav.player.x-start.player.x,end.nav.player.y-start.player.y);
+   perf.directionProbes.push({key,distance,inputElapsedMs:end.nav.inputElapsedMs,blocked:end.nav.blocked,
+    blockReason:end.nav.blockReason,activeFrames:end.nav.activeFrames,keys:end.keys});
+   if(distance>5){direction=key;break;}
+  }
+  assert.ok(direction,'No traversable direction responded to keyboard; see directionProbes');
   const before=await page.evaluate(()=>window.__sculptNavProbe());
-  assert.ok(before?.enabled&&before.player,'Native navigation unavailable');
   const cdp=await context.newCDPSession(page);
   await cdp.send('Profiler.enable');
   await cdp.send('Profiler.setSamplingInterval',{interval:1000});
   await cdp.send('Profiler.start');
   let movement,profile;
   try{
-   await page.keyboard.down('ArrowRight');
+   await page.keyboard.down(direction);
    try{
     movement=await page.evaluate(async()=>{
      const before=window.__sculptNavProbe();
@@ -265,7 +295,7 @@ try{
        last=t;
        if(!engineSamples.length||t-engineSamples.at(-1).time>=250){
         const p=window.__sculptNavProbe();
-        engineSamples.push({time:t,player:p.player,renderFps:p.renderFps,simulationFps:p.fps,actualSpeed:p.actualSpeed,blocked:p.blocked});
+        engineSamples.push({time:t,player:p.player,renderFps:p.renderFps,simulationFps:p.fps,actualSpeed:p.actualSpeed,blocked:p.blocked,blockReason:p.blockReason,inputElapsedMs:p.inputElapsedMs,actorMotion:p.actorMotion});
        }
        if(performance.now()-start>=3000){clearTimeout(timer);finish();}
        else requestAnimationFrame(tick);
@@ -277,15 +307,16 @@ try{
      const q=n=>sorted.length?Number(sorted[Math.floor((sorted.length-1)*n)].toFixed(2)):null;
      return {before:before.player,after:after.player,frameIntervals:frames.length,p50Ms:q(.5),p95Ms:q(.95),p99Ms:q(.99),over33Ms:frames.filter(x=>x>33.33).length,engineSamples};
     });
-   }finally{await page.keyboard.up('ArrowRight');}
+   }finally{await page.keyboard.up(direction);}
   }finally{
    ({profile}=await cdp.send('Profiler.stop'));
    await cdp.send('Profiler.disable');
    await cdp.detach();
   }
-  assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
+  movement.direction=direction;
   movement.displacement=Math.hypot(movement.after.x-before.player.x,movement.after.y-before.player.y);
-  assert.ok(movement.displacement>5,'Movement fixture did not actually move');
+  movement.keyEvents=await page.evaluate(()=>window.__offlineMovementKeyEvents);
+  perf.movement=movement;
   // Sampled JS self-time only, not GPU time or inclusive wall time.
   const nodes=new Map(profile.nodes.map(n=>[n.id,n.callFrame]));
   const hits=new Map();
@@ -293,7 +324,8 @@ try{
   movement.cpuProfile={sampleCount:profile.samples?.length??0,
    topSelfSamples:[...hits].map(([id,count])=>({name:nodes.get(id)?.functionName||'(anonymous)',url:(nodes.get(id)?.url||'').replace(origin,''),line:(nodes.get(id)?.lineNumber??-1)+1,count}))
    .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
-  perf.movement=movement;
+  assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
+  assert.ok(movement.displacement>5,'Movement fixture did not actually move');
   result.checks.nativeExplorationMovementBaseline=true;
   perf.status='measured';
   result.checks.nativeExplorationRuntimeBaseline=true;

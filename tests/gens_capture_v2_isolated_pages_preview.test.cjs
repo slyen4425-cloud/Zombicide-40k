@@ -2604,3 +2604,18 @@ test('native interior envelope, moved doors and relief materials are transported
  for(const id of ['wall-levels','room-exits','room-door-warning','room-top','room-flank','room-art','room-art-selected','room-lift','room-lift-value','interior-door-south','object-mount-wall','room-art-drag','actor-shadow-details','actor-shadow-enabled','actor-shadow-width','actor-shadow-height','actor-shadow-x','actor-shadow-y','actor-shadow-opacity','actor-shadow-reset','room-verify','sculpt-round-column','sculpt-round-cave'])assert.ok(html.includes('id="'+id+'"'),id);
  assert.match(read(trial,root+'src/builder/sculpt-world-interior-floors-v1.js').toString('utf8'),/export function worldInteriorHouseDoors/);
 });
+
+test('native built-in underground attack atlases are served from the exact Combat main transport',()=>{
+ const library='assets/library/capture/sprites/skills/burrow_terrain/';
+ const owner='vendor/exploration-lab/combat-preview/';
+ const manifest=json(trial,'bridge-transport-manifest.v1.json');
+ const expected={start:'2fbfdc394b75bd3f2d923e520a33400dc9f1746d',travel:'61c7a734a32e2bbb45701cd97708f582192a63b9',impact:'5aede465d484640e1bdcf98830d94869e4f7f9cb'};
+ for(const [stage,blob] of Object.entries(expected)){
+  const rel=library+stage+'/sprite_burrow_'+stage+'_atlas.webp';
+  const data=read(trial,owner+rel);
+  assert.equal(crypto.createHash('sha1').update('blob '+data.length+String.fromCharCode(0)).update(data).digest('hex'),blob);
+  assert.equal(manifest.files.find(f=>f.path===owner+rel)?.sha256,sha256(data));
+  assert.equal(fs.existsSync(path.join(trial,owner+library+stage,'frames')),false);
+  assert.equal(fs.existsSync(path.join(trial,'vendor/combat-lab/',rel)),false);
+ }
+});

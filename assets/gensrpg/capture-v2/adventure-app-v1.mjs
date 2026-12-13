@@ -373,6 +373,26 @@ function sessionControlFromFields(){
   }
  };
 }
+function renderStatCapFields(caps={}){
+ const host=$('adventure-stat-caps');host.replaceChildren();
+ if(!officialStatRegistry?.stats)return;
+ for(const stat of officialStatRegistry.stats){
+  const label=document.createElement('label');label.textContent=stat.label;
+  const input=document.createElement('input');input.type='number';input.min=0;input.max=100000;input.step=1;
+  input.placeholder='Sans limite';input.dataset.statAllocationCap=stat.id;
+  input.value=Object.hasOwn(caps,stat.id)?String(caps[stat.id]):'';
+  input.addEventListener('input',updatePreview);label.append(input);host.append(label);
+ }
+}
+function readStatCapFields(){
+ if(!officialStatRegistry?.stats)return rules.progression.statAllocationCaps;
+ const caps={...(rules.progression.statAllocationCaps??{})};
+ for(const input of $('adventure-stat-caps').querySelectorAll('[data-stat-allocation-cap]')){
+  const id=input.dataset.statAllocationCap;
+  if(input.value.trim()==='')delete caps[id];else caps[id]=Number(input.value);
+ }
+ return Object.keys(caps).length?caps:undefined;
+}
 function setFields(value){
  $(idField.base).value=value.xp.baseVictoryXp;
  $(idField.bonus).value=value.xp.higherEnemyBonusPercent;
@@ -383,6 +403,7 @@ function setFields(value){
  $(idField.max).value=value.progression.maxLevel;
  $(idField.xpMode).value=value.progression.xpCurveMode;
  $(idField.statPoints).value=value.progression.statPointsPerLevel??0;
+ renderStatCapFields(value.progression.statAllocationCaps);
  $(idField.currency).value=value.loot.currencyPerVictory;
  $(idField.goldMultiplier).value=value.loot.currencyMultiplier??1;
  $(idField.starterLevel).value=value.starterSelection?.startLevel??1;
@@ -424,7 +445,7 @@ function syncEncourageDefeatPolicy(){
  if(enabled&&policy.value==='game-over')policy.value='keep-ko';
 }
 function fromFields(){
- const economy=economyEditor?.read();
+ const economy=economyEditor?.read(),statCaps=readStatCapFields();
  return normalizeAdventureRulesV1({
   ...rules,
   xp:{...rules.xp,baseVictoryXp:numberFrom(idField.base),
@@ -435,6 +456,7 @@ function fromFields(){
   progression:{xpCurveMode:$(idField.xpMode).value,
    xpPerLevel:numberFrom(idField.level),maxLevel:numberFrom(idField.max),
    statPointsPerLevel:numberFrom(idField.statPoints),
+   ...(statCaps===undefined?{}:{statAllocationCaps:statCaps}),
    ...($(idField.xpMode).value==='custom'?{xpBands:readXpBandRows()}: {})},
   loot:{...rules.loot,currencyPerVictory:numberFrom(idField.currency),
    currencyMultiplier:numberFrom(idField.goldMultiplier)},
@@ -1979,7 +2001,12 @@ async function allocatePlayingSheetStat(statId,points,instanceId){
   store.save(changed); // Core Storage is the only persistent game owner.
   play.refreshParty(changed); // Exploration consumes the same authoritative member.
  });
+ const host=$('adventure-sheet-content'),dialog=$('adventure-play-sheet');
+ const scroll=host.scrollTop,dialogScroll=dialog.scrollTop;
+ const wasFocused=document.activeElement?.dataset.allocateStat===statId;
  showSave();renderPlayingSheet();
+ if(wasFocused){const next=[...host.querySelectorAll('[data-allocate-stat]')].find(button=>button.dataset.allocateStat===statId&&Number(button.dataset.allocateCount)===points&&!button.disabled);next?.focus({preventScroll:true});}
+ host.scrollTop=scroll;dialog.scrollTop=dialogScroll;
  text($('adventure-sheet-status'),points+' point(s) attribués et enregistrés.');
  $('adventure-sheet-status').dataset.error='false';
 }

@@ -2764,3 +2764,12 @@ test('Vipfer and Krakenor: all sixteen exact author media, twelve combat slots a
   assert.ok(meta.entries.some(x=>x.assetId==='gensrpg:sound:'+id));assert.equal(sha256(read(trial,bank+'assets/runtime/audio/private-v1/'+id+'.mp3')),digest,id);
  }
 });
+
+
+test('author creature ZIPs are not published in either native Combat transport',()=>{
+ for(const root of ['vendor/combat-lab/','vendor/exploration-lab/combat-preview/']){
+  for(const name of ["Carglasse_Animations_WebP_renommees.zip","vipfer_monster_capture.zip","veuve_jaune_monster_capture_corrige.zip","veldra_monster_capture_valide.zip","ephemus_monster_capture_VALIDE.zip","carglasse_monster_capture_valide.zip","raiiven_monster_capture_valide.zip"]){
+   assert.equal(fs.existsSync(path.join(trial,root+'data/capture/showcase/'+name)),false,name);
+  }
+ }
+});

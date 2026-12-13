@@ -1,4 +1,4 @@
-// Monster Invoc only: real published Exploration storage owners, disposable profile.
+// Monster Capture module: native Exploration storage owners, disposable profile; Monster Invoc reference fixture only.
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {mkdtemp,rm,writeFile} from 'node:fs/promises';
@@ -12,7 +12,7 @@ const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
 const origin='http://127.0.0.1:18766';
 const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
-const result={scope:'Monster Invoc; native world and NPC image storage; not end-to-end UI import, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
+const result={scope:'Monster Capture; native world and NPC image storage; not end-to-end UI import, gameplay or cloud sync',blocked:{},pageErrors:[],checks:{},passed:false};
 let context;
 const bump=k=>result.blocked[k]=(result.blocked[k]||0)+1;
 async function launch(){
@@ -43,8 +43,8 @@ try{
    import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js'),
    import('./src/actors/user-npc-definition-v1.js'),import('./src/storage/user-npc-store-v1.js')]);
   const id='npc.user.'+crypto.randomUUID();
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#567';ctx.fillRect(32,16,64,96);
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;
+  const ctx=canvas.getContext('2d');ctx.fillStyle='#567';ctx.fillRect(256,128,512,768);
   const png=canvas.toDataURL('image/png').split(',')[1];
   const npc={schema:'gensrpg.map-actor-npc.v1',version:1,kind:'wild',name:'Offline test',
    movement:{mode:'wander',radius:90},dialogue:'Offline',questId:'',trainerTeamId:'',merchantId:'',
@@ -57,23 +57,23 @@ try{
      targetHeight:62,mirrorHorizontal:true,sourceFacingX:-1,anchorOverride:{x:null,y:null},
      shadow:{enabled:true,widthRatio:.58,heightRatio:.16,opacity:.24},
      motion:{idleAmplitude:.1,walkAmplitude:3.2,idleFrequency:1.25,walkFrequency:5.4}},
-    npc,assets:[{id:id+'.base',width:128,height:128,mimeType:'image/png',base64:png}]}
+    npc,assets:[{id:id+'.base',width:1024,height:1024,mimeType:'image/png',base64:png}]}
   }));
   const store=createUserNpcStoreV1();await store.put(imported);
-  const stored=await store.get(id);
-  if(!stored)throw Error('NPC not stored');
+  const stored=await store.get(imported.id);
+  if(!stored)throw Error('NPC not stored for canonical imported ID: '+imported.id);
   const world=createBlankWorldBuilderDraft({id:'offline-world-'+crypto.randomUUID(),width:36*28,height:24*21});
   const area=world.areas.find(a=>a.id===world.initialAreaId);
   const spawn=area.spawns.find(s=>s.id===world.initialSpawnId);
   const actorId=crypto.randomUUID();
-  area.actors.push({id:actorId,actorDefinitionId:id,x:spawn.x+70,y:spawn.y,npc:null});
+  area.actors.push({id:actorId,actorDefinitionId:stored.id,x:spawn.x+70,y:spawn.y,npc:null});
   const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
   if(!access.durable)throw Error('Durable WorldDocument owner unavailable');
   await access.saveDraft(world,await access.readDraft());
   if((await access.readDraft())?.id!==world.id)throw Error('World not committed');
-  return {id,worldId:world.id,actorId,png,stored};
+  return {id:stored.id,worldId:world.id,actorId,png,stored};
  });
- assert.ok(fixture.stored.assets?.some(a=>a.id===fixture.id+'.base'&&a.base64===fixture.png),'image bytes not present in native NPC store');
+ assert.ok(fixture.stored.assets?.some(a=>a.id===fixture.stored.mapVisual.assetId&&a.base64===fixture.png),'image bytes not present in native NPC store');
  result.checks.nativeWorldAndImageCommitted=true;
  await context.close();context=null;
  page=await launch();

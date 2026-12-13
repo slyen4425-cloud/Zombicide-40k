@@ -61,12 +61,26 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  refresh.type='button';
  refresh.textContent='Actualiser';
  root.hidden=false;
- root.replaceChildren(view,refresh,feedback);
+ const resultNotice=document.createElement('p');
+ resultNotice.setAttribute('role','status');resultNotice.dataset.arenaResult='';resultNotice.hidden=true;
+ root.replaceChildren(resultNotice,view,refresh,feedback);
  const current=()=>isCurrent()&&view.parentNode===root;
  const party=[session.party.active,...session.party.reserve];
  const roomId=room.roomId;
  let busy=false,combatTimer=null;
  let selectedChallenge=null;
+ function announceResult(message){resultNotice.textContent=message;resultNotice.hidden=false;}
+ function announceVerdict(phase,request){
+  const challenger=request.challenger===room.userId;
+  const defender=request.defender===room.userId;
+  if(!challenger&&!defender)return;
+  if(phase==='won'||phase==='claimed'){
+   if(challenger)announceResult(phase==='claimed'?'Félicitations ! Tu es le nouveau champion de cette arène.':'Victoire ! Félicitations. Enregistre ta défense pour devenir champion de cette arène.');
+   else announceResult('Défaite : le challenger a remporté le combat. Le titre change uniquement après validation de sa défense.');
+  }else if(phase==='lost'){
+   announceResult(challenger?'Défaite : le champion a remporté le combat. Tu peux tenter un nouveau défi.':'Victoire ! Tu as défendu ton titre de champion.');
+  }else if(phase==='expired')announceResult('Défi expiré. Aucun titre attribué à la suite de ce combat.');
+ }
  async function run(action){
   if(busy||!current())return;
   busy=true;
@@ -175,7 +189,11 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     button(group,'Accepter',()=>transport.arenaReply(request.challengeId,true));
     button(group,'Confier la défense à l’IA',()=>transport.arenaReply(request.challengeId,false));
    }else if(request.phase==='won'&&request.challenger===room.userId){
-    picker(group,request.eligibleTeam,[],ids=>transport.arenaClaim(request.challengeId,ids),'Enregistrer la défense et prendre le titre');
+    const message=document.createElement('p');message.textContent='Victoire ! Choisis ta défense pour devenir champion.';group.append(message);
+    picker(group,request.eligibleTeam,[],async ids=>{
+     await transport.arenaClaim(request.challengeId,ids);
+     announceVerdict('claimed',request);
+    },'Enregistrer la défense et prendre le titre');
    }else if(['ai','live'].includes(request.phase)&&
       (request.challenger===room.userId||request.phase==='live'&&request.defender===room.userId)){
     button(group,'Entrer dans le combat',async()=>{selectedChallenge=request.challengeId;});
@@ -242,7 +260,10 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
    try{
     const match=await transport.arenaMatch(id);
     if(!current()||!view.contains(area))return;
-    if(!['live','ai'].includes(match.phase)){selectedChallenge=null;await run();return;}
+    if(!['live','ai'].includes(match.phase)){
+     announceVerdict(match.phase,request);
+     selectedChallenge=null;controls.replaceChildren();await run();return;
+    }
     if(!match.state){health.textContent='En attente de l’arbitre…';}
     else{
      const sides=match.state.sides;

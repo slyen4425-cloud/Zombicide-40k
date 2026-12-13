@@ -182,7 +182,7 @@ try{
  // First real runtime baseline: native Exploration play, with a test world
  // containing its restored NPC and media. No changes to the game or user data.
  result.performance={schema:'gensrpg-exploration-runtime-baseline-v1',
-  scope:'headless CI, small native world, idle requestAnimationFrame cadence; not GPU/device FPS, combat, or a performance acceptance threshold',
+  scope:'headless CI, small native world, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
   environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
  const perf=result.performance;
  await context.close();context=null;
@@ -239,6 +239,62 @@ try{
     resourceCount:resources.length,transferBytes:resources.reduce((a,e)=>a+(e.transferSize||0),0)};
   });
   assert.ok(perf.runtime.frameIntervals>=10,'Insufficient runtime frame samples');
+  // Compare idle cadence with real keyboard movement, and sample the engine's
+  // own simulation/render counters independently from browser RAF.
+  const before=await page.evaluate(()=>window.__sculptNavProbe());
+  assert.ok(before?.enabled&&before.player,'Native navigation unavailable');
+  const cdp=await context.newCDPSession(page);
+  await cdp.send('Profiler.enable');
+  await cdp.send('Profiler.setSamplingInterval',{interval:1000});
+  await cdp.send('Profiler.start');
+  let movement,profile;
+  try{
+   await page.keyboard.down('ArrowRight');
+   try{
+    movement=await page.evaluate(async()=>{
+     const before=window.__sculptNavProbe();
+     const frames=[],engineSamples=[];let last;
+     const start=performance.now();
+     await new Promise(resolve=>{
+      let done=false;
+      const finish=()=>{if(!done){done=true;resolve();}};
+      const timer=setTimeout(finish,4200);
+      function tick(t){
+       if(done)return;
+       if(last!==undefined)frames.push(t-last);
+       last=t;
+       if(!engineSamples.length||t-engineSamples.at(-1).time>=250){
+        const p=window.__sculptNavProbe();
+        engineSamples.push({time:t,player:p.player,renderFps:p.renderFps,simulationFps:p.fps,actualSpeed:p.actualSpeed,blocked:p.blocked});
+       }
+       if(performance.now()-start>=3000){clearTimeout(timer);finish();}
+       else requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+     });
+     const after=window.__sculptNavProbe();
+     const sorted=[...frames].sort((a,b)=>a-b);
+     const q=n=>sorted.length?Number(sorted[Math.floor((sorted.length-1)*n)].toFixed(2)):null;
+     return {before:before.player,after:after.player,frameIntervals:frames.length,p50Ms:q(.5),p95Ms:q(.95),p99Ms:q(.99),over33Ms:frames.filter(x=>x>33.33).length,engineSamples};
+    });
+   }finally{await page.keyboard.up('ArrowRight');}
+  }finally{
+   ({profile}=await cdp.send('Profiler.stop'));
+   await cdp.send('Profiler.disable');
+   await cdp.detach();
+  }
+  assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
+  movement.displacement=Math.hypot(movement.after.x-before.player.x,movement.after.y-before.player.y);
+  assert.ok(movement.displacement>5,'Movement fixture did not actually move');
+  // Sampled JS self-time only, not GPU time or inclusive wall time.
+  const nodes=new Map(profile.nodes.map(n=>[n.id,n.callFrame]));
+  const hits=new Map();
+  for(const id of profile.samples??[])hits.set(id,(hits.get(id)||0)+1);
+  movement.cpuProfile={sampleCount:profile.samples?.length??0,
+   topSelfSamples:[...hits].map(([id,count])=>({name:nodes.get(id)?.functionName||'(anonymous)',url:(nodes.get(id)?.url||'').replace(origin,''),line:(nodes.get(id)?.lineNumber??-1)+1,count}))
+   .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
+  perf.movement=movement;
+  result.checks.nativeExplorationMovementBaseline=true;
   perf.status='measured';
   result.checks.nativeExplorationRuntimeBaseline=true;
  }catch(error){

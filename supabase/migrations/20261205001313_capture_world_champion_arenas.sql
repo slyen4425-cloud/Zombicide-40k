@@ -42,6 +42,7 @@ create table gensrpg_capture_private.champion_arenas (
  owner_id uuid not null references auth.users on delete cascade,
  session_id text not null, world_id text not null, area_id text not null, building_id text not null,
  champion_name text, champion_id uuid references auth.users on delete cascade, defense jsonb,
+ champion_official_hero_id text check(champion_official_hero_id is null or (length(champion_official_hero_id)<=96 and champion_official_hero_id ~ '^hero[.]official[.][0-9]{2}_[a-z_]+$')),
  acquired_at timestamptz, protected_until timestamptz, revision bigint not null default 0,
  unique(owner_id,session_id,world_id,area_id,building_id),
  check ((champion_id is null and defense is null and acquired_at is null and protected_until is null)
@@ -211,7 +212,7 @@ language sql security invoker set search_path='' as $$ select gensrpg_capture_pr
 revoke all on function gensrpg_capture_private.arena_verified_result,public.gensrpg_capture_arena_verified_result from public,anon,authenticated;
 grant execute on function gensrpg_capture_private.arena_verified_result,public.gensrpg_capture_arena_verified_result to service_role;
 
-create function gensrpg_capture_private.arena_claim(p_challenge uuid,p_members text[]) returns timestamptz
+create function gensrpg_capture_private.arena_claim(p_challenge uuid,p_members text[],p_hero_name text default null,p_official_hero_id text default null) returns timestamptz
 language plpgsql security definer set search_path='' as $$
 declare c gensrpg_capture_private.arena_challenges;
  title gensrpg_capture_private.champion_arenas;
@@ -222,16 +223,21 @@ begin
  select * into strict c from gensrpg_capture_private.arena_challenges where id=p_challenge for update;
  if not gensrpg_capture_private.arena_member(c.room,auth.uid()) then raise exception 'Salon inaccessible'; end if;
  if c.phase not in ('won','claimed') then raise exception 'Victoire vérifiée requise'; end if;
+ if p_hero_name is not null and (length(btrim(p_hero_name)) not between 1 and 80 or p_hero_name ~ '[[:cntrl:]]') then raise exception 'Nom de héros invalide'; end if;
+ if p_official_hero_id is not null and (length(p_official_hero_id)>96 or p_official_hero_id !~ '^hero[.]official[.][0-9]{2}_[a-z_]+$') then raise exception 'Modèle officiel invalide'; end if;
  if p_members is null or cardinality(p_members) not between 1 and 6
  or (select count(distinct id) from unnest(p_members) id)<>cardinality(p_members) then raise exception 'Défense invalide'; end if;
  select jsonb_agg(x order by ord) into selected from unnest(p_members) with ordinality u(id,ord)
  join jsonb_array_elements(c.eligible_team) x on x->>'instanceId'=u.id;
  if selected is null or jsonb_array_length(selected)<>cardinality(p_members) then raise exception 'Créature indisponible'; end if;
- if c.phase='claimed' and title.revision=c.revision+1 and title.defense=selected and title.champion_id=c.challenger then return title.protected_until; end if;
+ if c.phase='claimed' and title.revision=c.revision+1 and title.defense=selected and title.champion_id=c.challenger then
+  if (p_hero_name is not null and title.champion_name is distinct from btrim(p_hero_name)) or (p_official_hero_id is not null and title.champion_official_hero_id is distinct from p_official_hero_id) then raise exception 'Identité du champion déjà enregistrée'; end if;
+  return title.protected_until;
+ end if;
  stamp=clock_timestamp();
  if c.phase<>'won' or c.expires_at<=stamp or title.revision<>c.revision then raise exception 'Victoire vérifiée requise'; end if;
  deadline=stamp+c.cooldown*interval '1 minute';
- update gensrpg_capture_private.champion_arenas set champion_name=(select display_name from public.gensrpg_capture_room_members where room_id=c.room and user_id=c.challenger),champion_id=c.challenger,defense=selected,acquired_at=stamp,protected_until=deadline,revision=revision+1 where id=title.id;
+ update gensrpg_capture_private.champion_arenas set champion_name=coalesce(btrim(p_hero_name),(select display_name from public.gensrpg_capture_room_members where room_id=c.room and user_id=c.challenger)),champion_official_hero_id=p_official_hero_id,champion_id=c.challenger,defense=selected,acquired_at=stamp,protected_until=deadline,revision=revision+1 where id=title.id;
  update gensrpg_capture_private.arena_reigns set ended_at=stamp where arena=title.id and ended_at is null;
  if c.reward_minutes>0 and c.reward is not null then
   insert into gensrpg_capture_private.arena_reigns(arena,champion,acquired_at,minutes,reward)
@@ -240,10 +246,10 @@ begin
  update gensrpg_capture_private.arena_challenges set phase='claimed' where id=c.id;
  return deadline;
 end; $$;
-create function public.gensrpg_capture_arena_claim(p_challenge uuid,p_members text[]) returns timestamptz
-language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_claim(p_challenge,p_members) $$;
-revoke all on function gensrpg_capture_private.arena_claim,public.gensrpg_capture_arena_claim from public,anon,authenticated;
-grant execute on function gensrpg_capture_private.arena_claim,public.gensrpg_capture_arena_claim to authenticated;
+create function public.gensrpg_capture_arena_claim(p_challenge uuid,p_members text[],p_hero_name text default null,p_official_hero_id text default null) returns timestamptz
+language sql security invoker set search_path='' as $$ select gensrpg_capture_private.arena_claim(p_challenge,p_members,p_hero_name,p_official_hero_id) $$;
+revoke all on function gensrpg_capture_private.arena_claim(uuid,text[],text,text),public.gensrpg_capture_arena_claim(uuid,text[],text,text) from public,anon,authenticated;
+grant execute on function gensrpg_capture_private.arena_claim(uuid,text[],text,text),public.gensrpg_capture_arena_claim(uuid,text[],text,text) to authenticated;
 
 -- Room participants can recover their pending invitations and victories after reconnecting.
 create function gensrpg_capture_private.arena_inbox(p_room uuid) returns jsonb
@@ -416,7 +422,7 @@ begin
  where c.room=p_room and auth.uid() in (c.challenger,c.defender) and c.phase='invited'
  and c.expires_at>clock_timestamp() and (c.invitation_until<=clock_timestamp() or not gensrpg_capture_private.arena_present(c.room,c.defender));
  select coalesce(jsonb_agg(jsonb_build_object(
- 'id',a.id,'areaId',a.area_id,'buildingId',a.building_id,'champion',a.champion_name,
+ 'id',a.id,'areaId',a.area_id,'buildingId',a.building_id,'champion',a.champion_name,'officialHeroId',a.champion_official_hero_id,
  'owned',a.champion_id=auth.uid(),'defense',case when a.champion_id=auth.uid() then a.defense end,
  'protectedUntil',a.protected_until,'revision',a.revision
  ) order by a.area_id,a.building_id),'[]'::jsonb) into titles

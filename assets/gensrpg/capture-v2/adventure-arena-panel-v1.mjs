@@ -1,3 +1,4 @@
+import {createArenaMatchHudV1} from './adventure-arena-visuals-v1.mjs';
 import {arenaProtectionRemaining,collectSoloArenaReward,creditArenaReward,confirmArenaDefense,updateArenaDefense} from './adventure-arena-v1.mjs';
 
 export function renderArenaClaims({root,store,session,bestiaryCards,locks,includeChampions=false}) {
@@ -52,7 +53,7 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
  }
 }
 
-export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent}){
+export async function renderSharedArenas({root,transport,room,session,bestiaryCards,world,store,locks,isCurrent,arenaVisuals=null,championIdentity=null,resolveChampionVisual=null}){
  const view=document.createElement('section');
  const feedback=document.createElement('p');
  feedback.setAttribute('role','status');
@@ -60,12 +61,26 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  refresh.type='button';
  refresh.textContent='Actualiser';
  root.hidden=false;
- root.replaceChildren(view,refresh,feedback);
+ const resultNotice=document.createElement('p');
+ resultNotice.setAttribute('role','status');resultNotice.dataset.arenaResult='';resultNotice.hidden=true;
+ root.replaceChildren(resultNotice,view,refresh,feedback);
  const current=()=>isCurrent()&&view.parentNode===root;
  const party=[session.party.active,...session.party.reserve];
  const roomId=room.roomId;
  let busy=false,combatTimer=null;
  let selectedChallenge=null;
+ function announceResult(message){resultNotice.textContent=message;resultNotice.hidden=false;}
+ function announceVerdict(phase,request){
+  const challenger=request.challenger===room.userId;
+  const defender=request.defender===room.userId;
+  if(!challenger&&!defender)return;
+  if(phase==='won'||phase==='claimed'){
+   if(challenger)announceResult(phase==='claimed'?'Félicitations ! Tu es le nouveau champion de cette arène.':'Victoire ! Félicitations. Enregistre ta défense pour devenir champion de cette arène.');
+   else announceResult('Défaite : le challenger a remporté le combat. Le titre change uniquement après validation de sa défense.');
+  }else if(phase==='lost'){
+   announceResult(challenger?'Défaite : le champion a remporté le combat. Tu peux tenter un nouveau défi.':'Victoire ! Tu as défendu ton titre de champion.');
+  }else if(phase==='expired')announceResult('Défi expiré. Aucun titre attribué à la suite de ce combat.');
+ }
  async function run(action){
   if(busy||!current())return;
   busy=true;
@@ -174,7 +189,13 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
     button(group,'Accepter',()=>transport.arenaReply(request.challengeId,true));
     button(group,'Confier la défense à l’IA',()=>transport.arenaReply(request.challengeId,false));
    }else if(request.phase==='won'&&request.challenger===room.userId){
-    picker(group,request.eligibleTeam,[],ids=>transport.arenaClaim(request.challengeId,ids),'Enregistrer la défense et prendre le titre');
+    const message=document.createElement('p');message.textContent='Victoire ! Choisis ta défense pour devenir champion.';group.append(message);
+    picker(group,request.eligibleTeam,[],async ids=>{
+     const identity=championIdentity?await championIdentity():null;
+     if(!current())return;
+     await transport.arenaClaim(request.challengeId,ids,identity);
+     announceVerdict('claimed',request);
+    },'Enregistrer la défense et prendre le titre');
    }else if(['ai','live'].includes(request.phase)&&
       (request.challenger===room.userId||request.phase==='live'&&request.defender===room.userId)){
     button(group,'Entrer dans le combat',async()=>{selectedChallenge=request.challengeId;});
@@ -187,6 +208,12 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
   if(!data.titles.length)view.append(document.createTextNode('Aucun titre attribué dans ce monde.'));
   for(const title of data.titles){
    const group=section(title.buildingId+' · '+title.champion);
+   const visual=resolveChampionVisual?.(title.officialHeroId);
+   if(visual?.portrait){
+    const img=document.createElement('img');img.src=visual.portrait;img.alt='Portrait de '+title.champion;
+    img.loading='lazy';img.style.cssText='width:64px;height:64px;object-fit:contain;vertical-align:middle';
+    img.addEventListener('error',()=>img.remove(),{once:true});group.append(img);
+   }
    const deadline=new Date(title.protectedUntil);
    group.append(document.createTextNode(deadline.getTime()>Date.parse(data.serverTime)
     ?'Protégée jusqu’au '+deadline.toLocaleString('fr-FR'):'Protection terminée'));
@@ -232,15 +259,19 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
  }
  async function showCombat(parent,request){
   const id=request.challengeId;
-  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),scene=document.createElement('div'),controls=document.createElement('div'),notice=document.createElement('p');
-  parent.append(area);scene.hidden=true;area.append(health,bench,entities,fields,scene,controls,notice);notice.setAttribute('role','status');
+  const area=document.createElement('div'),health=document.createElement('p'),bench=document.createElement('p'),entities=document.createElement('p'),fields=document.createElement('p'),scene=document.createElement('div'),hud=document.createElement('div'),controls=document.createElement('div'),notice=document.createElement('p');
+  parent.append(area);scene.hidden=true;hud.hidden=true;area.append(hud,health,bench,entities,fields,scene,controls,notice);
+  const matchHud=createArenaMatchHudV1({root:hud,visuals:arenaVisuals});notice.setAttribute('role','status');
   let loadout='',sending=false;
   async function poll(){
    if(!current()||!view.contains(area))return;
    try{
     const match=await transport.arenaMatch(id);
     if(!current()||!view.contains(area))return;
-    if(!['live','ai'].includes(match.phase)){selectedChallenge=null;await run();return;}
+    if(!['live','ai'].includes(match.phase)){
+     announceVerdict(match.phase,request);
+     selectedChallenge=null;controls.replaceChildren();await run();return;
+    }
     if(!match.state){health.textContent='En attente de l’arbitre…';}
     else{
      const sides=match.state.sides;
@@ -255,6 +286,8 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
       ...(match.state.zones??[]).map(zone=>'Zone · '+zone.skillId+' · '+remaining(zone.expiresAtMs)+' s')
      ].join(' | ');
      const ownActor=sides?.[request.defender===room.userId?'defender':'challenger'];
+     matchHud.render(match.state,ownActor);
+     const media=arenaVisuals?.matches(match.state.combatSha)?arenaVisuals:null;
      const ownTeam=match.state.roster?.[ownActor];
      const shownTeams=ownTeam?[ownTeam]:[];
      const members=ownTeam?.members??[];
@@ -263,7 +296,7 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
      bench.textContent=shownTeams.map(team=>team.members.map(member=>
       (member.id===team.activeMemberId?'Actif : ':'Réserve : ')+member.displayName+' · '+Math.ceil(member.hp)+' / '+Math.ceil(member.maxHp)+' PV').join(' | ')+
       (team.voluntarySwitchCooldownRemainingMs>0?' · Rappel : '+Math.ceil(team.voluntarySwitchCooldownRemainingMs/1000)+' s':'')).join(' / ');
-     const signature=JSON.stringify([match.skills,members.map(member=>[member.id,member.displayName]),rivalMembers.map(member=>[member.id,member.displayName])]);
+     const signature=JSON.stringify([match.state.combatSha,match.skills,members.map(member=>[member.id,member.displayName]),rivalMembers.map(member=>[member.id,member.displayName])]);
      if(loadout!==signature){
       loadout=signature;controls.replaceChildren();
       for(const skill of match.skills){
@@ -277,6 +310,17 @@ export async function renderSharedArenas({root,transport,room,session,bestiaryCa
         const targetId=decodeURIComponent(encodedMember);
         const target=(side==='own'?members:rivalMembers).find(member=>member.id===targetId);
         command.textContent=decodeURIComponent(encodedSkill)+' · '+(target?.displayName??targetId)+' (réserve '+(side==='own'?'alliée':'adverse')+')';
+       }
+       const nativeId=skill.startsWith('arena:reserve:')?decodeURIComponent(skill.split(':')[2]):skill.startsWith('arena:self:')?skill.slice('arena:self:'.length):skill;
+       const official=media?.skill(nativeId);
+       if(official){
+        const label=command.textContent;
+        command.textContent=label===nativeId?official.name:label.startsWith(nativeId+' · ')?official.name+label.slice(nativeId.length):label;
+        if(official.icon){
+         const icon=document.createElement('img');icon.src=official.icon;icon.alt='';
+         icon.style.cssText='width:32px;height:32px;object-fit:contain;vertical-align:middle;margin-right:6px';
+         icon.addEventListener('error',()=>icon.remove(),{once:true});command.prepend(icon);
+        }
        }
        command.addEventListener('click',async()=>{
         if(sending)return;

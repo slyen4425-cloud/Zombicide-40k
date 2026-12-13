@@ -30,7 +30,7 @@ export async function arbitrate({ticket,createMatch,rpc,signal,now=()=>performan
    const actions={[context.challenger]:game.actions(context.challenger)};
    if(context.phase==='live')actions[context.defender]=game.actions(context.defender);
    const commands=await rpc('exchange',{...identity,p_consumed:consumed,p_display:{
-    time:state.time,distance:state.combat.distance,spatial:state.spatial??null,
+    time:state.time,combatSha:context.combatSha,distance:state.combat.distance,spatial:state.spatial??null,
     mines:(state.combat.scheduledEffects??[]).filter(record=>record.visualCue==='ground_mine').map(({id,sourceActorId,targetActorId,sourceSkillId,scheduledAtMs,dueAtMs})=>({id,sourceActorId,targetActorId,sourceSkillId,scheduledAtMs,dueAtMs})),
     zones:(state.combat.persistentZones??[]).map(({id,skillId,sourceActorId,targetId,radius,appliedAtMs,expiresAtMs})=>({id,skillId,sourceActorId,targetId,radius,appliedAtMs,expiresAtMs})),
     entities:(state.combat.combatEntities??[]).map(({id,kind,protectedActorId,hp,maxHp,label})=>({id,kind,protectedActorId,hp,maxHp,label})),

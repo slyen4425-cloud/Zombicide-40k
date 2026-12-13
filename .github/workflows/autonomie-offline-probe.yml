@@ -23,6 +23,7 @@ jobs:
           node --check tools/autonomie/serve-local.mjs
           node --check tools/autonomie/probe-offline.mjs
           node --check tools/autonomie/localize-cdn.mjs
+          node --check tools/autonomie/probe-capture-persistence.mjs
       - name: Retrieve existing reviewed Pages artifact (no publication)
         uses: actions/download-artifact@v4
         with:
@@ -55,6 +56,8 @@ jobs:
           result=$?
           cat offline-probe.json
           exit "$result"
+      - name: Monster Invoc native world and image persistence after browser restart
+        run: node tools/autonomie/probe-capture-persistence.mjs _site offline-capture-persistence.json
       - name: Retain diagnostic even if startup fails
         if: always()
         uses: actions/upload-artifact@v4
@@ -63,6 +66,7 @@ jobs:
           path: |
             offline-baseline.json
             offline-probe.json
+            offline-capture-persistence.json
             _site/offline-vendor/manifest.json
           if-no-files-found: warn
           retention-days: 7

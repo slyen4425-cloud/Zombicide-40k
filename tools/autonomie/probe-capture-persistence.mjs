@@ -10,6 +10,17 @@ const root=resolve(process.argv[2]||'_site');
 const report=resolve(process.argv[3]||'offline-capture-persistence.json');
 const profile=await mkdtemp(join(tmpdir(),'gensrpg-capture-offline-'));
 let restoreProfile,uiImportProfile,performanceProfile;
+const placementModule=join(root,'preview/capture-v2-pr225/vendor/exploration-lab/src/world/world-object-placement-model.js');
+let originalPlacementModule;
+const candidateSource="\n// Disposable A/B candidate only. No second placement authority.\n// Cache only plain deeply frozen inputs, keyed by both object identities.\n// A catalog may be replaced or change the definition returned by get().\nconst immutablePlacementInputs=new WeakSet();\nfunction isImmutablePlacementInput(value){\n if(value===null||typeof value!=='object')return typeof value!=='function';\n if(immutablePlacementInputs.has(value))return true;\n const proto=Object.getPrototypeOf(value);\n if((proto!==Object.prototype&&proto!==Array.prototype&&proto!==null)||!Object.isFrozen(value))return false;\n for(const d of Object.values(Object.getOwnPropertyDescriptors(value))){\n  if(!('value' in d)||!isImmutablePlacementInput(d.value))return false;\n }\n immutablePlacementInputs.add(value);return true;\n}\nconst placementResults=new WeakMap();\nlet placementCacheHits=0,placementCacheMisses=0;\nexport function __offlinePlacementCacheStats(){return {hits:placementCacheHits,misses:placementCacheMisses};}\nexport function resolveWorldObjectPlacement(placement,catalog=objectDefinitionCatalogV1){\n const definition=placement&&catalog?.get?.(placement.objectDefinitionId);\n if(!definition||!isImmutablePlacementInput(placement)||!isImmutablePlacementInput(definition))\n  return __offlineResolveUncached(placement,catalog);\n const prior=placementResults.get(placement);\n if(prior?.definition===definition){placementCacheHits++;return prior.value;}\n placementCacheMisses++;\n const value=__offlineResolveUncached(placement,catalog);\n placementResults.set(placement,{definition,value});\n return value;\n}\n";
+async function installPlacementExperiment(){
+ const original=await readFile(placementModule,'utf8');
+ const anchor='export function resolveWorldObjectPlacement(';
+ assert.equal(original.split(anchor).length,2,'Unexpected placement resolver source');
+ originalPlacementModule=original;
+ await writeFile(placementModule,original.replace(anchor,'export function __offlineResolveUncached(')+candidateSource);
+}
+
 const origin='http://127.0.0.1:18766';
 const base='/preview/capture-v2-pr225/vendor/exploration-lab/';
 const server=spawn(process.execPath,[fileURLToPath(new URL('./serve-local.mjs',import.meta.url)),root,'18766'],{stdio:['ignore','pipe','inherit']});
@@ -182,13 +193,14 @@ try{
  // Separate functional media/encounter fixtures from the movement baseline.
  // An aggressive NPC can legitimately pause navigation while a battle is open.
  // Use the canonical world owner and an independent blank world, no mock engine.
- for(const scenario of ['empty','author-forest']){
- const perfKey=scenario==='empty'?'performance':'performanceDense';
+ for(const scenario of ['empty','author-forest','author-forest-cache']){
+ const perfKey=scenario==='empty'?'performance':scenario==='author-forest'?'performanceDense':'performanceDenseCandidate';
  result[perfKey]={schema:'gensrpg-exploration-runtime-baseline-v1',scenario,
   scope:'headless CI, isolated native map without actors or random encounters, idle and keyboard movement, native engine counters and sampled JS self-time; not GPU/device FPS, combat, or a performance acceptance threshold',
   environment:{platform:process.platform,arch:process.arch,viewport:{width:1280,height:720}},status:'pending'};
  const perf=result[perfKey];
  await context.close();context=null;
+ if(scenario==='author-forest-cache')await installPlacementExperiment();
  if(performanceProfile)await rm(performanceProfile,{recursive:true,force:true});
  performanceProfile=await mkdtemp(join(tmpdir(),'gensrpg-capture-performance-'));
  page=await launch(performanceProfile);
@@ -199,7 +211,7 @@ try{
     import('./src/builder/world-builder-draft.js'),import('./src/storage/world-document-release-access-v1.js')]);
    let world=createBlankWorldBuilderDraft({id:'offline-perf-'+crypto.randomUUID(),width:36*28,height:24*21});
    let presetInfo=null;
-   if(scenario==='author-forest'){
+   if(scenario!=='empty'){
     const [{builtinSculptMapPresets},{createWorldAreaFromSculptMapPreset},{setWorldInitialArea,createWorldBuilderDraft}]=await Promise.all([
      import('./src/builder/sculpt-builtin-map-presets.js'),import('./src/builder/sculpt-map-preset-library.js'),import('./src/builder/world-builder-draft.js')]);
     const preset=builtinSculptMapPresets().find(p=>p.id==='map-preset-109');
@@ -228,6 +240,37 @@ try{
   await context.close();context=null;
   page=await launch(performanceProfile);
   await page.waitForFunction(id=>window.__worldAssemblerProbe?.().worldId===id,perfWorldId,{timeout:20000});
+  if(scenario==='author-forest-cache'){
+   perf.cacheParity=await page.evaluate(async()=>{
+    const [m,{openWorldDocumentReleaseAccessV1},{objectDefinitionCatalogV1}]=await Promise.all([
+     import('./src/world/world-object-placement-model.js'),import('./src/storage/world-document-release-access-v1.js'),
+     import('./src/objects/object-definition-catalog.js')]);
+    const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
+    const world=await access.readDraft();
+    const entries=world.areas.flatMap(a=>a.objects);
+    const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    for(const entry of entries){
+     const p=m.normalizeWorldObjectPlacement(entry,0,objectDefinitionCatalogV1);
+     if(!p)throw Error('Missing native placement');
+     const expected=m.__offlineResolveUncached(p,objectDefinitionCatalogV1);
+     if(!same(expected,m.resolveWorldObjectPlacement(p,objectDefinitionCatalogV1))||
+        !same(expected,m.resolveWorldObjectPlacement(p,objectDefinitionCatalogV1)))throw Error('Cached placement differs: '+p.id);
+     const mutable=JSON.parse(JSON.stringify(p));
+     mutable.transform.x+=17;
+     if(!same(m.__offlineResolveUncached(mutable,objectDefinitionCatalogV1),m.resolveWorldObjectPlacement(mutable,objectDefinitionCatalogV1)))throw Error('Mutable placement differs');
+     mutable.transform.x+=21;
+     if(!same(m.__offlineResolveUncached(mutable,objectDefinitionCatalogV1),m.resolveWorldObjectPlacement(mutable,objectDefinitionCatalogV1)))throw Error('Edited mutable placement stale');
+     const edited=m.normalizeWorldObjectPlacement(mutable,0,objectDefinitionCatalogV1);
+     if(!same(m.__offlineResolveUncached(edited,objectDefinitionCatalogV1),m.resolveWorldObjectPlacement(edited,objectDefinitionCatalogV1)))throw Error('Edited immutable placement stale');
+     const definition=objectDefinitionCatalogV1.get(p.objectDefinitionId);
+     const alternate={get:()=>({...definition,baseSize:{width:123,height:234}})};
+     if(!same(m.__offlineResolveUncached(p,alternate),m.resolveWorldObjectPlacement(p,alternate)))throw Error('Catalog replacement stale');
+    }
+    const stats=m.__offlinePlacementCacheStats();
+    if(!stats.hits)throw Error('Candidate cache not exercised');
+    return {checkedPlacements:entries.length,...stats};
+   });
+  }
   const started=Date.now();
   await Promise.all([page.waitForURL('**/play.html*',{timeout:30000}),page.locator('#world-play-open').click()]);
   await page.locator('#play-new').waitFor({state:'visible',timeout:20000});
@@ -301,7 +344,7 @@ try{
   // discovery phase, not a bypass of collisions or a synthetic teleport.
   perf.directionProbes=[];
   let direction;
-  for(const key of (scenario==='author-forest'?['ArrowRight','ArrowDown','ArrowUp','ArrowLeft']:['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'])){
+  for(const key of (scenario!=='empty'?['ArrowRight','ArrowDown','ArrowUp','ArrowLeft']:['ArrowLeft','ArrowUp','ArrowDown','ArrowRight'])){
    const start=await page.evaluate(()=>window.__sculptNavProbe());
    assert.ok(start?.enabled&&start.player,'Native navigation unavailable');
    await page.keyboard.down(key);
@@ -369,9 +412,9 @@ try{
    .filter(n=>n.url.startsWith('/preview/')).sort((a,b)=>b.count-a.count).slice(0,20)};
   assert.ok(movement.frameIntervals>=10,'Insufficient movement frame samples');
   assert.ok(movement.displacement>5,'Movement fixture did not actually move');
-  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':'nativeExplorationDenseMovementBaseline']=true;
+  result.checks[scenario==='empty'?'nativeExplorationMovementBaseline':scenario==='author-forest'?'nativeExplorationDenseMovementBaseline':'nativeExplorationCacheCandidateMovement']=true;
   perf.status='measured';
-  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':'nativeExplorationDenseRuntimeBaseline']=true;
+  result.checks[scenario==='empty'?'nativeExplorationRuntimeBaseline':scenario==='author-forest'?'nativeExplorationDenseRuntimeBaseline':'nativeExplorationCacheCandidateRuntime']=true;
  }catch(error){
   perf.status='failed';perf.error=String(error);throw error;
  }
@@ -381,6 +424,7 @@ try{
 finally{
  if(context)await context.close();
  server.kill();
+ if(originalPlacementModule!==undefined)await writeFile(placementModule,originalPlacementModule);
  await rm(profile,{recursive:true,force:true});
  if(restoreProfile)await rm(restoreProfile,{recursive:true,force:true});
  if(uiImportProfile)await rm(uiImportProfile,{recursive:true,force:true});

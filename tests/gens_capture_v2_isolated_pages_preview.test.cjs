@@ -657,12 +657,12 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  const delivery=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
  const adapter=read(trial,'vendor/combat-lab/src/adapters/input/capture/capture-npc-opponent-instance-v1.js').toString('utf8');
  const economy=read(trial,'assets/gensrpg/capture-v2/adventure-economy-v1.mjs').toString('utf8');
- assert.equal(pins.combat.sha,'04daaaf70cd939074b026633d61ed1d1d0d3bfb4');
- assert.equal(pins.combat.certifiedCiRun,49111643406);
+ assert.equal(pins.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
+ assert.equal(pins.combat.certifiedCiRun,49117946150);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'4bb92c835857b2c8e06868821fd5b3b03ff4666d');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,49080508978);
+ assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,49114713840);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -670,10 +670,10 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
 test('PWA stages Vipfer five Steel skills and exactly the eight approved author media references',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  const bundle=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
- assert.equal(source.combat.sha,'04daaaf70cd939074b026633d61ed1d1d0d3bfb4');
- assert.equal(source.combat.certifiedCiRun,49111643406);
+ assert.equal(source.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
+ assert.equal(source.combat.certifiedCiRun,49117946150);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'4bb92c835857b2c8e06868821fd5b3b03ff4666d');
+ assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -877,7 +877,7 @@ test('five new Exploration terrain WebPs are shipped ONCE with stable native mat
 
 test('the PWA physically ships the generic author description and zone/trail editor, not species-specific code',()=>{
  const pinned=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pinned.combat.sha,'04daaaf70cd939074b026633d61ed1d1d0d3bfb4');
+ assert.equal(pinned.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
  assert.equal(pinned.exploration.sha,certifiedEncouragerExplorationSha);
  const explanation=read(trial,'vendor/combat-lab/src/ui/capture-skill-explanation-v1.js').toString('utf8');
  const editor=read(trial,'vendor/combat-lab/src/ui/capture-editor-human-v2.js').toString('utf8');
@@ -975,7 +975,7 @@ test('published Capture carries the opt-in potion import and actual merchant sto
  assert.match(economy,/merchant\.itemStocks/);
  assert.match(shop,/state\.merchantStocks/);
  const pins=json(trial,base+'source-pins-v1.json');
- assert.equal(pins.combat.sha,'04daaaf70cd939074b026633d61ed1d1d0d3bfb4');
+ assert.equal(pins.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
  assert.equal(pins.exploration.sha,certifiedEncouragerExplorationSha);
 });
 
@@ -1076,10 +1076,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,629);
+ assert.equal(catalog.counts.assets,639);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,349);
+ assert.equal(catalog.counts.sprites,359);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
@@ -1482,7 +1482,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(source.exploration.sha,'4530503da3ad2daa796fc89e664e2c4ce67b140e');
  assert.equal(source.exploration.certifiedCiRun,49100876480);
- assert.equal(source.combat.sha,'04daaaf70cd939074b026633d61ed1d1d0d3bfb4');
+ assert.equal(source.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
 });
 
 
@@ -1516,7 +1516,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','d981469f551e3edc2844f528f4682271e2bdb1b0'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','77e66bb193ef91c45dd1755aa69e4fed529fa56b'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','9fca5c91ba21244871d611b757523955689d0524'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','de8ac9b818cbfc0a928a3063bde602df96c96e6e']
@@ -2195,7 +2195,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'147306a00fe8409d9bcf697c4a9b8c7d943e554c','exact certified catalog retains 613 previous entries and adds 16 Vipfer/Krakenor assets');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'5289577eaa45eab5c30c22ed9fbdd0e92fee1086','exact certified catalog retains 629 previous entries and adds 10 Feralune assets');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -2806,3 +2806,219 @@ test('native built-in underground attack atlases are served from the exact Comba
  const card=json(trial,'vendor/combat-lab/data/capture/showcase/carglasse.capture-creature-transfer-v1.json').draft;
  assert.equal(card.presentation.visual.idle.front.displayScale,0.8);assert.equal(card.presentation.visual.idle.back.displayScale,0.75);
  });
+
+
+test('Feralune ships one mythic shadow creature, five skills, six native animation slots and ten byte-exact canonical media; KO remains editor-only',()=>{
+ const owner='vendor/exploration-lab/combat-preview/';
+ const library='vendor/exploration-lab/capture-assets/';
+ const rel='data/capture/showcase/feralune.capture-creature-transfer-v1.json';
+ const card=json(trial,owner+rel),p=card.draft.presentation,v=p.visual;
+ assert.deepEqual(card.draft.elements,['shadow']);assert.equal(card.draft.capture.rarity,'mythic');
+ const ids=['feralune-griffes-croissant','feralune-hurlement-nocturne','feralune-pacte-penombre','feralune-traque-minuit','feralune-eclipse-sauvage'];
+ assert.deepEqual(card.draft.skillIds,ids);assert.deepEqual(card.loadout.slots.map(s=>s.skillId),ids);
+ assert.deepEqual(read(trial,owner+rel),read(trial,'vendor/combat-lab/'+rel));
+ const get=id=>json(trial,owner+'data/capture/showcase/'+id+'.capture-skill-transfer-v1.json').draft;
+ for(const id of ids)assert.equal(get(id).id,id);
+ assert.equal(get(ids[4]).definition.effects[0].amount,80);
+ assert.equal(get(ids[3]).definition.effects[0].status.durationMs,20000);
+ assert.equal(v.idle.mode,'both');assert.equal(v.idle.front.displayScale,.816);assert.equal(v.idle.back.displayScale,.827);
+ assert.deepEqual(v.movementScaleByView,{opponent:.811,player:1});assert.deepEqual(v.rangedAttackScaleByView,{opponent:.842,player:1});
+ const active=[v.idle.frontAssetId,v.idle.backAssetId,v.movement.assetId,v.movementBack.assetId,v.rangedAttack.assetId,v.rangedAttackBack.assetId];
+ const expected=[
+  {
+    "id": "pack:capture:creature-feralune-idle-opponent-gif-v1",
+    "file": "capture/creatures/feralune/animations/idle/opponent/feralune-idle-opponent.gif",
+    "gitBlob": "8ea0355775b8d3e9f9fcf0a802d33a4076d85cae",
+    "bytes": 568088,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/idle/opponent/feralune-idle-opponent.gif",
+      "format": "animated-image",
+      "mime": "image/gif",
+      "frameCount": 1,
+      "playbackMode": "loop"
+    },
+    "sha256": "8d98621c17d70ee7d027dbb31f567914b491858cebdb098ece14b7f8183233cb"
+  },
+  {
+    "id": "pack:capture:creature-feralune-idle-player-gif-v1",
+    "file": "capture/creatures/feralune/animations/idle/player/feralune-idle-player.gif",
+    "gitBlob": "29c222be9da1a10a3047750c711659c8de396fd5",
+    "bytes": 504798,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/idle/player/feralune-idle-player.gif",
+      "format": "animated-image",
+      "mime": "image/gif",
+      "frameCount": 1,
+      "playbackMode": "loop"
+    },
+    "sha256": "758977b9733ef78076561fa382a478d8f54e504aca6227e5c68abeea71fcd1f1"
+  },
+  {
+    "id": "pack:capture:creature-feralune-movement-opponent-gif-v1",
+    "file": "capture/creatures/feralune/animations/movement/opponent/feralune-movement-opponent.gif",
+    "gitBlob": "f73984de52e566e4876aa334a02ba75c78b59f06",
+    "bytes": 420065,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/movement/opponent/feralune-movement-opponent.gif",
+      "format": "animated-image",
+      "mime": "image/gif",
+      "frameCount": 1,
+      "playbackMode": "loop"
+    },
+    "sha256": "7c0e0024139e9fa5f31d5278d0c1b59c8f90683d390f7844e011097f7bd545f7"
+  },
+  {
+    "id": "pack:capture:creature-feralune-movement-player-webp-v1",
+    "file": "capture/creatures/feralune/animations/movement/player/feralune-movement-player.webp",
+    "gitBlob": "cfe135525cb1382af858b06a46dd92e24b0deada",
+    "bytes": 552516,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/movement/player/feralune-movement-player.webp",
+      "format": "animated-image",
+      "mime": "image/webp",
+      "frameCount": 1,
+      "playbackMode": "loop"
+    },
+    "sha256": "d3ff86562a4e52f87d47e847d1aa7b14819765e4e66aaee9e849c72b39c4ba3c"
+  },
+  {
+    "id": "pack:capture:creature-feralune-attack-opponent-webp-v1",
+    "file": "capture/creatures/feralune/animations/attack/opponent/feralune-attack-opponent.webp",
+    "gitBlob": "6c13e7b6eb5e126dd54e082036ec0a7358dfaec4",
+    "bytes": 323136,
+    "uses": [
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/attack/opponent/feralune-attack-opponent.webp",
+      "format": "animated-image",
+      "mime": "image/webp",
+      "frameCount": 1,
+      "playbackMode": "once"
+    },
+    "sha256": "33c771467c873df5c70d90195c35e2b475d08ec3add45ac2c5b30f4816d66e8c"
+  },
+  {
+    "id": "pack:capture:creature-feralune-attack-opponent-strip-v1",
+    "file": "capture/creatures/feralune/animations/attack/opponent/feralune-attack-opponent-strip.png",
+    "gitBlob": "36fe0e330287869f47dadb0432bc9980c44e9b45",
+    "bytes": 961866,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/attack/opponent/feralune-attack-opponent-strip.png",
+      "format": "sprite-strip",
+      "mime": "image/png",
+      "frameCount": 7,
+      "playbackMode": "once",
+      "frameMs": 110
+    }
+  },
+  {
+    "id": "pack:capture:creature-feralune-attack-player-webp-v1",
+    "file": "capture/creatures/feralune/animations/attack/player/feralune-attack-player.webp",
+    "gitBlob": "840d6187d341d5d475e60ba54b821609eef10d8c",
+    "bytes": 1548814,
+    "uses": [
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/attack/player/feralune-attack-player.webp",
+      "format": "animated-image",
+      "mime": "image/webp",
+      "frameCount": 1,
+      "playbackMode": "once"
+    },
+    "sha256": "a39b925af34beff40c9be271be2849130f179dfb80918d4fe5e639db6f187019"
+  },
+  {
+    "id": "pack:capture:creature-feralune-attack-player-strip-v1",
+    "file": "capture/creatures/feralune/animations/attack/player/feralune-attack-player-strip.png",
+    "gitBlob": "f1924f7b15f5e18bca412265e993d6fa40858b42",
+    "bytes": 2498478,
+    "uses": [
+      "combat",
+      "capture",
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/attack/player/feralune-attack-player-strip.png",
+      "format": "sprite-strip",
+      "mime": "image/png",
+      "frameCount": 13,
+      "playbackMode": "once",
+      "frameMs": 80
+    }
+  },
+  {
+    "id": "pack:capture:creature-feralune-ko-opponent-gif-v1",
+    "file": "capture/creatures/feralune/animations/ko/opponent/feralune-ko-opponent.gif",
+    "gitBlob": "c7fa88b5ba3918db49c64370e24720fab014762b",
+    "bytes": 506090,
+    "uses": [
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/ko/opponent/feralune-ko-opponent.gif",
+      "format": "animated-image",
+      "mime": "image/gif",
+      "frameCount": 1,
+      "playbackMode": "once"
+    },
+    "sha256": "018c46a96df48038ac53e60120d8b7d2ccd771ca57a7011f86179e6a1a5b18e0"
+  },
+  {
+    "id": "pack:capture:creature-feralune-ko-player-gif-v1",
+    "file": "capture/creatures/feralune/animations/ko/player/feralune-ko-player.gif",
+    "gitBlob": "a89527515d892534d2a0d0848ea5d3ad016aada2",
+    "bytes": 410070,
+    "uses": [
+      "editor"
+    ],
+    "resource": {
+      "file": "capture/creatures/feralune/animations/ko/player/feralune-ko-player.gif",
+      "format": "animated-image",
+      "mime": "image/gif",
+      "frameCount": 1,
+      "playbackMode": "once"
+    },
+    "sha256": "abf31477a659a422cda1c42759c3317a72a1ded2985f28390f816cd72c286071"
+  }
+];
+ const cat=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
+ assert.equal(cat.assets.filter(a=>a.resource?.file?.startsWith('capture/creatures/feralune/animations/')).length,10);
+ for(const e of expected){
+  const rows=cat.assets.filter(a=>a.id===e.id);assert.equal(rows.length,1,e.id);assert.deepEqual(rows[0].resource,e.resource);assert.deepEqual(rows[0].compatibility.uses,e.uses);
+  const bytes=read(trial,library+'assets/library/'+e.file);assert.equal(bytes.length,e.bytes);assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),e.gitBlob);
+  if(e.sha256)assert.equal(sha256(bytes),e.sha256);
+  assert.equal(active.includes(e.id),e.uses.includes('combat'),e.id);
+  assert.equal(fs.existsSync(path.join(trial,owner+'assets/library/'+e.file)),false,'no duplicate author media');
+ }
+ const d=json(trial,'assets/gensrpg/capture-v2/delivery-manifest.json');
+ const bundle=json(trial,d.combatEncounterBundle.path);
+ assert.equal(bundle.creatureTransfers.filter(x=>x.draft.id==='feralune').length,1);
+ for(const root of ['vendor/combat-lab/','vendor/exploration-lab/combat-preview/'])assert.equal(fs.existsSync(path.join(trial,root+'Feralune_animations_originales.zip')),false);
+});

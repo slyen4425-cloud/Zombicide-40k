@@ -44,18 +44,22 @@ jobs:
       - name: Assemble portable Windows prototype with embedded runtime
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Path runtime-bootstrap | Out-Null
-          $bootstrap = (Resolve-Path runtime-bootstrap).Path
-          '{"name":"gensrpg-runtime-bootstrap","version":"0.0.1","private":true}' | Set-Content -Encoding utf8NoBOM (Join-Path $bootstrap 'package.json')
-          npm install --prefix "$bootstrap" --no-save --no-package-lock --include=optional --ignore-scripts=false electron@45.7.0
-          if ($LASTEXITCODE -ne 0) { throw 'Electron installation failed' }
-          $electronDist = Join-Path $bootstrap 'node_modules/electron/dist'
-          $electronExe = Join-Path $electronDist 'electron.exe'
-          if (!(Test-Path -LiteralPath $electronExe -PathType Leaf)) { throw 'Electron executable missing after installation' }
-          Write-Host "Electron runtime: $electronDist"
-          New-Item -ItemType Directory -Path desktop-dist | Out-Null
-          Get-ChildItem -LiteralPath $electronDist -Force | Copy-Item -Destination desktop-dist -Recurse -Force
-          if (!(Test-Path -LiteralPath 'desktop-dist/electron.exe' -PathType Leaf)) { throw 'Electron executable missing after copy' }
+          $version = '45.7.0'
+          $asset = "electron-v$version-win32-x64.zip"
+          $release = "https://github.com/electron/electron/releases/download/v$version"
+          $archive = Join-Path $env:RUNNER_TEMP $asset
+          $checksums = Join-Path $env:RUNNER_TEMP 'electron-SHASUMS256.txt'
+          Invoke-WebRequest -Uri "$release/SHASUMS256.txt" -OutFile $checksums
+          Invoke-WebRequest -Uri "$release/$asset" -OutFile $archive
+          $pattern = '^([0-9a-fA-F]{64})\s+\*?' + [regex]::Escape($asset) + '$'
+          $entries = @(Get-Content -LiteralPath $checksums | Where-Object { $_ -match $pattern })
+          if ($entries.Count -ne 1) { throw 'Electron archive checksum entry missing or ambiguous' }
+          $expected = [regex]::Match($entries[0], $pattern).Groups[1].Value
+          $actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
+          if ($actual -ine $expected) { throw 'Electron archive SHA256 mismatch' }
+          Write-Host "Verified Electron $version Windows x64 archive SHA256: $actual"
+          Expand-Archive -LiteralPath $archive -DestinationPath desktop-dist
+          if (!(Test-Path -LiteralPath 'desktop-dist/electron.exe' -PathType Leaf)) { throw 'Electron executable missing from verified archive' }
           Rename-Item desktop-dist/electron.exe GenesisRPG-Preview.exe
           Remove-Item desktop-dist/resources/default_app.asar -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Path desktop-dist/resources/app | Out-Null

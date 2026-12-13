@@ -68,23 +68,29 @@ jobs:
           '{"name":"genesis-rpg-autonomie-preview","version":"0.0.1","private":true,"type":"module","main":"main.mjs"}' | Set-Content -Encoding utf8NoBOM desktop-dist/resources/app/package.json
           Move-Item _site desktop-dist/resources/release
           '{"scope":"Monster Capture; unsigned experimental offline x64 portable package","sourceRun":49089676138,"sourceSha":"2410ce66cc97edb5a1571a2ad2d65f231bd55b56","electron":"45.7.0"}' | Set-Content -Encoding utf8NoBOM desktop-dist/preview-manifest.json
-      - name: Smoke test packaged exe with disposable user profile
+      - name: Smoke test packaged exe and persistence across full restarts
         shell: pwsh
         run: |
-          $env:GENSRPG_SMOKE_REPORT = Join-Path $PWD 'desktop-smoke.json'
+          $env:GENSRPG_SMOKE_PROFILE = Join-Path $env:RUNNER_TEMP ("gensrpg-smoke-" + [guid]::NewGuid())
+          New-Item -ItemType Directory -Path $env:GENSRPG_SMOKE_PROFILE | Out-Null
           $exe = Join-Path $PWD 'desktop-dist/GenesisRPG-Preview.exe'
-          $p = Start-Process -FilePath $exe -ArgumentList '--smoke-test' -PassThru
-          if (!$p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw 'Desktop timeout' }
-          if (!(Test-Path desktop-smoke.json)) { throw 'No smoke report' }
-          Get-Content desktop-smoke.json
-          $report = Get-Content desktop-smoke.json -Raw | ConvertFrom-Json
-          if ($p.ExitCode -ne 0 -or !$report.passed -or $report.electron -ne '45.7.0') { throw 'Desktop smoke failed' }
+          foreach ($mode in @('write','read')) {
+            $env:GENSRPG_SMOKE_REPORT = Join-Path $PWD "desktop-smoke-$mode.json"
+            $argsForExe = @('--smoke-test')
+            if ($mode -eq 'read') { $argsForExe += '--smoke-read' }
+            $p = Start-Process -FilePath $exe -ArgumentList $argsForExe -PassThru
+            if (!$p.WaitForExit(90000)) { Stop-Process -Id $p.Id -Force; throw "Desktop timeout ($mode)" }
+            if (!(Test-Path -LiteralPath $env:GENSRPG_SMOKE_REPORT)) { throw "No smoke report ($mode)" }
+            Get-Content -LiteralPath $env:GENSRPG_SMOKE_REPORT
+            $report = Get-Content -LiteralPath $env:GENSRPG_SMOKE_REPORT -Raw | ConvertFrom-Json
+            if ($p.ExitCode -ne 0 -or !$report.passed -or $report.electron -ne '45.7.0' -or $report.state.mode -ne $mode -or !$report.state.indexedDB -or !$report.state.localStorage) { throw "Desktop persistence smoke failed ($mode)" }
+          }
       - name: Retain smoke diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: desktop-windows-smoke
-          path: desktop-smoke.json
+          path: desktop-smoke-*.json
           if-no-files-found: warn
           retention-days: 7
       - name: Retain tested portable package (not a release)

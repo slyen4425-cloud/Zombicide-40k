@@ -21,7 +21,7 @@ const candidateSources=JSON.parse(fs.readFileSync(
  path.join(trial,'assets/gensrpg/capture-v2/source-pins-v1.json')));
 const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
-const certifiedEncouragerExplorationSha='4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7';
+const certifiedEncouragerExplorationSha='e13484b61150afa435ff304678e24b37a2026d39';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
 const read=(base,p)=>fs.readFileSync(path.join(base,p));
 const json=(base,p)=>JSON.parse(read(base,p));
@@ -281,7 +281,7 @@ test('PWA carries exact cleaned bridge and stair binaries with stable native IDs
 
 test('native World Builder map exporter and configurable in-game dezoom are shipped once from certified Exploration',()=>{
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7',
+ assert.equal(source.exploration.sha,'e13484b61150afa435ff304678e24b37a2026d39',
    'ship certified Exploration main with the sculpt palette, cleaned bridges and stair profiles');
  const helper='vendor/exploration-lab/src/builder/world-assembler-map-preset-export-v1.js';
  required(trial,helper);
@@ -1281,7 +1281,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'2b81ff6276c8185cb1a45c3f3dac39025ada6d14');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,49160047092);
+ assert.equal(pins.exploration.certifiedCiRun,49214351916);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','682ec568158a7b69a7fd687adb08a50ff3523d67'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','b09fd4ee6b136078a0681f83ee1c39ba5fa93d3e'],
@@ -1345,14 +1345,17 @@ test('Alpha official bytes and fog native owners are transported without a secon
  ['src/world/world-lighting-v1.js','71240332c32f5d85de063faebb0186e4527b3420'],
  ['src/storage/world-document-release-access-v1.js','cb9e02eb58af68245cc8c472a8d059093405df50'],
  ['src/storage/official-world-showcase-v1.js','55dbe899a7dfbeff7c2dbf16e4c9e11698419ead'],
- ['assets/worlds/monde-alpha.release.v1.json','f7a2c01468d90965c4803dd7b365b149238099ef']]){
+ ['assets/worlds/monde-alpha.release.v1.json','b2177a5a1a295a91689e232734ff6f7ac15960a1']]){
   const b=read(trial,owner+rel);assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),blob,rel);
  }
  const manifest=json(trial,owner+'assets/worlds/monde-alpha.release.v1.json');
  const world=read(trial,owner+'assets/worlds/Monde_alpha.world.json');
- assert.equal(manifest.id,'Monde_alpha');assert.equal(world.length,3341167);
- assert.equal(sha256(world),'cf1b0d37fc327940746444dcaa1d79929ca3efc8debc333b15493fd9d28b7685');
+ assert.equal(manifest.id,'Monde_alpha');assert.equal(world.length,3870925);
+ assert.equal(sha256(world),'23d47d8006e8e09c8b7157cc5ab16ff61625fc32626fda933d67a89818592234');
  assert.equal(sha256(world),manifest.sha256);
+ const doc=JSON.parse(world.toString('utf8'));
+ assert.equal(doc.areas.length,9);assert.equal(doc.portals.length,14);
+ assert.equal(doc.areas.reduce((n,a)=>n+a.objects.length,0),1138);
  assert.ok(read(trial,owner+'sculpt-lab.html').includes('world-fog-enabled'));
  assert.equal(fs.existsSync(path.join(trial,'assets/worlds/Monde_alpha.world.json')),false);
 });
@@ -1480,8 +1483,8 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  const panel=html.slice(html.indexOf('id="navigation-zones-tools"'));
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(source.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7');
- assert.equal(source.exploration.certifiedCiRun,49160047092);
+ assert.equal(source.exploration.sha,'e13484b61150afa435ff304678e24b37a2026d39');
+ assert.equal(source.exploration.certifiedCiRun,49214351916);
  assert.equal(source.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
 });
 
@@ -1878,7 +1881,7 @@ test('PWA ships both trainer fragment selectors, the visual-only atelier and ban
 
 test('PWA ships map-specific music editor, local encounters and fixed gameplay camera',()=>{
  const dir='vendor/exploration-lab/';
- for(const [rel,expected] of [['world-assembler.html','f53baf4e1bb4a6a8894a5124381808b9104b56a8'],['src/builder/world-assembler-main.js','02165956f485d2da5006b25d78c9f1b405017c8f']]){
+ for(const [rel,expected] of [['world-assembler.html','9c24ab9f67f04a06bd6f8f3a9f0b82c4044535bf'],['src/builder/world-assembler-main.js','88e3741cd4ceba5ce6ed5b64336b629fe6f05861']]){
   const b=read(trial,dir+rel);assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
  }
  const world=read(trial,dir+'world-assembler.html').toString('utf8');
@@ -3027,8 +3030,8 @@ test('Feralune ships one mythic shadow creature, five skills, six native animati
 test('PWA transports exact official hero refresh owner with twelve unchanged models and no duplicated hero sprites',()=>{
  const root='vendor/exploration-lab/';
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.sha,'4ae3f64aebe74f7a47789d65f47dc0b0e4fde2e7');
- assert.equal(pins.exploration.certifiedCiRun,49160047092);
+ assert.equal(pins.exploration.sha,'e13484b61150afa435ff304678e24b37a2026d39');
+ assert.equal(pins.exploration.certifiedCiRun,49214351916);
  const gitBlob=bytes=>crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
  for(const [rel,expected] of Object.entries({
   'src/actors/hero-editor-v1.js':'c58ddb77c24181016f249e1fa18734a3c065a0ea',
@@ -3044,4 +3047,14 @@ test('PWA transports exact official hero refresh owner with twelve unchanged mod
  for(const rel of paths)assert.ok(read(trial,root+rel).length>0,rel);
  assert.equal(pins.combat.sha,'d0bd076b6a9030449c0198c47847f63b4a73664f');
  assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
+});
+
+
+test('native world manager ships exact search, sort and per-world export from Exploration',()=>{
+ const dir='vendor/exploration-lab/';
+ const b=read(trial,dir+'src/builder/world-library-view-v1.js');
+ assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),'34b6f6a93de558d498cf25a61650a3a95ef8c0b0');
+ const html=read(trial,dir+'world-assembler.html').toString('utf8');
+ for(const id of ['world-library-search','world-library-sort','world-library-export','world-library-delete'])assert.ok(html.includes('id="'+id+'"'));
+ assert.ok(html.includes('Gérer mes mondes'));
 });

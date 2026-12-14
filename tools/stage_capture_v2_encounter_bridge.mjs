@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
+import {prepareOfficialReleaseMediaV1} from './prepare_official_release_media_v1.mjs';
 
 const digest=buffer=>crypto.createHash('sha256').update(buffer).digest('hex');
 const head=dir=>execFileSync('git',['-C',dir,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
@@ -36,7 +37,7 @@ function certifiedPath(value){
 }
 export function stageOfficialCaptureEncounterBridge({
  previewRoot,combatRoot,explorationRoot,visualsRoot,
- combatSha,explorationSha,visualsSha
+ combatSha,explorationSha,visualsSha,releaseMediaPacks=[]
 }){
  for(const [name,dir,pin] of [
   ['combat',combatRoot,combatSha],
@@ -105,11 +106,13 @@ export function stageOfficialCaptureEncounterBridge({
  if(catalog.storage?.repository!=='slyen4425-cloud/GenSrpg_labo_combat_dynamique'||
     !Array.isArray(catalog.assets)||catalog.assets.length<30)
   throw Error('Missing official immutable Capture visual catalog');
+ const releaseMedia=prepareOfficialReleaseMediaV1({catalog,packs:releaseMediaPacks});
+ try {
  const requested=new Set();
  const sequenceDirs=new Set();
  for(const entry of catalog.assets){
   const resource=entry.resource??{};
-  if(resource.file)requested.add(certifiedPath(resource.file));
+  if(resource.file&&!releaseMedia.files.has(resource.file))requested.add(certifiedPath(resource.file));
   if(resource.manifest){
    const rel=certifiedPath(resource.manifest);
    requested.add(rel);
@@ -147,6 +150,11 @@ export function stageOfficialCaptureEncounterBridge({
  for(const folder of sequenceDirs)visitSequence(folder);
  for(const rel of [...all].sort())record(path.join(mediaRoot,rel),
   path.join(media,'assets/library',rel),'capture-assets/assets/library/'+rel);
+ for(const [rel,physical] of releaseMedia.files){
+  if(all.has(rel)||fs.existsSync(path.join(media,'assets/library',rel)))throw Error('Release media duplicates canonical Git media: '+rel);
+  record(physical,path.join(media,'assets/library',rel),'capture-assets/assets/library/'+rel);
+  all.add(rel);
+ }
  // The native bridge files have a SOURCE-OF-TRUTH label, not their own author
  // or ruleset. Record the complete physical bridge byte graph for HTTP proof.
  const bridgeRel='combat-preview/examples/dom-demo/';
@@ -170,7 +178,8 @@ export function stageOfficialCaptureEncounterBridge({
   combat:{repository:'slyen4425-cloud/GenSrpg_labo_combat_dynamique',ref:'main',sha:combatSha},
   exploration:{repository:'slyen4425-cloud/laboratoire_dynamique_exploration-',ref:'main',sha:explorationSha},
   assets:{repository:'slyen4425-cloud/GenSrpg_labo_combat_dynamique',sha:visualsSha,
-    files:all.size,catalogEntries:catalog.assets.length},
+    files:all.size,catalogEntries:catalog.assets.length,
+    ...(releaseMedia.proof.length?{releaseMediaPacks:releaseMedia.proof}:{})},
   legacyCaptureRuntime:false,
   files:files.sort((a,b)=>a.path.localeCompare(b.path))
  };
@@ -179,4 +188,5 @@ export function stageOfficialCaptureEncounterBridge({
  console.log('Official native Encounter bridge staged:',result.encounterEntry,
   'media:',result.assets.files,'Combat:',combatSha,'Exploration:',explorationSha);
  return result;
+ } finally {releaseMedia.dispose()}
 }

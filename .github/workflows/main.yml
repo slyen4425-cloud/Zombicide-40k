@@ -525,6 +525,10 @@ jobs:
           test "$(git -C preview-combat-lab rev-parse HEAD)" = "${{ steps.preview_labs.outputs.combat }}"
           test "$(git -C preview-exploration-lab rev-parse HEAD)" = "${{ steps.preview_labs.outputs.exploration }}"
           node --check tools/stage_capture_v2_pages_preview.mjs
+          if node -e "process.exit((require('./tools/capture_v2_pages_preview_pin.json').releaseMediaPacks||[]).length?0:1)"; then
+            python3 -m pip install --target "$RUNNER_TEMP/release-media-python" Pillow==11.3.0
+            export PYTHONPATH="$RUNNER_TEMP/release-media-python${PYTHONPATH:+:$PYTHONPATH}"
+          fi
           node tools/stage_capture_v2_pages_preview.mjs capture-v2-source preview-combat-lab preview-exploration-lab _site preview-combat-assets
           node --test tests/gens_capture_official_wallpaper_stage_20261123.test.mjs
           node --test capture-v2-source/tests/gens_capture_official_wallpapers_20261123.test.mjs
@@ -691,6 +695,10 @@ jobs:
 
       - name: Build the physical Pages subdirectory from the three official SHAs
         run: |
+          if node -e "process.exit((require('./tools/capture_v2_pages_preview_pin.json').releaseMediaPacks||[]).length?0:1)"; then
+            python3 -m pip install --target "$RUNNER_TEMP/release-media-python" Pillow==11.3.0
+            export PYTHONPATH="$RUNNER_TEMP/release-media-python${PYTHONPATH:+:$PYTHONPATH}"
+          fi
           node tools/stage_capture_v2_pages_preview.mjs capture-v2-source preview-combat-lab preview-exploration-lab _site preview-combat-assets
           node --test tests/gens_capture_official_wallpaper_stage_20261123.test.mjs
           node --test capture-v2-source/tests/gens_capture_official_wallpapers_20261123.test.mjs

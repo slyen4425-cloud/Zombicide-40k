@@ -44,6 +44,18 @@ jobs:
           npm install --prefix "${RUNNER_TEMP}/veldra-probe" --no-save --no-package-lock playwright@1.57.0
           "${RUNNER_TEMP}/veldra-probe/node_modules/.bin/playwright" install --with-deps chromium
           VELDRA_PLAYWRIGHT_MODULE="${RUNNER_TEMP}/veldra-probe/node_modules/playwright" node tools/probe_veldra_release_v2.cjs release-packs/veldra-animations-v2.json "${RUNNER_TEMP}/veldra-media"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: af9639e3ba3636df7bdf794bdfb080dc53d237ad
+          path: candidate-visuals
+          sparse-checkout: |
+            data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - name: Verify the exact candidate catalog against canonical publisher materialization
+        run: |
+          node --test tests/gens_capture_release_media_transport_v1.test.mjs
+          node tools/check_veldra_release_publisher_v2.mjs candidate-visuals/data/assets/catalog/global-visual-assets.v1.json
       - name: Retain small proof only, not a second media pack
         if: always()
         uses: actions/upload-artifact@v4

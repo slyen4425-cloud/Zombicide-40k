@@ -216,7 +216,8 @@ test('Adventure applies the saved World Builder arena and commits a native encou
   }finally{await page.keyboard.up('ArrowRight');}
   const point=await canvas.evaluate(()=>window.__sculptPlayProbe().actor);
   const shadowEncounterId=await canvas.evaluate(()=>window.__sculptEncounterProbe().creatureId);
-  assert.ok(['crea_ombre_2','raiiven'].includes(shadowEncounterId),
+  // Féralune is an official native Shadow mythic in the pinned Combat main.
+  assert.ok(['crea_ombre_2','raiiven','feralune'].includes(shadowEncounterId),
    'Only official native Shadow creatures can spawn on Shadow-exclusive terrain: '+shadowEncounterId);
   await map.locator('#sculpt-encounter-combat').tap();
   const battle=map.locator('.combat-overlay__frame');

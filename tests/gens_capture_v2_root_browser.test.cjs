@@ -449,9 +449,9 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
     const {openWorldDocumentReleaseAccessV1}=await import('../../../vendor/exploration-lab/src/storage/world-document-release-access-v1.js');
     const access=await openWorldDocumentReleaseAccessV1({storage:localStorage,sessionStorage});
     const world=await access.load('Monde_alpha');
-    return {id:world.id,areas:world.areas.length};
+    return {id:world.id,areas:world.areas.length,portals:world.portals.length,objects:world.areas.reduce((n,a)=>n+a.objects.length,0)};
   });
-  assert.deepEqual(alpha,{id:'Monde_alpha',areas:8});
+  assert.deepEqual(alpha,{id:'Monde_alpha',areas:9,portals:14,objects:1138});
   // Continue the existing unbound-save scenario: explicit compatibility choice,
   // later select the authored CI fixture through the real native world picker.
   await adventureFrame.locator('#adventure-world-select').selectOption('');

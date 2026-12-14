@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');
+const {chromium}=require(process.env.VELDRA_PLAYWRIGHT_MODULE || 'playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 (async()=>{
  const [pinPath,root]=process.argv.slice(2),pin=JSON.parse(fs.readFileSync(pinPath)),report=JSON.parse(fs.readFileSync(path.join(root,'release-media-report.json')));

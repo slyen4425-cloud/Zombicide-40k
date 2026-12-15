@@ -1,3 +1,6 @@
+# 2026-12-15 — Publisher activation Combat Veldra V2 et réactions (NON GREEN)
+- Source #851 exacte 64e87e28019d0cbfd07515ffbeb29565e4164e88, 4/4 workflows applicables SUCCESS dont gates 49582426225 et 49582426164 ; certification Combat main 8cae5129/run 49566311825. Base publique bceae82f, checkpoint avant chantier. Modifier exclusivement pin source et sentinelles exactes Combat, conserver Exploration, catalogue af9639e3, pack Release, sécurité et sauvegardes. Contrôle comparatif des arbres Combat : aucune ancienne empreinte de fichier modifié citée par les sentinelles preview. CI publisher exacte puis fusion avec backup et preuve HTTPS. Audio/calibrage/équilibrage restent séparés, KO/Voltige exclus.
+
 # 2026-12-15 — Réconciliation publisher Veldra (NON GREEN)
 - Main concurrent 701dc9eeef76397658d82fa586951c08837e134b : conserver pin source c2cbe853a35a0eb5f52ee8e7e61f2da674d6c586, Exploration d14b08f5, corrections ombres, profondeur, taille/opacité héros et test audio UI. Réappliquer uniquement les six ajouts catalogue et transport Release sur ce main, sans écraser ses sentinelles. Ancien candidat 63617ed5 CI 8/8 verte, nouvelle CI exacte obligatoire avant fusion. Pas de changement moteur ni sauvegarde.
 

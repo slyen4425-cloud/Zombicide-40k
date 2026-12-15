@@ -333,7 +333,7 @@ fs.writeFileSync(wallpaperReportFile,JSON.stringify(wallpaperReport,null,2)+Stri
 const bridge=stageOfficialCaptureEncounterBridge({
   previewRoot:trial,combatRoot:combat,explorationRoot:exploration,visualsRoot:visuals,
   combatSha:sourcePin.combat.sha,explorationSha:sourcePin.exploration.sha,
-  visualsSha:approvedVisuals
+  visualsSha:approvedVisuals,releaseMediaPacks:previewPin.releaseMediaPacks??[]
 });
 // Audio regression guard: the Capture shell used the lightweight Combat editor
 // transport, which ships ONLY the victory track. The real Exploration bridge

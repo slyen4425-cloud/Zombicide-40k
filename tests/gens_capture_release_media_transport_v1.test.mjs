@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {prepareOfficialReleaseMediaV1} from '../tools/prepare_official_release_media_v1.mjs';
+test('Old visual catalog has unchanged transport and cannot accidentally activate a release pack',()=>{
+ const empty=prepareOfficialReleaseMediaV1({catalog:{assets:[]}});
+ assert.equal(empty.files.size,0);assert.deepEqual(empty.proof,[]);empty.dispose();
+ const rows={assets:[{resource:{file:'capture/creatures/veldra/release-v2/idle-player.webp'}}]};
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:rows}),/approved release pin/);
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:rows,packs:[{id:'other'}]}),/Unsupported/);
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:rows,packs:[{id:'veldra-animations-v2',sha256:'bad',assetId:880604331}]}),/immutable descriptor/);
+});

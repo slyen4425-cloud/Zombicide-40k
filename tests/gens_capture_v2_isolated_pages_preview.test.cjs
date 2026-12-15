@@ -661,8 +661,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  assert.equal(pins.combat.certifiedCiRun,49323449819);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,49114713840);
+ assert.equal(previewPin.officialVisuals.sha,'af9639e3ba3636df7bdf794bdfb080dc53d237ad');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,49338249750);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -673,7 +673,7 @@ test('PWA stages Vipfer five Steel skills and exactly the eight approved author 
  assert.equal(source.combat.sha,'1386719fcebf1a8fadd902502b83f9e8e75bdc09');
  assert.equal(source.combat.certifiedCiRun,49323449819);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
+ assert.equal(previewPin.officialVisuals.sha,'af9639e3ba3636df7bdf794bdfb080dc53d237ad');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -1076,10 +1076,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 
 test('Dracendre 24 real idle frames are shipped by the one canonical visual library and V11 showcase',()=>{
  const catalog=json(trial,'vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,639);
+ assert.equal(catalog.counts.assets,645);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,359);
+ assert.equal(catalog.counts.sprites,365);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const dracendre=json(trial,'vendor/combat-lab/data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json').draft;
  assert.equal(dracendre.id,'crea_dracendre');
@@ -2199,7 +2199,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'5289577eaa45eab5c30c22ed9fbdd0e92fee1086','exact certified catalog retains 629 previous entries and adds 10 Feralune assets');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'9b20dcff65bd38489b01efc92c165e15aaa4bdfd','exact certified catalog preserves all 639 entries and adds six Veldra Release assets');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -3056,7 +3056,7 @@ test('PWA transports exact official hero refresh owner with twelve official mode
  assert.ok(history[blue.id].legacy.some(frames=>frames[0][1]==='e8bdd8260e7a6653b5487e31fa9d1469e66fe876'));
  assert.match(read(trial,root+'src/render/sculpt-altitude-visual.js').toString('utf8'),/SCULPT_MAP_HERO_BASE_SCALE=1;/);
  assert.equal(pins.combat.sha,'1386719fcebf1a8fadd902502b83f9e8e75bdc09');
- assert.equal(previewPin.officialVisuals.sha,'bd4dd5e53da7b16ead7d076ef33e90a603927e2d');
+ assert.equal(previewPin.officialVisuals.sha,'af9639e3ba3636df7bdf794bdfb080dc53d237ad');
 });
 
 

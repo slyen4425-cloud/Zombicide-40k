@@ -1086,6 +1086,7 @@ test('actual mobile Creator selects official UI sound, preserves its assetId and
   await panel.locator('.captureCreatorSoundSlot select').first().waitFor({state:'attached',timeout:45000});
   const section=panel.locator('details.captureCreatorGroup')
    .filter({hasText:'Sons d’interface et musique du menu'});
+  assert.equal(await section.count(),1,'one sound section after asynchronous Creator rendering');
   await section.locator('summary').tap();
   const ui=section.locator('.captureCreatorSoundSlot').filter({hasText:'Bouton / clic'});
   const music=section.locator('.captureCreatorSoundSlot').filter({hasText:'Musique du menu (boucle)'});

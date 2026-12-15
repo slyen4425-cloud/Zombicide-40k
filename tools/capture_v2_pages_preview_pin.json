@@ -1,12 +1,19 @@
 {
   "schema": "gensrpg-capture-v2-pages-source-pin-v1",
   "repository": "slyen4425-cloud/Zombicide-40k",
-  "sha": "b96522d38e3a40a847f94b3c352db1db46dcf7bc",
+  "sha": "c2cbe853a35a0eb5f52ee8e7e61f2da674d6c586",
   "publicPath": "/preview/capture-v2-pr225/",
   "officialVisuals": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "global-assets",
-    "sha": "bd4dd5e53da7b16ead7d076ef33e90a603927e2d",
-    "certifiedCiRun": 49114713840
-  }
+    "sha": "af9639e3ba3636df7bdf794bdfb080dc53d237ad",
+    "certifiedCiRun": 49338249750
+  },
+  "releaseMediaPacks": [
+    {
+      "id": "veldra-animations-v2",
+      "sha256": "1f81e66f015fb1ad1bc7d3d42da60b2a41262bd8e4e3f72c43b5add67b7be4ee",
+      "assetId": 880604331
+    }
+  ]
 }

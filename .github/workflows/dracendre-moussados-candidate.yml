@@ -8,7 +8,7 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -35,6 +35,8 @@ jobs:
             package.json
           sparse-checkout-cone-mode: false
       - run: node tools/check_creature_release_replacement_native.mjs combat "${RUNNER_TEMP}/candidate-media"
+      - name: Verify the canonical publisher transport (no production pin change)
+        run: node tools/check_creature_release_replacement_publisher.mjs "${RUNNER_TEMP}/candidate-media/candidate-catalog.json"
       - name: Chromium media decode
         run: |
           npm install --prefix "${RUNNER_TEMP}/creature-probe" --no-save --no-package-lock playwright@1.57.0

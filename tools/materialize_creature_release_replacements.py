@@ -4,7 +4,7 @@ from PIL import Image
 def sha(x): return hashlib.sha256(x).hexdigest()
 def verify(raw,item):
     assert len(raw)==item["bytes"] and sha(raw)==item["sha256"], item
-def prepare(pin,catalog,out):
+def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
     sources={}
     for s in pin["sources"]:
@@ -59,7 +59,10 @@ def prepare(pin,catalog,out):
             assert getattr(check,"n_frames",1)==(item["frames"] if mode=="native" else 1)
         if item["activate"]:
             row=byid[item["id"]]
-            assert row["resource"]["file"]!=rel
+            if verify_existing:
+                assert row["resource"]==resource, "Canonical resource differs: "+item["id"]
+            else:
+                assert row["resource"]["file"]!=rel
             row["resource"]=resource
             row["label"]=("Dracendre" if item["creature"]=="braisombre" else "Moussados")+" V2 — "+role+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
@@ -70,10 +73,14 @@ def prepare(pin,catalog,out):
     changed={x["id"] for x in report if x["activeCandidate"]}
     assert set(byid)==set(old)
     assert all(byid[k]==old[k] for k in byid.keys()-changed)
-    assert all(byid[k]!=old[k] for k in changed)
+    if verify_existing:
+        assert all(byid[k]==old[k] for k in changed), "Canonical catalog metadata differs"
+    else:
+        assert all(byid[k]!=old[k] for k in changed)
     assert len(changed)==sum(x["activeCandidate"] for x in report)
     paths={a["resource"].get("file") for a in candidate["assets"]}
-    assert all(x["previousFile"] not in paths for x in report if x["activeCandidate"])
+    if not verify_existing:
+        assert all(x["previousFile"] not in paths for x in report if x["activeCandidate"])
     (out/"candidate-catalog.json").write_text(json.dumps(candidate,ensure_ascii=False,indent=2)+"\n")
     (out/"media-proof.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print("CANDIDATE_VERIFIED",len(changed),"stable-ID replacements;",len(report)-len(changed),"not activated")
@@ -82,5 +89,6 @@ if __name__=="__main__":
     p.add_argument("--pin",type=pathlib.Path,required=True)
     p.add_argument("--catalog",type=pathlib.Path,required=True)
     p.add_argument("--out",type=pathlib.Path,required=True)
+    p.add_argument("--verify-existing",action="store_true")
     a=p.parse_args()
-    prepare(json.loads(a.pin.read_text()),json.loads(a.catalog.read_text()),a.out)
+    prepare(json.loads(a.pin.read_text()),json.loads(a.catalog.read_text()),a.out,a.verify_existing)

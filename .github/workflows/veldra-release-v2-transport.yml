@@ -1,0 +1,68 @@
+name: Veldra Release v2 transport and native binding
+on:
+  push:
+    branches: [work/veldra-release-v2-transport-20261214]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Download exact Release and materialize verified derivatives
+        run: python tools/materialize_veldra_release_v2.py --pin release-packs/veldra-animations-v2.json --out "${RUNNER_TEMP}/veldra-media"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 1386719fcebf1a8fadd902502b83f9e8e75bdc09
+          path: combat
+          sparse-checkout: |
+            src
+            data/capture/showcase/Veldra_crea.capture-creature-transfer-v1.json
+            package.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: bd4dd5e53da7b16ead7d076ef33e90a603927e2d
+          path: visuals
+          sparse-checkout: |
+            data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - name: Validate six native animation slots without changing production
+        run: node tools/check_veldra_release_native_v2.mjs combat visuals "${RUNNER_TEMP}/veldra-media"
+      - name: Browser CORS and physical decode probe
+        run: |
+          npm install --prefix "${RUNNER_TEMP}/veldra-probe" --no-save --no-package-lock playwright@1.57.0
+          "${RUNNER_TEMP}/veldra-probe/node_modules/.bin/playwright" install --with-deps chromium
+          VELDRA_PLAYWRIGHT_MODULE="${RUNNER_TEMP}/veldra-probe/node_modules/playwright" node tools/probe_veldra_release_v2.cjs release-packs/veldra-animations-v2.json "${RUNNER_TEMP}/veldra-media"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: af9639e3ba3636df7bdf794bdfb080dc53d237ad
+          path: candidate-visuals
+          sparse-checkout: |
+            data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - name: Verify the exact candidate catalog against canonical publisher materialization
+        run: |
+          node --test tests/gens_capture_release_media_transport_v1.test.mjs
+          node tools/check_veldra_release_publisher_v2.mjs candidate-visuals/data/assets/catalog/global-visual-assets.v1.json
+      - name: Retain small proof only, not a second media pack
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veldra-release-v2-verification
+          path: |
+            ${{ runner.temp }}/veldra-media/release-media-report.json
+            ${{ runner.temp }}/veldra-media/veldra-candidate-binding.json
+            ${{ runner.temp }}/veldra-media/browser-proof.json
+          retention-days: 7

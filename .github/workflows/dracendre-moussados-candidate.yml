@@ -23,10 +23,29 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
       - run: python tools/materialize_creature_release_replacements.py --pin release-packs/dracendre-moussados-v2.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --out "${RUNNER_TEMP}/candidate-media"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 82c9ed28ab883b1e79c46a260bad046511656d19
+          path: combat
+          sparse-checkout: |
+            src
+            data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json
+            data/capture/showcase/crea_mossback.capture-creature-transfer-v1.json
+            package.json
+          sparse-checkout-cone-mode: false
+      - run: node tools/check_creature_release_replacement_native.mjs combat "${RUNNER_TEMP}/candidate-media"
+      - name: Chromium media decode
+        run: |
+          npm install --prefix "${RUNNER_TEMP}/creature-probe" --no-save --no-package-lock playwright@1.57.0
+          "${RUNNER_TEMP}/creature-probe/node_modules/.bin/playwright" install --with-deps chromium
+          CREATURE_PLAYWRIGHT_MODULE="${RUNNER_TEMP}/creature-probe/node_modules/playwright" node tools/probe_creature_release_replacements.cjs "${RUNNER_TEMP}/candidate-media"
       - uses: actions/upload-artifact@v4
         with:
           name: dracendre-moussados-candidate-proof
           path: |
             ${{ runner.temp }}/candidate-media/media-proof.json
             ${{ runner.temp }}/candidate-media/candidate-catalog.json
+            ${{ runner.temp }}/candidate-media/candidate-bindings.json
+            ${{ runner.temp }}/candidate-media/browser-proof.json
           retention-days: 7

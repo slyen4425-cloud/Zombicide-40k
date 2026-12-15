@@ -2851,7 +2851,37 @@ test('all removed author archives retain exact provenance; no live image, audio 
  assert.equal(report.schema,'capture-author-archives-excluded-v1');
  assert.equal(report.removedBytes,report.files.reduce((n,x)=>n+x.bytes,0));
  assert.ok(report.removedBytes>=36224834,'both known Carglasse source copies alone exceed the former budget deficit');
- for(const row of report.files){assert.match(row.gitBlob,/^[0-9a-f]{40}$/);assert.match(row.path,/^vendor\/(combat-lab|exploration-lab\/combat-preview)\/data\/capture\/showcase\/[^/]+\.zip$/);assert.equal(fs.existsSync(path.join(trial,row.path)),false);}
+ const loose=[
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6.gif",
+    5001336,
+    "b456f2c31d00a8d5a9f5239743c907447a4bb964"
+  ],
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6.wav",
+    800374,
+    "8b6d949600ad6a5624d41d5cd969bf221a2f9921"
+  ],
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6_mouv.gif",
+    3895048,
+    "7373ec88ddc1553d1a19559b2f5d51d065a4bb39"
+  ]
+];
+ for(const row of report.files){
+  assert.match(row.gitBlob,/^[0-9a-f]{40}$/);
+  assert.match(row.path,/^vendor\/(combat-lab|exploration-lab\/combat-preview)\/data\/capture\/showcase\/[^/]+$/);
+  const name=path.basename(row.path);
+  assert.ok(name.endsWith('.zip')||loose.some(x=>x[0]===name),'only exact source-only loose files may be omitted');
+  assert.equal(fs.existsSync(path.join(trial,row.path)),false);
+ }
+ for(const [name,bytes,gitBlob] of loose){
+  for(const owner of ['vendor/combat-lab/','vendor/exploration-lab/combat-preview/']){
+   const expected=owner+'data/capture/showcase/'+name;
+   assert.deepEqual(report.files.find(x=>x.path===expected),{path:expected,bytes,gitBlob});
+  }
+ }
+ assert.equal(loose.reduce((n,x)=>n+2*x[1],0),19393516);
  assert.equal(json(trial,'release-provenance.v1.json').excludedAuthorArchiveBytes,report.removedBytes);
 });
 

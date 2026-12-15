@@ -8,13 +8,13 @@ permissions:
 jobs:
   candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: bd4dd5e53da7b16ead7d076ef33e90a603927e2d
+          ref: a3c3c0c8b592e2c483064af170a9d166c0d50ca3
           path: canonical-catalog
           sparse-checkout: data/assets/catalog/global-visual-assets.v1.json
           sparse-checkout-cone-mode: false
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: 82c9ed28ab883b1e79c46a260bad046511656d19
+          ref: eac89d86b0b8854c822c82a49b3131dc716ac4aa
           path: combat
           sparse-checkout: |
             src
@@ -34,9 +34,19 @@ jobs:
             data/capture/showcase/crea_mossback.capture-creature-transfer-v1.json
             package.json
           sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 22c4273d501a469a2328101d4adee434df1af9ce
+          path: proposed-catalog
+          sparse-checkout: data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - name: Verify the actual owner commit equals verified candidate
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1])),JSON.parse(fs.readFileSync(process.argv[2]))); console.log("OWNER_CATALOG_MATCH")' "${RUNNER_TEMP}/candidate-media/candidate-catalog.json" proposed-catalog/data/assets/catalog/global-visual-assets.v1.json
       - run: node tools/check_creature_release_replacement_native.mjs combat "${RUNNER_TEMP}/candidate-media"
       - name: Verify the canonical publisher transport (no production pin change)
-        run: node tools/check_creature_release_replacement_publisher.mjs "${RUNNER_TEMP}/candidate-media/candidate-catalog.json"
+        run: node tools/check_creature_release_replacement_publisher.mjs proposed-catalog/data/assets/catalog/global-visual-assets.v1.json
       - name: Chromium media decode
         run: |
           npm install --prefix "${RUNNER_TEMP}/creature-probe" --no-save --no-package-lock playwright@1.57.0

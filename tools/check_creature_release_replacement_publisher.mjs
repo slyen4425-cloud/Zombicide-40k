@@ -9,9 +9,10 @@ if(catalog.assets.some(a=>a.resource?.file?.startsWith('capture/creatures/veldra
  const v=JSON.parse(fs.readFileSync('release-packs/veldra-animations-v2.json','utf8'));
  packs.push({id:v.id,assetId:v.assetId,sha256:v.sha256});
 }
-assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[pin,pin]}),/duplicate/);
-assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[...packs,{...pin,sha256:'bad'}]}),/descriptor pin/);
-assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs}),/approved release pin/);
+const replacementOnly={...catalog,assets:catalog.assets.filter(a=>!a.resource?.file?.startsWith('capture/creatures/veldra/release-v2/'))};
+assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:replacementOnly,packs:[pin,pin]}),/duplicate/);
+assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:replacementOnly,packs:[{...pin,sha256:'bad'}]}),/descriptor pin/);
+assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:replacementOnly,packs:[]}),/approved release pin/);
 const result=prepareOfficialReleaseMediaV1({catalog,packs:[...packs,pin]});
 try{
  const proof=result.proof.find(x=>x.id===pin.id);

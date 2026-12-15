@@ -10,6 +10,8 @@ assert.equal(report.length,14);
 assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
 const {normalizeCreaturePresentationBinding}=await import(pathToFileURL(path.resolve(combatRoot,'src/contracts/creature-presentation-binding.js')));
 const {adaptCaptureExportToNativeVisualSourceV1}=await import(pathToFileURL(path.resolve(combatRoot,'src/adapters/input/capture/capture-export-to-native-visual-source-v1.js')));
+const {globalVisualAssetUrl}=await import(pathToFileURL(path.resolve(combatRoot,'src/assets/global-visual-library.js')));
+for(const row of report)assert.equal(globalVisualAssetUrl(row.resource.file),'https://slyen4425-cloud.github.io/Zombicide-40k/preview/capture-v2-pr225/vendor/exploration-lab/capture-assets/assets/library/'+row.resource.file);
 const candidates=[];
 for(const name of ['crea_dracendre','crea_mossback']){
  const source=json(path.join(combatRoot,'data/capture/showcase',name+'.capture-creature-transfer-v1.json'));
@@ -19,7 +21,8 @@ for(const name of ['crea_dracendre','crea_mossback']){
  for(const key of ['movement','movementBack','rangedAttack','rangedAttackBack']){
   const slot=v[key],r=expected.get(slot?.assetId);
   if(!r)continue;
-  slot.frameCount=r.resource.frameCount;slot.rotationTurns=0;
+  assert.equal(slot.frameCount,r.resource.frameCount,'Owner must declare the exact frame count: '+name+'/'+key);
+  assert.equal(slot.rotationTurns,0,'Owner must remove old rotation: '+name+'/'+key);
  }
  const normalized=normalizeCreaturePresentationBinding(binding);
  assert.equal(normalized.subjectId,name);

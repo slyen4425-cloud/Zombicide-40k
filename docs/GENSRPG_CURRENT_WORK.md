@@ -1,3 +1,6 @@
+# 2026-12-15 — Correction CI source #851 (NON GREEN)
+- Run 49574551458 : erreur de sentinelle SHA Combat historique dans gens_capture_monster_invoc_loading_source_20261115, non erreur de MP3. Alignement des deux constantes sur main certifié 8cae5129/run 49566311825 ; hash MP3, copie unique, propriétaire et Exploration strictement inchangés. Run 49574551423 : navigateur local, Dungeon et upgrade PWA OK ; service HTML preview externe n'a pas exécuté bootstrap du SHA de merge 727acd38, sans erreur réseau ni JS observable. Nouveau run sur nouveau commit, garder la preuve externe intégrale, ne pas masquer un échec persistant. Aucune modification du runtime ni du publisher actif.
+
 # 2026-12-15 — Source Combat activée dans le candidat (NON GREEN)
 - CI exacte Combat main 8cae5129, run 49566311825 SUCCESS ; doublon 49566900489 annulé. Git compare depuis 1386719f : 10 commits, aucun retard, uniquement réactions et animations Veldra, adaptateur visuel, tests et documentation. Repin candidat uniquement, Exploration d14b08f5 intacte, aucun nouveau média ni code moteur copié. Tests source requis avant modification du publisher actif.
 

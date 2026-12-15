@@ -44,12 +44,25 @@ async function launch(profile, fullscreen) {
     instance.on('console', message => console.log('Electron:', message.text()));
     const page = await instance.firstWindow({ timeout: 45000 });
     page.setDefaultTimeout(45000);
-    const missing = [], errors = [];
+    const missing = [], errors = [], cancelledOnNavigation = [];
+    const requestDocuments = new WeakMap();
+    page.on('request', request => {
+      try {
+        const frame = request.frame();
+        requestDocuments.set(request, { frame, url: frame.url() });
+      } catch { /* Requests started by a service worker have no frame. */ }
+    });
     page.on('response', response => {
       if (response.url().startsWith(target) && response.status() >= 400)
         missing.push({ url: response.url(), status: response.status() });
     });
     page.on('requestfailed', request => {
+      const owner = requestDocuments.get(request);
+      if (request.failure()?.errorText === 'net::ERR_ABORTED' && owner &&
+          (owner.frame.isDetached() || owner.frame.url() !== owner.url)) {
+        cancelledOnNavigation.push(request.url());
+        return;
+      }
       if (request.url().startsWith(target) || request.url().startsWith('https://cdn.jsdelivr.net/'))
         missing.push({ url: request.url(), error: request.failure()?.errorText });
     });
@@ -74,7 +87,7 @@ async function launch(profile, fullscreen) {
       try { return await fetch('https://example.com/gensrpg-network-must-be-unavailable', { signal: controller.signal, mode: 'no-cors' }); }
       finally { clearTimeout(timer); }
     }), /./, 'actual external networking must be unavailable during this test');
-    return { instance, page, missing, errors };
+    return { instance, page, missing, errors, cancelledOnNavigation };
   } catch (error) {
     await instance.close().catch(() => {});
     throw error;
@@ -170,6 +183,8 @@ async function run() {
     report.scene = await playAndReturn(running.page, adventure);
     adventure = running.page.frameLocator('#gensCaptureV2Root iframe');
     await loadThroughGallery(adventure);
+    const checkpoint = await selectedSave(adventure);
+    assert.equal(checkpoint.sessionId, created.sessionId);
     report.worldRoundTrip = await exportAndImportWorld(running.instance, running.page, profile);
     const displayMode = await running.instance.evaluate(({ Menu, BrowserWindow }) => {
       const item = Menu.getApplicationMenu().items[0].submenu.items[0];
@@ -182,17 +197,19 @@ async function run() {
     assert.equal(displayMode.fullscreen, !displayMode.before);
     assert.deepEqual(running.missing, [], 'all required application resources must be present offline');
     assert.deepEqual(running.errors, [], 'the real renderer must start without injected substitutes');
+    report.cancelledOnNavigation = running.cancelledOnNavigation.length;
     await running.instance.close(); running = null;
     running = await launch(profile, displayMode.fullscreen);
     adventure = await enterAdventure(running.page);
     await loadThroughGallery(adventure);
     const resumed = await selectedSave(adventure);
     assert.equal(resumed.sessionId, created.sessionId);
-    assert.deepEqual(resumed.party, created.party);
-    assert.deepEqual(resumed.world, created.world);
+    assert.deepEqual(resumed.party, checkpoint.party);
+    assert.deepEqual(resumed.world, checkpoint.world);
     await playAndReturn(running.page, adventure);
     assert.deepEqual(running.missing, []);
     assert.deepEqual(running.errors, []);
+    report.cancelledOnNavigation += running.cancelledOnNavigation.length;
     report.coldStartNoNetwork = true;
     report.saveResumedAfterRelaunch = true;
     report.fullscreenPreferencePersisted = true;

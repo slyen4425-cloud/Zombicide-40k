@@ -1,0 +1,13 @@
+{
+  "schema": "gensrpg-windows-published-source-v1",
+  "repository": "slyen4425-cloud/Zombicide-40k",
+  "origin": "https://slyen4425-cloud.github.io",
+  "basePath": "/Zombicide-40k/",
+  "publisherCommit": "701dc9eeef76397658d82fa586951c08837e134b",
+  "pagesRunId": 49496989760,
+  "artifactId": 16859465600,
+  "artifactSha256": "24303813ecca9da6835a7713ff15f6d6eaf057b1d8763b1142f7a3d224951f7e",
+  "captureCommit": "c2cbe853a35a0eb5f52ee8e7e61f2da674d6c586",
+  "combatCommit": "1386719fcebf1a8fadd902502b83f9e8e75bdc09",
+  "explorationCommit": "d14b08f5ea82a8830142d82713142d52a7658cac"
+}

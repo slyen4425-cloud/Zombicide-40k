@@ -1,0 +1,50 @@
+{
+  "name": "gensrpg-windows",
+  "version": "0.2.0",
+  "private": true,
+  "description": "GenSrpG Windows avec Monster Capture et ressources locales hors connexion",
+  "main": "main.cjs",
+  "scripts": {
+    "check": "node --check main.cjs && node --check local-site.cjs && node --check prepare-site.cjs && node --check smoke.cjs",
+    "test": "node --test tests/*.test.cjs",
+    "prepare:site": "node prepare-site.cjs",
+    "build": "electron-builder --win nsis --x64 --publish never"
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "2.120.0",
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0",
+    "playwright": "1.65.2",
+    "qrcodejs": "1.0.0"
+  },
+  "build": {
+    "appId": "fr.gensrpg.windows",
+    "productName": "GenSrpG",
+    "files": [
+      "main.cjs",
+      "local-site.cjs",
+      "release-source.json",
+      "site-digest.json"
+    ],
+    "win": {
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "GenSrpG-Windows-Hors-Ligne-${version}-x64.${ext}"
+    },
+    "extraResources": [
+      {
+        "from": "site",
+        "to": "site",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "beforePack": "./before-pack.cjs"
+  },
+  "productName": "GenSrpG"
+}

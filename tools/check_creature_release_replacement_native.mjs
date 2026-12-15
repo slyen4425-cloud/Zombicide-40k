@@ -47,7 +47,7 @@ for(const name of ['crea_dracendre','crea_mossback']){
   assert.equal(ko.url,'https://release-preview.invalid/'+proof.resource.file);
   assert.equal(ko.frameCount,name==='crea_dracendre'?32:36);
   assert.equal(ko.frameMs,name==='crea_dracendre'?50:45);
-  assert.equal(ko.playbackMode,'hold-last');
+  assert.equal(ko.playbackMode,'hold-last');assert.equal(ko.equalFrameIntervals,true);
   const attack=view==='player'?meta.rangedAttackBackFx:meta.rangedAttackFx;
   if(name==='crea_dracendre'){const a=expected.get(attack.assetId);assert.equal(attack.frameCount,a.resource.frameCount);assert.equal(attack.frameMs,a.resource.frameMs);assert.equal(attack.url,'https://release-preview.invalid/'+a.resource.file);}
   else assert.ok(!expected.has(attack.assetId));

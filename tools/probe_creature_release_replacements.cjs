@@ -76,7 +76,7 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
     for(const row of rows.filter(r=>r.id.includes('-ko-'))){
       const res=row.resource,normal=rows.find(x=>x.resource.file===res.file.replace('/ko-','/model-').replace('-strip.webp','.webp'));
       if(!normal)throw Error('Missing matching base model');
-      const visual={...res,assetId:row.id,url:url(row),mode:'sprite',displayScale:1,rotationTurns:0};
+      const visual={...res,assetId:row.id,url:url(row),mode:'sprite',displayScale:1,rotationTurns:0,equalFrameIntervals:true};
       controller.prepare(visual,url(normal));image.src=url(normal);await image.decode();
       const handle=controller.play(visual,res.frameCount*res.frameMs);
       if(!await handle.ready)throw Error('KO renderer failed to start '+row.id);
@@ -86,6 +86,9 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
       if(!anim)throw Error('No KO frame animation');
       anim.pause();await anim.ready;
       const duration=res.frameCount*res.frameMs;
+      anim.currentTime=res.frameMs+1;
+      const second=getComputedStyle(sprite).backgroundPosition;
+      if(Math.abs(parseFloat(second)-100/(res.frameCount-1))>0.01)throw Error('Incorrect KO frame interval: '+second);
       if(anim.effect.getTiming().duration!==duration||anim.effect.getTiming().iterations!==1)throw Error('Wrong KO duration or loop');
       anim.currentTime=0;
       const start=getComputedStyle(sprite).backgroundPosition;

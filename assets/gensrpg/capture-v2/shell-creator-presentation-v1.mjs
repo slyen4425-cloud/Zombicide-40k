@@ -165,7 +165,7 @@ export function createCaptureShellCreatorV1({
  const doc=root.document;
  let universe='monster-invoc',name='Monster InvoC';
  let settings=DEFAULT,media=null,loading=null,disposed=false;
- let epoch=0,active=false,mediaUrls=new Map(),soundPlayers=new Map();
+ let epoch=0,renderRevision=0,active=false,mediaUrls=new Map(),soundPlayers=new Map();
  let officialCatalogPromise=null,previewPlayer=null;
  const officialCatalog=()=>{
   if(!officialCatalogPromise)officialCatalogPromise=
@@ -343,7 +343,9 @@ export function createCaptureShellCreatorV1({
  }
  async function render(){
   if(disposed||container.dataset.active!=='true')return;
-  const renderEpoch=epoch;
+  const renderEpoch=epoch,revision=++renderRevision;
+  // Only the newest asynchronous render may append sections to this panel.
+  const isCurrentRender=()=>!disposed&&renderEpoch===epoch&&revision===renderRevision&&container.dataset.active==='true';
   for(const url of previews)root.URL.revokeObjectURL(url);
   previews.clear();themePreviewDispose?.();themePreviewDispose=null;container.replaceChildren();
   const heading=make(doc,'h2','Créateur · '+name);
@@ -454,7 +456,7 @@ export function createCaptureShellCreatorV1({
   try{catalog=await officialCatalog();}
   catch(error){sound.append(make(doc,'p',
    'Catalogue sonore officiel indisponible ; l’import de fichier reste utilisable.'));}
-  if(disposed||renderEpoch!==epoch||container.dataset.active!=='true')return;
+  if(!isCurrentRender())return;
   function settingSlider(label,key){
    const line=make(doc,'label',label+' · '+settings[key]+' %');
    const control=make(doc,'input');control.type='range';control.min='0';
@@ -491,7 +493,7 @@ export function createCaptureShellCreatorV1({
    group.append(title);
    const stored=media?await media.get(universe,slot):null;
    const current=captureShowcaseAudioRecordV1(universe,slot,stored);
-   if(disposed||renderEpoch!==epoch)return;
+   if(!isCurrentRender())return;
    const currentText=make(doc,'span',current?.name
     ?'Actuel : '+current.name+(!stored?' · vitrine':current.assetId?' · bibliothèque':' · importé')
     :'Aucun son personnalisé');
@@ -652,7 +654,7 @@ export function createCaptureShellCreatorV1({
   async show(){
    container.dataset.active='true';await render();enterHome();
   },
-  hide(){container.dataset.active='false';themePreviewDispose?.();themePreviewDispose=null;},
+  hide(){++renderRevision;container.dataset.active='false';themePreviewDispose?.();themePreviewDispose=null;},
   enterHome,leaveHome,play,stopAmbient,startAmbient,
   wallpaper:()=>backgroundUrl?Object.freeze({
    url:backgroundUrl,shade:settings.backgroundShade/100}):null,

@@ -38,7 +38,7 @@ for(const name of ['crea_dracendre','crea_mossback']){
  for(const view of ['player','opponent']){
   const staticId=(view==='player'?v.back:v.front).assetId;
   assert.equal(meta.views[view],'https://release-preview.invalid/'+expected.get(staticId).resource.file);
-  const idle=meta.idleFxByView[view];assert.equal(idle.url,'https://release-preview.invalid/'+expected.get(idle.assetId).resource.file);
+  const idle=meta.idleFxByView[view];assert.equal(idle.animatedImageMime,'image/webp');assert.equal(idle.animatedGif,false);assert.equal(idle.url,'https://release-preview.invalid/'+expected.get(idle.assetId).resource.file);
   const move=meta.movementFxByView[view],r=expected.get(move.assetId);
   assert.equal(move.url,'https://release-preview.invalid/'+r.resource.file);
   assert.equal(move.frameCount,r.resource.frameCount);assert.equal(move.frameMs,r.resource.frameMs);assert.equal(move.rotationTurns,0);

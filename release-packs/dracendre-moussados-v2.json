@@ -63,9 +63,9 @@
         512,
         512
       ],
-      "transport": "native",
-      "frameSize": 512,
-      "activate": false
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
     },
     {
       "creature": "braisombre",
@@ -82,9 +82,9 @@
         512,
         512
       ],
-      "transport": "native",
-      "frameSize": 512,
-      "activate": false
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
     },
     {
       "creature": "braisombre",
@@ -329,9 +329,9 @@
         512,
         512
       ],
-      "transport": "native",
-      "frameSize": 512,
-      "activate": false
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
     },
     {
       "creature": "golem-moussu",
@@ -348,9 +348,9 @@
         512,
         512
       ],
-      "transport": "native",
-      "frameSize": 512,
-      "activate": false
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
     },
     {
       "creature": "braisombre",

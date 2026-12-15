@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: 9be5a0d6b2e2c5a0e542ccade6822bf68dfb7f47
+          ref: f5434c0fa9253cca643f9e0ba3d45d21ba2975de
           path: combat
           sparse-checkout: |
             src
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: 94cc9086f6d79ce439085c43ddcd7fbdc5c05d28
+          ref: ccd9146151ead7957cfa8eae034dce5336aac1a3
           path: proposed-catalog
           sparse-checkout: data/assets/catalog/global-visual-assets.v1.json
           sparse-checkout-cone-mode: false

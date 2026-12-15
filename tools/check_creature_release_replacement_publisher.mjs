@@ -16,8 +16,8 @@ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:replacementOnly,packs:[
 const result=prepareOfficialReleaseMediaV1({catalog,packs:[...packs,pin]});
 try{
  const proof=result.proof.find(x=>x.id===pin.id);
- assert.equal(proof.media.length,14);
+ assert.equal(proof.media.length,18);
  assert.equal(proof.sources.length,5);
  for(const entry of proof.media)assert.ok(fs.statSync(result.files.get(entry.file)).isFile());
- console.log('CANONICAL_CREATURE_RELEASE_TRANSPORT_OK 14 media / 5 sources');
+ console.log('CANONICAL_CREATURE_RELEASE_TRANSPORT_OK 18 media / 5 sources');
 }finally{result.dispose()}

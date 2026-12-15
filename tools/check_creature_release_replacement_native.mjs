@@ -6,7 +6,7 @@ const [combatRoot,out]=process.argv.slice(2);
 const json=p=>JSON.parse(fs.readFileSync(p,'utf8'));
 const catalog=json(path.join(out,'candidate-catalog.json'));
 const report=json(path.join(out,'media-proof.json')).filter(x=>x.activeCandidate);
-assert.equal(report.length,14);
+assert.equal(report.length,18);
 assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
 const {normalizeCreaturePresentationBinding}=await import(pathToFileURL(path.resolve(combatRoot,'src/contracts/creature-presentation-binding.js')));
 const {adaptCaptureExportToNativeVisualSourceV1}=await import(pathToFileURL(path.resolve(combatRoot,'src/adapters/input/capture/capture-export-to-native-visual-source-v1.js')));
@@ -42,6 +42,12 @@ for(const name of ['crea_dracendre','crea_mossback']){
   const move=meta.movementFxByView[view],r=expected.get(move.assetId);
   assert.equal(move.url,'https://release-preview.invalid/'+r.resource.file);
   assert.equal(move.frameCount,r.resource.frameCount);assert.equal(move.frameMs,r.resource.frameMs);assert.equal(move.rotationTurns,0);
+  const ko=meta.koFxByView[view];assert.ok(ko);
+  const proof=expected.get(ko.assetId);assert.ok(proof);
+  assert.equal(ko.url,'https://release-preview.invalid/'+proof.resource.file);
+  assert.equal(ko.frameCount,name==='crea_dracendre'?32:36);
+  assert.equal(ko.frameMs,name==='crea_dracendre'?50:45);
+  assert.equal(ko.playbackMode,'hold-last');
   const attack=view==='player'?meta.rangedAttackBackFx:meta.rangedAttackFx;
   if(name==='crea_dracendre'){const a=expected.get(attack.assetId);assert.equal(attack.frameCount,a.resource.frameCount);assert.equal(attack.frameMs,a.resource.frameMs);assert.equal(attack.url,'https://release-preview.invalid/'+a.resource.file);}
   else assert.ok(!expected.has(attack.assetId));

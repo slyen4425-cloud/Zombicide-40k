@@ -45,7 +45,7 @@ def prepare(pin,catalog,out,verify_existing=False):
                 f=f.resize((size,size),Image.Resampling.LANCZOS) if f.size!=(size,size) else f
                 image.paste(f,(n*size,0))
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
-            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role=="movement" else "once"}
+            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role=="movement" else "hold-last" if role=="ko" else "once"}
         else:
             image=frames[0]
             if mode=="model":
@@ -58,11 +58,18 @@ def prepare(pin,catalog,out,verify_existing=False):
             assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else (512,512))
             assert getattr(check,"n_frames",1)==(item["frames"] if mode=="native" else 1)
         if item["activate"]:
+            if item["id"] not in byid:
+                assert not verify_existing and role=="ko"
+                row={"id":item["id"],"label":"","assetType":"sprite","mediaType":"image","category":"creature","tags":["capture","creature",item["creature"],"ko","animated",view],"source":{},"resource":{},"compatibility":{"uses":["combat","capture"]}}
+                candidate["assets"].append(row)
+                byid[item["id"]]=row
+                candidate["counts"]["assets"]+=1
+                candidate["counts"]["sprites"]+=1
             row=byid[item["id"]]
             if verify_existing:
                 assert row["resource"]==resource, "Canonical resource differs: "+item["id"]
             else:
-                assert row["resource"]["file"]!=rel
+                assert row["resource"].get("file")!=rel
             row["resource"]=resource
             row["label"]=("Dracendre" if item["creature"]=="braisombre" else "Moussados")+" V2 — "+role+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
@@ -71,16 +78,17 @@ def prepare(pin,catalog,out,verify_existing=False):
         report.append(proof)
         print(json.dumps(proof,ensure_ascii=False),flush=True)
     changed={x["id"] for x in report if x["activeCandidate"]}
-    assert set(byid)==set(old)
+    assert set(old)<=set(byid)
+    assert set(byid)-set(old)<=changed
     assert all(byid[k]==old[k] for k in byid.keys()-changed)
     if verify_existing:
         assert all(byid[k]==old[k] for k in changed), "Canonical catalog metadata differs"
     else:
-        assert all(byid[k]!=old[k] for k in changed)
+        assert all(k not in old or byid[k]!=old[k] for k in changed)
     assert len(changed)==sum(x["activeCandidate"] for x in report)
     paths={a["resource"].get("file") for a in candidate["assets"]}
     if not verify_existing:
-        assert all(x["previousFile"] not in paths for x in report if x["activeCandidate"])
+        assert all(x["previousFile"] not in paths for x in report if x["activeCandidate"] and x["previousFile"] is not None)
     (out/"candidate-catalog.json").write_text(json.dumps(candidate,ensure_ascii=False,indent=2)+"\n")
     (out/"media-proof.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
     print("CANDIDATE_VERIFIED",len(changed),"stable-ID replacements;",len(report)-len(changed),"not activated")

@@ -8,6 +8,22 @@ const source = require('./release-source.json');
 const target = source.origin + source.basePath;
 const executablePath = path.resolve(process.argv[2]);
 
+function progress(message) { console.log(new Date().toISOString(), message); }
+
+async function closeInstance(instance, cleanup = false) {
+  if (!instance) return;
+  let forced = false;
+  const timer = setTimeout(() => {
+    forced = true;
+    console.error('Native window did not close within 15 seconds; stopping the test process.');
+    instance.process().kill();
+  }, 15000);
+  try { await instance.close(); }
+  catch (error) { if (!cleanup && !forced) throw error; }
+  finally { clearTimeout(timer); }
+  if (forced && !cleanup) throw Error('Native app must close gracefully before testing save persistence');
+}
+
 async function selectedSave(adventure) {
   return adventure.locator('#adventure-create').evaluate(async () => {
     const [{ createAdventureStoreV1 }, { createAdventurePortfolioStoreV1 }] = await Promise.all([
@@ -77,7 +93,7 @@ async function launch(profile, fullscreen) {
     }), /./, 'actual external networking must be unavailable during this test');
     return { instance, page, missing, errors, cancelledRequests };
   } catch (error) {
-    await instance.close().catch(() => {});
+    await closeInstance(instance, true).catch(() => {});
     throw error;
   }
 }
@@ -180,6 +196,7 @@ async function combatRoundTrip() {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'gensrpg-windows-combat-'));
   let running;
   try {
+    progress('Combat: fresh offline launch');
     running = await launch(profile, true);
     let adventure = await enterAdventure(running.page);
     await adventure.locator('#adventure-start-new:not([disabled])').click();
@@ -196,6 +213,7 @@ async function combatRoundTrip() {
     await adventure.locator('#adventure-create:not([disabled])').click();
     await adventure.locator('#adventure-play:not([disabled])').waitFor({ state: 'visible' });
     assert.equal((await selectedSave(adventure)).world.mapRef, null);
+    progress('Combat: real Lumilo selected and native save created');
     const worldId = await starter.evaluate(async (_, vendor) => {
       const [{ createBlankWorldBuilderDraft, updateTerrainFamilyEncounterProfile,
         setTerrainFamilyExclusiveEncounterElement, setAreaEncounterRandomEnabled },
@@ -215,6 +233,7 @@ async function combatRoundTrip() {
       if ((await access.readDraft())?.id !== world.id) throw Error('Authored world not durably committed');
       return world.id;
     }, target + 'preview/capture-v2-pr225/vendor/exploration-lab/');
+    progress('Combat: authored temporary world saved; entering native exploration');
     await loadThroughGallery(adventure);
     await adventure.locator('#adventure-play:not([disabled])').click();
     let map = adventure.frameLocator('#adventure-play-frame');
@@ -229,6 +248,7 @@ async function combatRoundTrip() {
     assert.notDeepEqual(point, beforeMovement, 'the encounter must follow actual native movement');
     const opponentId = await canvas.evaluate(() => window.__sculptEncounterProbe().creatureId);
     assert.ok(['crea_ombre_2', 'raiiven', 'feralune'].includes(opponentId), opponentId);
+    progress('Combat: movement produced a real encounter with ' + opponentId);
     await map.locator('#sculpt-encounter-combat').click();
     const battle = map.locator('.combat-overlay__frame');
     const fight = map.frameLocator('.combat-overlay__frame');
@@ -244,8 +264,26 @@ async function combatRoundTrip() {
     assert.equal(await fight.locator('[data-combat-skill]').count(), 1, 'real level-one Lumilo loadout');
     const skill = fight.locator('[data-combat-skill]:not([disabled])');
     const skillId = await skill.getAttribute('data-combat-skill');
+    // Observe the native acceptance message or the native cooldown. A valid
+    // instant skill may have no cooldown; the test must not invent one.
+    const acceptance = skill.evaluate(button => new Promise(resolve => {
+      const status = document.querySelector('[data-combat-live-status]');
+      const observer = new MutationObserver(inspect);
+      const timer = setTimeout(() => finish({ error: 'Native skill was not accepted', status: status.textContent }), 10000);
+      function finish(result) { clearTimeout(timer); observer.disconnect(); resolve(result); }
+      function inspect() {
+        const message = status.textContent;
+        if (button.dataset.cooldownActive === 'true' || message.includes(' se prépare sur '))
+          finish({ message, cooldownActive: button.dataset.cooldownActive === 'true' });
+      }
+      observer.observe(button, { attributes: true });
+      observer.observe(status, { subtree: true, childList: true, characterData: true });
+      inspect();
+    })).catch(error => ({ error: String(error) }));
     await skill.click();
-    await fight.locator('[data-combat-skill][data-cooldown-active="true"]').waitFor({ state: 'visible', timeout: 10000 });
+    const activation = await acceptance;
+    assert.equal(activation.error, undefined, JSON.stringify(activation));
+    progress('Combat: native ability accepted ' + skillId + '; requesting flee');
     await fight.locator('[data-encounter-flee]:not([disabled])').click();
     await battle.waitFor({ state: 'hidden' });
     const receipt = adventure.locator('#adventure-result-dialog:visible');
@@ -257,11 +295,12 @@ async function combatRoundTrip() {
     const completed = await selectedSave(adventure);
     assert.equal(completed.lastAward.outcome, 'fled');
     assert.equal(completed.processedEncounterKeys.length, 1);
+    progress('Combat: real result committed; closing and relaunching the app');
     assert.deepEqual(await canvas.evaluate(() => window.__sculptPlayProbe().actor), point);
     await verifyCancelledResources(running);
     assert.deepEqual(running.missing, []);
     assert.deepEqual(running.errors, []);
-    await running.instance.close(); running = null;
+    await closeInstance(running.instance); running = null;
 
     running = await launch(profile, true);
     adventure = await enterAdventure(running.page);
@@ -278,7 +317,8 @@ async function combatRoundTrip() {
     await verifyCancelledResources(running);
     assert.deepEqual(running.missing, []);
     assert.deepEqual(running.errors, []);
-    return { worldId, opponentId, skillId, abilityActivated: true, arena,
+    progress('Combat: result and map position restored after full relaunch');
+    return { worldId, opponentId, skillId, abilityActivated: true, activation, arena,
       outcome: completed.lastAward.outcome, processedEncounters: completed.processedEncounterKeys.length,
       resultPersistedAfterRelaunch: true, positionPersistedAfterRelaunch: true };
   } catch (error) {
@@ -288,7 +328,7 @@ async function combatRoundTrip() {
     }));
     throw error;
   } finally {
-    await running?.instance.close().catch(() => {});
+    await closeInstance(running?.instance, true).catch(() => {});
     await fs.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }
@@ -298,6 +338,7 @@ async function run() {
   let running;
   const report = { publisherCommit: source.publisherCommit, coldStartNoNetwork: false };
   try {
+    progress('Alpha: fresh offline launch');
     running = await launch(profile, true);
     let adventure = await enterAdventure(running.page);
     await adventure.locator('#adventure-start-new:not([disabled])').click();
@@ -306,11 +347,13 @@ async function run() {
     await adventure.locator('#adventure-play:not([disabled])').waitFor({ state: 'visible' });
     const created = await selectedSave(adventure);
     report.scene = await playAndReturn(running.page, adventure);
+    progress('Alpha: native scene and return to title verified');
     adventure = running.page.frameLocator('#gensCaptureV2Root iframe');
     await loadThroughGallery(adventure);
     const checkpoint = await selectedSave(adventure);
     assert.equal(checkpoint.sessionId, created.sessionId);
     report.worldRoundTrip = await exportAndImportWorld(running.instance, running.page, profile);
+    progress('Alpha: real JSON export/import verified');
     const displayMode = await running.instance.evaluate(({ Menu, BrowserWindow }) => {
       const item = Menu.getApplicationMenu().items[0].submenu.items[0];
       const window = BrowserWindow.getAllWindows()[0];
@@ -324,7 +367,7 @@ async function run() {
     assert.deepEqual(running.missing, [], 'all required application resources must be present offline');
     assert.deepEqual(running.errors, [], 'the real renderer must start without injected substitutes');
     report.cancelledRequestsRechecked = running.cancelledRequests.length;
-    await running.instance.close(); running = null;
+    await closeInstance(running.instance); running = null;
     running = await launch(profile, displayMode.fullscreen);
     adventure = await enterAdventure(running.page);
     await loadThroughGallery(adventure);
@@ -342,7 +385,8 @@ async function run() {
     report.fullscreenPreferencePersisted = true;
     report.nativeJsonRoundTrip = true;
     report.sessionId = resumed.sessionId;
-    await running.instance.close(); running = null;
+    progress('Alpha: save and fullscreen preference restored after full relaunch');
+    await closeInstance(running.instance); running = null;
     report.combat = await combatRoundTrip();
     await fs.mkdir('smoke-results', { recursive: true });
     await fs.writeFile('smoke-results/windows-offline.json', JSON.stringify(report, null, 2));
@@ -354,7 +398,7 @@ async function run() {
     }));
     throw error;
   } finally {
-    await running?.instance.close().catch(() => {});
+    await closeInstance(running?.instance, true).catch(() => {});
     await fs.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }

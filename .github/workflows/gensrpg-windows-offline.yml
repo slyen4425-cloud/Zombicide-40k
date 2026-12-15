@@ -60,6 +60,7 @@ jobs:
           npx electron-builder --win --x64 --dir --publish never
           exit $LASTEXITCODE
       - name: Verify native offline flows before spending time compressing NSIS
+        timeout-minutes: 12
         run: |
           node smoke.cjs 'dist/win-unpacked/GenSrpG.exe'
           exit $LASTEXITCODE
@@ -70,6 +71,7 @@ jobs:
           npm run build
           exit $LASTEXITCODE
       - name: Install and verify the actual installed application without networking
+        timeout-minutes: 15
         run: |
           $installer = Get-Item -LiteralPath (Join-Path 'dist' $env:NATIVE_INSTALLER)
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru

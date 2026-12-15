@@ -44,27 +44,15 @@ async function launch(profile, fullscreen) {
     instance.on('console', message => console.log('Electron:', message.text()));
     const page = await instance.firstWindow({ timeout: 45000 });
     page.setDefaultTimeout(45000);
-    const missing = [], errors = [], cancelledOnNavigation = [];
-    const requestDocuments = new WeakMap();
-    page.on('request', request => {
-      try {
-        const frame = request.frame();
-        requestDocuments.set(request, { frame, url: frame.url() });
-      } catch { /* Requests started by a service worker have no frame. */ }
-    });
+    const missing = [], errors = [], cancelledRequests = [];
     page.on('response', response => {
       if (response.url().startsWith(target) && response.status() >= 400)
         missing.push({ url: response.url(), status: response.status() });
     });
     page.on('requestfailed', request => {
-      const owner = requestDocuments.get(request);
-      if (request.failure()?.errorText === 'net::ERR_ABORTED' && owner &&
-          (owner.frame.isDetached() || owner.frame.url() !== owner.url)) {
-        cancelledOnNavigation.push(request.url());
-        return;
-      }
-      if (request.url().startsWith(target) || request.url().startsWith('https://cdn.jsdelivr.net/'))
-        missing.push({ url: request.url(), error: request.failure()?.errorText });
+      if (!request.url().startsWith(target) && !request.url().startsWith('https://cdn.jsdelivr.net/')) return;
+      if (request.failure()?.errorText === 'net::ERR_ABORTED') cancelledRequests.push(request.url());
+      else missing.push({ url: request.url(), error: request.failure()?.errorText });
     });
     page.on('pageerror', error => errors.push(String(error)));
     await page.waitForURL(target, { timeout: 60000 });
@@ -87,11 +75,28 @@ async function launch(profile, fullscreen) {
       try { return await fetch('https://example.com/gensrpg-network-must-be-unavailable', { signal: controller.signal, mode: 'no-cors' }); }
       finally { clearTimeout(timer); }
     }), /./, 'actual external networking must be unavailable during this test');
-    return { instance, page, missing, errors, cancelledOnNavigation };
+    return { instance, page, missing, errors, cancelledRequests };
   } catch (error) {
     await instance.close().catch(() => {});
     throw error;
   }
+}
+
+// Leaving a document cancels in-flight requests. Prove these resources are
+// actually available through the installed app instead of treating cancellation
+// as absence or silently ignoring it. HEAD bypasses the GET-only PWA cache.
+async function verifyCancelledResources(running) {
+  const failures = await running.page.evaluate(async ({ urls, commit }) => {
+    const results = await Promise.all(urls.map(async url => {
+      try {
+        const response = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+        if (response.status === 200 && response.headers.get('x-gensrpg-local') === commit) return null;
+        return { url, status: response.status, local: response.headers.get('x-gensrpg-local') };
+      } catch (error) { return { url, error: String(error) }; }
+    }));
+    return results.filter(Boolean);
+  }, { urls: [...new Set(running.cancelledRequests)], commit: source.publisherCommit });
+  assert.deepEqual(failures, [], 'every cancelled resource must still resolve from the installed package');
 }
 
 async function loadThroughGallery(adventure) {
@@ -195,9 +200,10 @@ async function run() {
     });
     assert.equal(displayMode.accelerator, 'F11');
     assert.equal(displayMode.fullscreen, !displayMode.before);
+    await verifyCancelledResources(running);
     assert.deepEqual(running.missing, [], 'all required application resources must be present offline');
     assert.deepEqual(running.errors, [], 'the real renderer must start without injected substitutes');
-    report.cancelledOnNavigation = running.cancelledOnNavigation.length;
+    report.cancelledRequestsRechecked = running.cancelledRequests.length;
     await running.instance.close(); running = null;
     running = await launch(profile, displayMode.fullscreen);
     adventure = await enterAdventure(running.page);
@@ -207,9 +213,10 @@ async function run() {
     assert.deepEqual(resumed.party, checkpoint.party);
     assert.deepEqual(resumed.world, checkpoint.world);
     await playAndReturn(running.page, adventure);
+    await verifyCancelledResources(running);
     assert.deepEqual(running.missing, []);
     assert.deepEqual(running.errors, []);
-    report.cancelledOnNavigation += running.cancelledOnNavigation.length;
+    report.cancelledRequestsRechecked += running.cancelledRequests.length;
     report.coldStartNoNetwork = true;
     report.saveResumedAfterRelaunch = true;
     report.fullscreenPreferencePersisted = true;

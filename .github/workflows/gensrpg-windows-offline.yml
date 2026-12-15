@@ -1,0 +1,95 @@
+name: GenSrpG Windows offline installer
+
+on:
+  push:
+    branches:
+      - work/gensrpg-windows-offline-2026-12-15
+    paths:
+      - desktop/windows/**
+      - .github/workflows/gensrpg-windows-offline.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: windows-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: desktop/windows
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: desktop/windows
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install locked packaging dependencies
+        run: |
+          npm ci --omit=optional --no-audit --no-fund
+          exit $LASTEXITCODE
+      - name: Check local transport and immutable provenance guards
+        run: |
+          npm run check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm test
+          exit $LASTEXITCODE
+      - name: Materialize the exact certified Pages artifact, verify SHA-256 and native owners
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm run prepare:site
+          exit $LASTEXITCODE
+      - name: Build the Windows x64 installer with the complete local site
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm run build
+          exit $LASTEXITCODE
+      - name: Install and verify the actual installed application without networking
+        run: |
+          $installer = Get-Item -LiteralPath 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe'
+          $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
+          $desktop = [Environment]::GetFolderPath('Desktop')
+          $link = Get-Item -LiteralPath (Join-Path $desktop 'GenSrpG.lnk')
+          $installed = (New-Object -ComObject WScript.Shell).CreateShortcut($link.FullName).TargetPath
+          if (!(Test-Path -LiteralPath $installed)) { throw 'Installed executable missing' }
+          node smoke.cjs $installed
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $profile = Join-Path $env:APPDATA 'GenSrpG'
+          New-Item -ItemType Directory -Force -Path $profile | Out-Null
+          $sentinel = Join-Path $profile 'offline-uninstall-test.txt'
+          Set-Content -LiteralPath $sentinel -Value 'preserve-local-data' -Encoding ascii
+          $uninstaller = Join-Path (Split-Path $installed) 'Uninstall GenSrpG.exe'
+          $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru
+          if ($uninstall.ExitCode -ne 0) { throw "Uninstaller exit code $($uninstall.ExitCode)" }
+          if (!(Test-Path -LiteralPath $sentinel)) { throw 'Uninstall deleted local application data' }
+          if ((Get-Content -LiteralPath $sentinel -Raw).Trim() -ne 'preserve-local-data') { throw 'Local data changed' }
+          if (Test-Path -LiteralPath $link.FullName) { throw 'Uninstall left the Desktop shortcut' }
+          Remove-Item -LiteralPath $sentinel
+          Set-Content -LiteralPath 'smoke-results/installation.json' -Value '{"installation":true,"uninstallation":true,"localDataPreserved":true}' -Encoding ascii
+      - name: Write installer SHA-256 and retain the exact source pin
+        run: |
+          $installer = Get-Item -LiteralPath 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe'
+          $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -LiteralPath "$($installer.FullName).sha256" -Value "$hash  $($installer.Name)" -Encoding ascii
+          Copy-Item -LiteralPath 'release-source.json' -Destination 'smoke-results/release-source.json'
+      - name: Deliver only after installation, native offline play and persistence tests succeed
+        uses: actions/upload-artifact@v4
+        with:
+          name: GenSrpG-Windows-Hors-Ligne-${{ github.sha }}
+          path: |
+            desktop/windows/dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe*
+            desktop/windows/smoke-results/*.json
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3

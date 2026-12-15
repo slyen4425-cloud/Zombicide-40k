@@ -260,8 +260,8 @@
     {
       "creature": "golem-moussu",
       "role": "idle",
-      "view": "player",
-      "id": "pack:capture:creature-golem-moussu-idle-player-gif-v1",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-idle-opponent-gif-v1",
       "archive": "Moussados_Animations_et_planches.zip",
       "member": "Idle_V2/Moussados_idle_V2_face.webp",
       "bytes": 8218152,
@@ -298,8 +298,8 @@
     {
       "creature": "golem-moussu",
       "role": "movement",
-      "view": "player",
-      "id": "pack:capture:creature-golem-moussu-movement-dos-12-v1",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-movement-face-12-v1",
       "archive": "Moussados_Animations_et_planches.zip",
       "member": "Move/Moussados_move_face.webp",
       "bytes": 5945804,
@@ -336,8 +336,8 @@
     {
       "creature": "golem-moussu",
       "role": "ko",
-      "view": "player",
-      "id": "pack:capture:creature-golem-moussu-ko-player-release-v2",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-ko-opponent-release-v2",
       "archive": "Moussados_Animations_et_planches.zip",
       "member": "KO/Moussados_KO_face.webp",
       "bytes": 5707400,
@@ -367,6 +367,20 @@
       "activate": true
     },
     {
+      "creature": "braisombre",
+      "role": "model",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-opponent-01",
+      "archive": "Dragon.noir.aux.ailes.flamboyantes.png",
+      "member": null,
+      "bytes": 2287995,
+      "sha256": "962c3ca74320bf67d6d5bd1e7d816fed851356c9db003d3f0f15e657a6b3643b",
+      "frames": 1,
+      "transport": "model",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
       "creature": "golem-moussu",
       "role": "model",
       "view": "player",
@@ -386,23 +400,22 @@
       "activate": true
     },
     {
-      "creature": "braisombre",
+      "creature": "golem-moussu",
       "role": "model",
       "view": "opponent",
-      "id": "pack:capture:creature-braisombre-opponent-01",
-      "archive": "Dragon.noir.aux.ailes.flamboyantes.png",
-      "member": null,
-      "bytes": 2287995,
-      "sha256": "962c3ca74320bf67d6d5bd1e7d816fed851356c9db003d3f0f15e657a6b3643b",
-      "frames": 1,
-      "transport": "model",
-      "frameSize": 512,
-      "activate": true
-    },
-    {
-      "role": "model",
       "id": "pack:capture:creature-golem-moussu-opponent-01",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Idle_V2/Moussados_idle_V2_face.webp",
+      "bytes": 8218152,
+      "sha256": "a3e7c2b181225f76ea8b1c91932a04c1548f70f9731fbb7deb05f7edd796a133",
+      "frames": 48,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
       "transport": "first-frame",
+      "frameSize": 512,
       "activate": true
     }
   ],

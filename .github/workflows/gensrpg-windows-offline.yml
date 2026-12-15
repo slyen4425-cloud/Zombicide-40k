@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 concurrency:
@@ -83,13 +83,23 @@ jobs:
           $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -LiteralPath "$($installer.FullName).sha256" -Value "$hash  $($installer.Name)" -Encoding ascii
           Copy-Item -LiteralPath 'release-source.json' -Destination 'smoke-results/release-source.json'
-      - name: Deliver only after installation, native offline play and persistence tests succeed
+      - name: Keep the tested installer in a private release draft for author review
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $nativeReleaseTag = 'windows-offline-0.2.0-' + $env:GITHUB_SHA.Substring(0,12)
+          gh release create $nativeReleaseTag 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe' 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe.sha256' 'smoke-results/windows-offline.json' 'smoke-results/installation.json' 'smoke-results/release-source.json' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --latest=false --title 'GenSrpG Windows 0.2.0 — recette hors connexion' --notes-file RELEASE_NOTES.md
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $nativeReleaseUrl = gh release view $nativeReleaseTag --repo $env:GITHUB_REPOSITORY --json url --jq '.url'
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Set-Content -LiteralPath 'smoke-results/release-url.txt' -Value $nativeReleaseUrl -Encoding utf8
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value "Installateur de recette (brouillon privé) : $nativeReleaseUrl" -Encoding utf8
+      - name: Keep the small test reports; installer bytes stay in Releases
         uses: actions/upload-artifact@v4
         with:
-          name: GenSrpG-Windows-Hors-Ligne-${{ github.sha }}
+          name: GenSrpG-Windows-Tests-${{ github.sha }}
           path: |
-            desktop/windows/dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe*
             desktop/windows/smoke-results/*.json
+            desktop/windows/smoke-results/release-url.txt
           if-no-files-found: error
-          compression-level: 0
           retention-days: 3

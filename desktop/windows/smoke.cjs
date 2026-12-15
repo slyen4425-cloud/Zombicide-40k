@@ -110,10 +110,18 @@ async function playAndReturn(page, adventure) {
   return scene;
 }
 
-async function exportAndImportWorld(instance, page, adventure, profile) {
-  await adventure.locator('#adventure-world-builder').click();
+async function exportAndImportWorld(instance, page, profile) {
+  // Saved games deliberately hide authoring tools. Use the actual Editors menu.
+  await page.locator('.gensCaptureV2NativeBack').click();
+  await page.locator('[data-capture-v2-menu="editors"]').click();
+  await page.locator('details[data-editor-group="world"] > summary').click();
+  await page.locator('[data-capture-v2-view="world"]').click();
   const editor = page.frameLocator('#gensCaptureV2Root iframe');
   await editor.locator('#export-world').waitFor({ state: 'attached', timeout: 60000 });
+  await editor.locator('#world-name').evaluate(input => new Promise(resolve => {
+    function ready() { if (input.value) resolve(input.value); else requestAnimationFrame(ready); }
+    ready();
+  }));
   const readDraft = () => editor.locator('#export-world').evaluate(async () => {
     const { openWorldDocumentReleaseAccessV1 } = await import('./src/storage/world-document-release-access-v1.js');
     const access = await openWorldDocumentReleaseAccessV1({ storage: localStorage, sessionStorage });
@@ -162,7 +170,7 @@ async function run() {
     report.scene = await playAndReturn(running.page, adventure);
     adventure = running.page.frameLocator('#gensCaptureV2Root iframe');
     await loadThroughGallery(adventure);
-    report.worldRoundTrip = await exportAndImportWorld(running.instance, running.page, adventure, profile);
+    report.worldRoundTrip = await exportAndImportWorld(running.instance, running.page, profile);
     const accelerator = await running.instance.evaluate(({ Menu, BrowserWindow }) => {
       const item = Menu.getApplicationMenu().items[0].submenu.items[0];
       item.click(item, BrowserWindow.getAllWindows()[0], {});

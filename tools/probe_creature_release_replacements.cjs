@@ -2,9 +2,15 @@ const {chromium}=require(process.env.CREATURE_PLAYWRIGHT_MODULE||'playwright');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 (async()=>{
  const root=path.resolve(process.argv[2]),report=JSON.parse(fs.readFileSync(path.join(root,'media-proof.json')));
+ const combat=path.resolve(process.argv[3]);
  const server=http.createServer((req,res)=>{
   const rel=decodeURIComponent(new URL(req.url,'http://localhost').pathname.slice(1));
   if(!rel){res.setHeader('content-type','text/html');return res.end('<!doctype html><title>Creature media proof</title>')}
+  if(rel.startsWith('combat/')){
+   const file=path.resolve(combat,rel.slice(7));
+   if(!file.startsWith(combat+path.sep)||!fs.existsSync(file)||!fs.statSync(file).isFile()){res.statusCode=404;return res.end()}
+   res.setHeader('content-type',file.endsWith('.css')?'text/css':'text/javascript');return fs.createReadStream(file).pipe(res);
+  }
   const file=path.resolve(root,rel);if(!file.startsWith(root+path.sep)||!fs.existsSync(file)){res.statusCode=404;return res.end()}
   res.setHeader('content-type','image/webp');fs.createReadStream(file).pipe(res);
  });
@@ -56,6 +62,57 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
    return out;
   },report);
   assert.equal(decoded.length,20);
+  // Exercise the real Combat appearance owner, not just the image decoder.
+  const runtime=await page.evaluate(async rows=>{
+    const {createDomCreatureMovementVisualV1}=await import('/combat/src/adapters/renderer/dom-creature-movement-visual-v1.js');
+    const style=document.createElement('link');style.rel='stylesheet';style.href='/combat/examples/dom-demo/demo.css';
+    await new Promise((ok,fail)=>{style.onload=ok;style.onerror=fail;document.head.append(style)});
+    const motion=document.createElement('div');motion.style.cssText='position:relative;width:200px;height:200px';
+    const image=document.createElement('img');image.style.cssText='width:100%;height:100%';motion.append(image);document.body.append(motion);
+    const collision={setPresentationScale(){},clear(){},refreshFromImage(){return true}};
+    const controller=createDomCreatureMovementVisualV1({motion,image,collisionModel:collision});
+    const result=[];
+    const url=row=>'/assets/library/'+row.resource.file;
+    for(const row of rows.filter(r=>r.id.includes('-ko-'))){
+      const res=row.resource,normal=rows.find(x=>x.resource.file===res.file.replace('/ko-','/model-').replace('-strip.webp','.webp'));
+      if(!normal)throw Error('Missing matching base model');
+      const visual={...res,assetId:row.id,url:url(row),mode:'sprite',displayScale:1,rotationTurns:0};
+      controller.prepare(visual,url(normal));image.src=url(normal);await image.decode();
+      const handle=controller.play(visual,res.frameCount*res.frameMs);
+      if(!await handle.ready)throw Error('KO renderer failed to start '+row.id);
+      const sprite=motion.querySelector('[data-creature-movement-visual] .skill-fx');
+      if(!sprite)throw Error('No KO shell');
+      const anim=sprite.getAnimations()[0];
+      if(!anim)throw Error('No KO frame animation');
+      anim.pause();await anim.ready;
+      const duration=res.frameCount*res.frameMs;
+      if(anim.effect.getTiming().duration!==duration||anim.effect.getTiming().iterations!==1)throw Error('Wrong KO duration or loop');
+      anim.currentTime=0;
+      const start=getComputedStyle(sprite).backgroundPosition;
+      anim.currentTime=duration+100;
+      const end=getComputedStyle(sprite).backgroundPosition;
+      if(start!=='0% 0%'||end!=='100% 0%')throw Error('KO did not keep final pose: '+start+' / '+end);
+      result.push({id:row.id,duration,first:start,last:end});
+      handle.cancel();
+      if(motion.querySelector('[data-creature-movement-visual]'))throw Error('Stale KO shell');
+    }
+    const idle=rows.find(r=>r.id==='pack:capture:creature-braisombre-idle-player-gif-v1');
+    const normal=rows.find(r=>r.id==='pack:capture:creature-braisombre-player-01');
+    const visual={...idle.resource,assetId:idle.id,url:url(idle),mode:'sprite',displayScale:1,animatedImageMime:'image/webp',frameSpeedMultiplier:1.5};
+    controller.prepare(visual,url(normal));image.src=url(normal);await image.decode();
+    const handle=controller.play(visual,1920);
+    if(!await handle.ready)throw Error('WebP renderer failed');
+    const frames=[...motion.querySelectorAll('.skill-fx__loop-frame')];
+    if(frames.length!==32)throw Error('WebP decoder not used by runtime: '+frames.length);
+    const idleTiming=frames[0].getAnimations()[0]?.effect.getTiming();
+    if(!idleTiming||idleTiming.duration!==1280||idleTiming.iterations!==Infinity)throw Error('WebP authored speed ignored');
+    result.push({id:idle.id,frames:frames.length,duration:idleTiming.duration,speed:1.5});
+    controller.dispose();motion.remove();
+    return result;
+  },report);
+  assert.equal(runtime.length,5);
+  fs.writeFileSync(path.join(root,'runtime-playback-proof.json'),JSON.stringify(runtime,null,2)+'\n');
+  console.log('REAL_CREATURE_PLAYBACK_OK '+JSON.stringify(runtime));
   fs.writeFileSync(path.join(root,'browser-proof.json'),JSON.stringify(decoded,null,2)+'\n');
   console.log('CHROMIUM_DECODE_OK '+JSON.stringify(decoded));
  }finally{await browser.close();await new Promise(r=>server.close(r))}

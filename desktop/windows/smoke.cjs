@@ -130,8 +130,8 @@ async function exportAndImportWorld(instance, page, profile) {
   const before = await readDraft();
   assert.ok(before?.id && before.areas.length, 'native World Builder must load the actual local document');
   const exported = path.join(profile, 'Windows-hors-ligne.world.json');
-  await instance.evaluate(async ({ session }, file) => {
-    const { writeFileSync } = await import('node:fs');
+  await instance.evaluate(({ session }, file) => {
+    const { writeFileSync } = process.getBuiltinModule('fs');
     session.defaultSession.once('will-download', (event, item) => {
       item.setSavePath(file);
       item.once('done', (event, state) => writeFileSync(file + '.result', state));
@@ -171,16 +171,19 @@ async function run() {
     adventure = running.page.frameLocator('#gensCaptureV2Root iframe');
     await loadThroughGallery(adventure);
     report.worldRoundTrip = await exportAndImportWorld(running.instance, running.page, profile);
-    const accelerator = await running.instance.evaluate(({ Menu, BrowserWindow }) => {
+    const displayMode = await running.instance.evaluate(({ Menu, BrowserWindow }) => {
       const item = Menu.getApplicationMenu().items[0].submenu.items[0];
-      item.click(item, BrowserWindow.getAllWindows()[0], {});
-      return item.accelerator;
+      const window = BrowserWindow.getAllWindows()[0];
+      const before = window.isFullScreen();
+      item.click(item, window, {});
+      return { accelerator: item.accelerator, before, fullscreen: window.isFullScreen() };
     });
-    assert.equal(accelerator, 'F11');
+    assert.equal(displayMode.accelerator, 'F11');
+    assert.equal(displayMode.fullscreen, !displayMode.before);
     assert.deepEqual(running.missing, [], 'all required application resources must be present offline');
     assert.deepEqual(running.errors, [], 'the real renderer must start without injected substitutes');
     await running.instance.close(); running = null;
-    running = await launch(profile, false);
+    running = await launch(profile, displayMode.fullscreen);
     adventure = await enterAdventure(running.page);
     await loadThroughGallery(adventure);
     const resumed = await selectedSave(adventure);

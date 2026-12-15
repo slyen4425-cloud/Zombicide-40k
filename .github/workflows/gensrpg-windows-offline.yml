@@ -65,9 +65,9 @@ jobs:
           if (!(Test-Path -LiteralPath $installed)) { throw 'Installed executable missing' }
           node smoke.cjs $installed
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          $profile = Join-Path $env:APPDATA 'GenSrpG'
-          New-Item -ItemType Directory -Force -Path $profile | Out-Null
-          $sentinel = Join-Path $profile 'offline-uninstall-test.txt'
+          $appDataDirectory = Join-Path $env:APPDATA 'GenSrpG'
+          New-Item -ItemType Directory -Force -Path $appDataDirectory | Out-Null
+          $sentinel = Join-Path $appDataDirectory 'offline-uninstall-test.txt'
           Set-Content -LiteralPath $sentinel -Value 'preserve-local-data' -Encoding ascii
           $uninstaller = Join-Path (Split-Path $installed) 'Uninstall GenSrpG.exe'
           $uninstall = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait -PassThru

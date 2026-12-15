@@ -40,40 +40,45 @@ async function launch(profile, fullscreen) {
   // route fixture or fabricated Supabase client can make this test pass.
   const instance = await _electron.launch({ executablePath,
     args: ['--user-data-dir=' + profile, '--host-resolver-rules=MAP * ~NOTFOUND'], timeout: 45000 });
-  instance.on('console', message => console.log('Electron:', message.text()));
-  const page = await instance.firstWindow({ timeout: 45000 });
-  page.setDefaultTimeout(45000);
-  const missing = [], errors = [];
-  page.on('response', response => {
-    if (response.url().startsWith(target) && response.status() >= 400)
-      missing.push({ url: response.url(), status: response.status() });
-  });
-  page.on('requestfailed', request => {
-    if (request.url().startsWith(target) || request.url().startsWith('https://cdn.jsdelivr.net/'))
-      missing.push({ url: request.url(), error: request.failure()?.errorText });
-  });
-  page.on('pageerror', error => errors.push(String(error)));
-  await page.waitForURL(target, { timeout: 60000 });
-  await page.waitForLoadState('domcontentloaded');
-  assert.match(await page.title(), /GenSrpG/i);
-  const localHeader = await page.evaluate(async () =>
-    (await fetch(location.href, { cache: 'no-store' })).headers.get('x-gensrpg-local'));
-  assert.equal(localHeader, source.publisherCommit, 'entry must come from the packaged site');
-  const state = await instance.evaluate(({ app, BrowserWindow, screen }) => {
-    const window = BrowserWindow.getAllWindows()[0];
-    return { profile: app.getPath('userData'), fullscreen: window.isFullScreen(),
-      bounds: window.getBounds(), display: screen.getDisplayMatching(window.getBounds()).bounds };
-  });
-  assert.equal(state.profile, profile);
-  assert.equal(state.fullscreen, fullscreen);
-  if (fullscreen) assert.deepEqual(state.bounds, state.display);
-  await assert.rejects(page.evaluate(async () => {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 4000);
-    try { return await fetch('https://example.com/gensrpg-network-must-be-unavailable', { signal: controller.signal, mode: 'no-cors' }); }
-    finally { clearTimeout(timer); }
-  }), /./, 'actual external networking must be unavailable during this test');
-  return { instance, page, missing, errors };
+  try {
+    instance.on('console', message => console.log('Electron:', message.text()));
+    const page = await instance.firstWindow({ timeout: 45000 });
+    page.setDefaultTimeout(45000);
+    const missing = [], errors = [];
+    page.on('response', response => {
+      if (response.url().startsWith(target) && response.status() >= 400)
+        missing.push({ url: response.url(), status: response.status() });
+    });
+    page.on('requestfailed', request => {
+      if (request.url().startsWith(target) || request.url().startsWith('https://cdn.jsdelivr.net/'))
+        missing.push({ url: request.url(), error: request.failure()?.errorText });
+    });
+    page.on('pageerror', error => errors.push(String(error)));
+    await page.waitForURL(target, { timeout: 60000 });
+    await page.waitForLoadState('domcontentloaded');
+    assert.match(await page.title(), /GenSrpG/i);
+    const localHeader = await page.evaluate(async () =>
+      (await fetch(location.href, { cache: 'no-store' })).headers.get('x-gensrpg-local'));
+    assert.equal(localHeader, source.publisherCommit, 'entry must come from the packaged site');
+    const state = await instance.evaluate(({ app, BrowserWindow, screen }) => {
+      const window = BrowserWindow.getAllWindows()[0];
+      return { profile: app.getPath('userData'), fullscreen: window.isFullScreen(),
+        bounds: window.getBounds(), display: screen.getDisplayMatching(window.getBounds()).bounds };
+    });
+    assert.equal(state.profile, profile);
+    assert.equal(state.fullscreen, fullscreen);
+    if (fullscreen) assert.deepEqual(state.bounds, state.display);
+    await assert.rejects(page.evaluate(async () => {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4000);
+      try { return await fetch('https://example.com/gensrpg-network-must-be-unavailable', { signal: controller.signal, mode: 'no-cors' }); }
+      finally { clearTimeout(timer); }
+    }), /./, 'actual external networking must be unavailable during this test');
+    return { instance, page, missing, errors };
+  } catch (error) {
+    await instance.close().catch(() => {});
+    throw error;
+  }
 }
 
 async function loadThroughGallery(adventure) {

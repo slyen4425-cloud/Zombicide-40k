@@ -58,25 +58,37 @@ async function walk(root, relative = '') {
 
 async function addExternalScripts(root) {
   const resources = new Map();
-  // The published shell loads the Supabase v2 UMD library even for local play.
-  // Bundle its locked npm bytes, rather than fabricating a client in the tests.
-  const allowed = /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2(?:\/dist\/umd\/supabase(?:\.min)?\.js)?$/;
+  // The published shell also loads its third-party UI helpers for local play.
+  // Bundle locked npm bytes; no fabricated clients or online script fallbacks.
+  const dependencies = [
+    { match: /^https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2(?:\/dist\/umd\/supabase(?:\.min)?\.js)?$/,
+      module: '@supabase/supabase-js', file: 'dist/umd/supabase.js', output: 'supabase.js' },
+    { match: /^https:\/\/cdn\.jsdelivr\.net\/npm\/qrcodejs@1\.0\.0\/qrcode\.min\.js$/,
+      module: 'qrcodejs', file: 'qrcode.min.js', output: 'qrcode.js' }
+  ];
+  const required = new Set(), missing = new Set();
   for (const file of (await walk(root)).filter(name => name.endsWith('.html'))) {
     const html = (await fs.readFile(path.join(root, file), 'utf8')).replace(/<!--[\s\S]*?-->/g, '');
-    for (const match of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["'](https?:\/\/[^"']+)["']/gi)) {
-      const url = new URL(match[1]);
+    for (const match of html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']((?:https?:)?\/\/[^"']+)["']/gi)) {
+      const url = new URL(match[1], source.origin);
       url.search = ''; url.hash = '';
       if (url.origin === source.origin) continue;
-      insist(allowed.test(url.href), 'Unbundled external script: ' + url.href + ' in ' + file);
-      resources.set(url.href, '_desktop/vendor/supabase.js');
+      const dependency = dependencies.find(item => item.match.test(url.href));
+      if (!dependency) { missing.add(url.href); continue; }
+      required.add(dependency);
+      resources.set(url.href, '_desktop/vendor/' + dependency.output);
     }
   }
-  if (resources.size) {
-    const dependency = path.join(__dirname, 'node_modules/@supabase/supabase-js');
+  insist(missing.size === 0, 'Unbundled external scripts: ' + [...missing].join(', '));
+  for (const dependency of required) {
+    const installed = path.join(__dirname, 'node_modules', dependency.module);
     const vendor = path.join(root, '_desktop/vendor');
     await fs.mkdir(vendor, { recursive: true });
-    await fs.copyFile(path.join(dependency, 'dist/umd/supabase.js'), path.join(vendor, 'supabase.js'));
-    await fs.copyFile(path.join(dependency, 'LICENSE'), path.join(vendor, 'supabase.LICENSE'));
+    await fs.copyFile(path.join(installed, dependency.file), path.join(vendor, dependency.output));
+    const license = ['LICENSE', 'LICENSE.md', 'README.md'].find(name =>
+      require('node:fs').existsSync(path.join(installed, name)));
+    insist(license, 'Missing bundled dependency license: ' + dependency.module);
+    await fs.copyFile(path.join(installed, license), path.join(vendor, dependency.output + '.LICENSE'));
   }
   return [...resources].map(([url, file]) => ({ url, path: file }));
 }
@@ -174,4 +186,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { verifyProvenance, prepareSite, walk };
+module.exports = { verifyProvenance, prepareSite, walk, addExternalScripts };

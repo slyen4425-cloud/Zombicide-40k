@@ -5,7 +5,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const crypto = require('node:crypto');
-const { verifyProvenance } = require('../prepare-site.cjs');
+const { verifyProvenance, addExternalScripts } = require('../prepare-site.cjs');
+const { sha256 } = require('../local-site.cjs');
 const source = require('../release-source.json');
 const prefix = 'preview/capture-v2-pr225/';
 
@@ -43,4 +44,27 @@ test('an intact release marker cannot certify a changed application entry', asyn
   const f = await fixture(t);
   await fs.writeFile(path.join(f.root, 'index.html'), 'unapproved application');
   await assert.rejects(verifyProvenance(f.root, source), /integrity failure: index.html/);
+});
+
+test('the published CDN scripts are materialized from real locked npm bytes without changing the HTML', async t => {
+  const f = await fixture(t);
+  const html = '<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>' +
+    '<script src="//cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>';
+  await fs.writeFile(path.join(f.root, 'index.html'), html);
+  const resources = await addExternalScripts(f.root);
+  assert.equal(resources.length, 2);
+  for (const [file, dependency] of [['supabase.js', '@supabase/supabase-js/dist/umd/supabase.js'],
+    ['qrcode.js', 'qrcodejs/qrcode.min.js']]) {
+    assert.equal(await sha256(path.join(f.root, '_desktop/vendor', file)),
+      await sha256(path.join(__dirname, '../node_modules', dependency)));
+    assert.match(await fs.readFile(path.join(f.root, '_desktop/vendor', file + '.LICENSE'), 'utf8'), /MIT/);
+  }
+  assert.equal(await fs.readFile(path.join(f.root, 'index.html'), 'utf8'), html);
+});
+
+test('all unknown external script dependencies block the build together', async t => {
+  const f = await fixture(t);
+  await fs.writeFile(path.join(f.root, 'index.html'),
+    '<script src="https://first.example/script.js"></script><script src="https://second.example/script.js"></script>');
+  await assert.rejects(addExternalScripts(f.root), /first\.example.*second\.example/);
 });

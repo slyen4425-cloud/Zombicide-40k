@@ -19,7 +19,7 @@ npm run prepare:site
 npm run build
 ```
 
-La CI fournit son jeton de lecture sans intervention. Le script télécharge uniquement l’artefact de la publication Pages réussie épinglée, contrôle son SHA-256, ses SHA Capture/Combat/Exploration et les empreintes des fichiers. Il matérialise les ressources dans `site/`, exclu de Git. La dépendance Supabase v2 nécessaire au bootstrap local est fournie par les octets npm verrouillés et conserve sa licence. Les fichiers du jeu restent inchangés. Le hook `beforePack` vérifie l’intégralité de l’inventaire avant création du paquet.
+La CI fournit son jeton de lecture sans intervention. Le script télécharge uniquement l’artefact de la publication Pages réussie épinglée, contrôle son SHA-256, ses SHA Capture/Combat/Exploration et les empreintes des fichiers. Il matérialise les ressources dans `site/`, exclu de Git. Les dépendances Supabase v2 et QR du bootstrap sont fournies par les octets npm verrouillés avec leurs licences. Les fichiers du jeu restent inchangés. Le hook `beforePack` vérifie l’intégralité de l’inventaire avant création du paquet.
 
 Les artefacts Pages sont temporaires. S’ils ont expiré, fournir le répertoire déjà assemblé par le publisher certifié : `npm run prepare:site -- C:\chemin\publication`. Les mêmes vérifications de provenance s’appliquent. Pour adopter une autre publication, mettre à jour explicitement le pin après sa certification ; aucune branche mouvante ni site récupéré sans preuve ne sert de repli.
 

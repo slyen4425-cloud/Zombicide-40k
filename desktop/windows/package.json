@@ -11,10 +11,11 @@
     "build": "electron-builder --win nsis --x64"
   },
   "devDependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "electron": "45.6.0",
     "electron-builder": "26.18.0",
-    "@supabase/supabase-js": "2.120.0",
-    "playwright": "1.65.2"
+    "playwright": "1.65.2",
+    "qrcodejs": "1.0.0"
   },
   "build": {
     "appId": "fr.gensrpg.windows",

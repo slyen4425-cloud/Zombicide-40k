@@ -86,7 +86,9 @@ function createLocalSite({ root, source, inventory = readInventory(root), networ
   const origin = new URL(source.origin).origin;
   const base = source.basePath;
   if (!base.startsWith('/') || !base.endsWith('/')) throw Error('Invalid application scope');
-  const realRoot = fs.realpathSync(root);
+  // Match the native asynchronous realpath used for children. On Windows,
+  // the synchronous JS implementation may spell Temp/profile junctions differently.
+  const realRoot = fsp.realpath(root);
 
   return async request => {
     const url = new URL(request.url);
@@ -111,7 +113,8 @@ function createLocalSite({ root, source, inventory = readInventory(root), networ
       const file = path.join(root, ...relative.split('/'));
       const real = await fsp.realpath(file);
       const stat = await fsp.lstat(file);
-      if (!real.startsWith(realRoot + path.sep) || !stat.isFile() ||
+      const inside = path.relative(await realRoot, real);
+      if (!inside || path.isAbsolute(inside) || inside === '..' || inside.startsWith('..' + path.sep) || !stat.isFile() ||
           stat.isSymbolicLink() || stat.size !== entry.size)
         return new Response('Ressource locale non conforme', { status: 500 });
       const headers = {

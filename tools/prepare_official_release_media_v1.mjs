@@ -12,7 +12,7 @@ const here=path.dirname(fileURLToPath(import.meta.url));
 const root=path.dirname(here);
 const prefix='capture/creatures/veldra/release-v2/';
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
-export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
+function prepareVeldraReleaseMedia({catalog,packs=[]}){
  if(!Array.isArray(packs))throw Error('Release pack pins must be an array');
  const rows=catalog.assets.filter(a=>a.resource?.file?.startsWith(prefix));
  if(!packs.length){
@@ -48,4 +48,60 @@ export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
   }
   return {files,proof:[{id:pin.id,releaseId:pin.releaseId,assetId:pin.assetId,sha256:pin.sha256,media:result.files.filter(x=>x.assetId).map(({assetId,file,bytes,sha256})=>({assetId,file,bytes,sha256}))}],dispose};
  }catch(error){dispose();throw error}
+}
+
+const replacementId='dracendre-moussados-v2';
+const replacementPath=file=>typeof file==='string'&&/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file);
+function prepareCreatureReplacementMedia({catalog,pin,rows}){
+ if(!pin){
+  if(rows.length)throw Error('Creature Release-backed catalog requires an approved release pin');
+  return {files:new Map(),proof:[],dispose(){}};
+ }
+ const pinPath=path.join(root,'release-packs/dracendre-moussados-v2.json');
+ const bytes=fs.readFileSync(pinPath);
+ if(pin.sha256!==hash(bytes))throw Error('Creature Release descriptor pin differs');
+ const descriptor=JSON.parse(bytes);
+ const active=descriptor.media.filter(x=>x.activate);
+ if(rows.length!==active.length)throw Error('Creature Release catalog is incomplete');
+ const work=fs.mkdtempSync(path.join(os.tmpdir(),'gensrpg-creature-release-'));
+ const dispose=()=>fs.rmSync(work,{recursive:true,force:true});
+ try{
+  const catalogPath=path.join(work,'catalog.json');
+  fs.writeFileSync(catalogPath,JSON.stringify(catalog));
+  const out=path.join(work,'materialized');
+  execFileSync('python3',[path.join(here,'materialize_creature_release_replacements.py'),'--pin',pinPath,'--catalog',catalogPath,'--out',out,'--verify-existing'],{stdio:'inherit',timeout:480000});
+  const proof=JSON.parse(fs.readFileSync(path.join(out,'media-proof.json'),'utf8')).filter(x=>x.activeCandidate);
+  assert.equal(proof.length,active.length);
+  const files=new Map();
+  for(const entry of proof){
+   const declared=rows.find(a=>a.id===entry.id);
+   assert.ok(declared,'Missing canonical ID '+entry.id);
+   assert.deepEqual(declared.resource,entry.resource);
+   const rel=entry.resource.file;
+   if(!replacementPath(rel)||rel.includes('..')||files.has(rel))throw Error('Unsafe or duplicate replacement path');
+   const file=path.join(out,'assets/library',rel);
+   const raw=fs.readFileSync(file);
+   assert.equal(raw.length,entry.bytes);
+   assert.equal(hash(raw),entry.sha256);
+   files.set(rel,file);
+  }
+  return {files,proof:[{id:replacementId,sha256:pin.sha256,sources:descriptor.sources.map(({assetId,releaseId,sha256})=>({assetId,releaseId,sha256})),media:proof.map(x=>({assetId:x.id,file:x.resource.file,bytes:x.bytes,sha256:x.sha256}))}],dispose};
+ }catch(error){dispose();throw error}
+}
+export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
+ if(!Array.isArray(packs))throw Error('Release pack pins must be an array');
+ const allowed=new Set(['veldra-animations-v2',replacementId]);
+ const ids=packs.map(x=>x.id);
+ if(ids.some(id=>!allowed.has(id))||new Set(ids).size!==ids.length)throw Error('Unsupported or duplicate release pack pin');
+ const prepared=[];
+ try{
+  prepared.push(prepareVeldraReleaseMedia({catalog,packs:packs.filter(x=>x.id==='veldra-animations-v2')}));
+  prepared.push(prepareCreatureReplacementMedia({catalog,pin:packs.find(x=>x.id===replacementId),rows:catalog.assets.filter(a=>replacementPath(a.resource?.file))}));
+  const files=new Map();
+  for(const result of prepared)for(const [rel,file] of result.files){
+   if(files.has(rel))throw Error('Duplicate release media path '+rel);
+   files.set(rel,file);
+  }
+  return {files,proof:prepared.flatMap(x=>x.proof),dispose(){prepared.forEach(x=>x.dispose())}};
+ }catch(error){prepared.forEach(x=>x.dispose());throw error}
 }

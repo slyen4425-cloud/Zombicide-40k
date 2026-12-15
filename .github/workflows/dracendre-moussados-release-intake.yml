@@ -1,0 +1,87 @@
+name: Dracendre and Moussados Release intake
+on:
+  push:
+    branches: [work/dracendre-moussados-release-v2-20261215]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Verify author bytes and inspect animations without publishing
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, io, json, os, pathlib, stat, tempfile, urllib.request, zipfile
+          from PIL import Image
+          root = 'https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/'
+          assets = [
+            ('braisombre-models-v2','Dracendre_Depot_Attaque_Vol_KO.zip',10766822,'00d7ba9b39e9918ae85a576fdb752b995da797a34dc00490cf97ba2d5611b2ab'),
+            ('braisombre-models-v2','Dracendre_Depot_Idles.zip',9301142,'ada27b9ab3d8c11c2e2b3d217a8107728b431fde8f3108edcab63623422dff16'),
+            ('braisombre-models-v2','Dragon.noir.aux.ailes.flamboyantes.1.png',1808092,'29b19cd747dd7b80d0e0a3f5fc0e12a96d506ac533bbb63769fb862451f89840'),
+            ('braisombre-models-v2','Dragon.noir.aux.ailes.flamboyantes.png',2287995,'962c3ca74320bf67d6d5bd1e7d816fed851356c9db003d3f0f15e657a6b3643b'),
+            ('moussado-animations-v2','Moussados_Animations_et_planches.zip',96192086,'bf62ed6d91c7b1e6b8820a947905ee4aa9e9b5d0e3973be468a24f3b4edcb397'),
+          ]
+          Image.MAX_IMAGE_PIXELS = 100_000_000
+          def inspect_image(data):
+              with Image.open(io.BytesIO(data)) as im:
+                  n = getattr(im, 'n_frames', 1)
+                  assert n <= 1000, 'too many frames'
+                  durations = []
+                  alpha = False
+                  for i in range(n):
+                      im.seek(i)
+                      im.load()
+                      a = im.convert('RGBA').getchannel('A')
+                      alpha |= a.getextrema()[0] < 255
+                      durations.append(im.info.get('duration'))
+                  return dict(width=im.width, height=im.height, frames=n, format=im.format, alpha=alpha, durations_ms=durations)
+          reports = []
+          for tag, name, size, digest in assets:
+              with urllib.request.urlopen(root+tag+'/'+name, timeout=90) as response:
+                  data = response.read(size+1)
+              assert len(data)==size, name
+              assert hashlib.sha256(data).hexdigest()==digest, name
+              report = dict(tag=tag,name=name,bytes=size,sha256=digest,files=[])
+              if name.endswith('.zip'):
+                  with zipfile.ZipFile(io.BytesIO(data)) as z:
+                      entries = z.infolist()
+                      assert len(entries) <= 10000
+                      assert sum(x.file_size for x in entries) <= 1024*1024*1024
+                      seen=set()
+                      for entry in entries:
+                          p = pathlib.PurePosixPath(entry.filename)
+                          assert not p.is_absolute() and '..' not in p.parts and '\\' not in entry.filename
+                          assert not stat.S_ISLNK(entry.external_attr >> 16)
+                          if entry.is_dir(): continue
+                          assert entry.filename.casefold() not in seen
+                          seen.add(entry.filename.casefold())
+                          assert entry.file_size <= 256*1024*1024
+                          d = z.read(entry)
+                          f = dict(path=entry.filename,bytes=len(d),sha256=hashlib.sha256(d).hexdigest())
+                          if p.suffix.lower() in ('.png','.webp','.gif','.jpg','.jpeg'):
+                              f.update(inspect_image(d))
+                          report['files'].append(f)
+              else:
+                  report.update(inspect_image(data))
+                  assert report['alpha'], name
+              reports.append(report)
+              print(name, 'verified', len(report['files']), 'members', flush=True)
+              for f in report['files']:
+                  if f.get('frames',0)>1 or pathlib.PurePosixPath(f['path']).suffix.lower() not in ('.png','.jpg','.jpeg'):
+                      print(json.dumps(f, ensure_ascii=False), flush=True)
+          path = pathlib.Path(os.environ['RUNNER_TEMP'])/'dracendre-moussados-intake.json'
+          path.write_text(json.dumps(reports,ensure_ascii=False,indent=2))
+          print('VERIFIED ALL FIVE RELEASE ASSETS')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dracendre-moussados-intake-proof
+          path: ${{ runner.temp }}/dracendre-moussados-intake.json
+          retention-days: 7

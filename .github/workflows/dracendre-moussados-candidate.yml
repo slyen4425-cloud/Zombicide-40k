@@ -1,0 +1,65 @@
+name: Dracendre and Moussados candidate media
+on:
+  push:
+    branches: [work/dracendre-moussados-release-v2-20261215]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: a3c3c0c8b592e2c483064af170a9d166c0d50ca3
+          path: canonical-catalog
+          sparse-checkout: data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python tools/materialize_creature_release_replacements.py --pin release-packs/dracendre-moussados-v2.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --out "${RUNNER_TEMP}/candidate-media"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: 3acecc64b96ad7c9fc3cbfa024d629abebf81b1f
+          path: combat
+          sparse-checkout: |
+            src
+            data/capture/showcase/crea_dracendre.capture-creature-transfer-v1.json
+            data/capture/showcase/crea_mossback.capture-creature-transfer-v1.json
+            package.json
+            examples/dom-demo/demo.css
+          sparse-checkout-cone-mode: false
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ccd9146151ead7957cfa8eae034dce5336aac1a3
+          path: proposed-catalog
+          sparse-checkout: data/assets/catalog/global-visual-assets.v1.json
+          sparse-checkout-cone-mode: false
+      - name: Verify the actual owner commit equals verified candidate
+        run: |
+          node --input-type=module -e 'import fs from "node:fs"; import assert from "node:assert/strict"; assert.deepEqual(JSON.parse(fs.readFileSync(process.argv[1])),JSON.parse(fs.readFileSync(process.argv[2]))); console.log("OWNER_CATALOG_MATCH")' "${RUNNER_TEMP}/candidate-media/candidate-catalog.json" proposed-catalog/data/assets/catalog/global-visual-assets.v1.json
+      - run: node tools/check_creature_release_replacement_native.mjs combat "${RUNNER_TEMP}/candidate-media"
+      - name: Verify the canonical publisher transport (no production pin change)
+        run: node tools/check_creature_release_replacement_publisher.mjs proposed-catalog/data/assets/catalog/global-visual-assets.v1.json
+      - name: Chromium media decode
+        run: |
+          npm install --prefix "${RUNNER_TEMP}/creature-probe" --no-save --no-package-lock playwright@1.57.0
+          "${RUNNER_TEMP}/creature-probe/node_modules/.bin/playwright" install --with-deps chromium
+          CREATURE_PLAYWRIGHT_MODULE="${RUNNER_TEMP}/creature-probe/node_modules/playwright" node tools/probe_creature_release_replacements.cjs "${RUNNER_TEMP}/candidate-media" combat
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dracendre-moussados-candidate-proof
+          path: |
+            ${{ runner.temp }}/candidate-media/media-proof.json
+            ${{ runner.temp }}/candidate-media/candidate-catalog.json
+            ${{ runner.temp }}/candidate-media/candidate-bindings.json
+            ${{ runner.temp }}/candidate-media/browser-proof.json
+            ${{ runner.temp }}/candidate-media/runtime-playback-proof.json
+          retention-days: 7

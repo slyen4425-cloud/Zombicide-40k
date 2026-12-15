@@ -1,0 +1,428 @@
+{
+  "schema": "gensrpg-release-media-replacements-v1",
+  "sources": [
+    {
+      "name": "Moussados_Animations_et_planches.zip",
+      "tag": "moussado-animations-v2",
+      "releaseId": 482685625,
+      "assetId": 883303362,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/moussado-animations-v2/Moussados_Animations_et_planches.zip",
+      "bytes": 96192086,
+      "sha256": "bf62ed6d91c7b1e6b8820a947905ee4aa9e9b5d0e3973be468a24f3b4edcb397"
+    },
+    {
+      "name": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "tag": "braisombre-models-v2",
+      "releaseId": 482683686,
+      "assetId": 883295509,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/Dracendre_Depot_Attaque_Vol_KO.zip",
+      "bytes": 10766822,
+      "sha256": "00d7ba9b39e9918ae85a576fdb752b995da797a34dc00490cf97ba2d5611b2ab"
+    },
+    {
+      "name": "Dracendre_Depot_Idles.zip",
+      "tag": "braisombre-models-v2",
+      "releaseId": 482683686,
+      "assetId": 883296770,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/Dracendre_Depot_Idles.zip",
+      "bytes": 9301142,
+      "sha256": "ada27b9ab3d8c11c2e2b3d217a8107728b431fde8f3108edcab63623422dff16"
+    },
+    {
+      "name": "Dragon.noir.aux.ailes.flamboyantes.1.png",
+      "tag": "braisombre-models-v2",
+      "releaseId": 482683686,
+      "assetId": 883297196,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/Dragon.noir.aux.ailes.flamboyantes.1.png",
+      "bytes": 1808092,
+      "sha256": "29b19cd747dd7b80d0e0a3f5fc0e12a96d506ac533bbb63769fb862451f89840"
+    },
+    {
+      "name": "Dragon.noir.aux.ailes.flamboyantes.png",
+      "tag": "braisombre-models-v2",
+      "releaseId": 482683686,
+      "assetId": 883297631,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/Dragon.noir.aux.ailes.flamboyantes.png",
+      "bytes": 2287995,
+      "sha256": "962c3ca74320bf67d6d5bd1e7d816fed851356c9db003d3f0f15e657a6b3643b"
+    }
+  ],
+  "media": [
+    {
+      "creature": "braisombre",
+      "role": "ko",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-ko-player-release-v2",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_KO_dos.webp",
+      "bytes": 1704520,
+      "sha256": "06ebd84259da5388b6401a4694f9c41d1618ca7f7a61aaefeda4a10b307e464b",
+      "frames": 32,
+      "frameMs": 50,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "ko",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-ko-opponent-release-v2",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_KO_face.webp",
+      "bytes": 2155814,
+      "sha256": "4a97fe5690b1a02ff74eac24d2f4016e167841393bf8e4e93c5f57c584092f5c",
+      "frames": 32,
+      "frameMs": 50,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "attack",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-attack-dos-12-v1",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_attaque_dos.webp",
+      "bytes": 1634218,
+      "sha256": "1d501010fb76f29bc6cd097622379059cc567ef2653637330c16ead7bf82b93b",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-attack-face-12-v1",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_attaque_face.webp",
+      "bytes": 2118128,
+      "sha256": "15cf8b9c220160d4a38bcf09fa1318ca773daff91e23292b4d0b63f135b02da3",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "movement",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-movement-dos-12-v1",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_vol_dos.webp",
+      "bytes": 1462844,
+      "sha256": "e3e127dfa9c53b396cc80509a5cd3a4de4689f22d5dc7259b2bae47b38a50f3a",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "movement",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-movement-face-12-v1",
+      "archive": "Dracendre_Depot_Attaque_Vol_KO.zip",
+      "member": "Dracendre_vol_face.webp",
+      "bytes": 1690538,
+      "sha256": "498cf933a15f1fb7cd37a7e436569c109ad7c10cbdcaa7eace8511df7b349c30",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "idle-ground",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-idle-ground-player-release-v2",
+      "archive": "Dracendre_Depot_Idles.zip",
+      "member": "Dracendre_Idle_Sol_dos.webp",
+      "bytes": 2228772,
+      "sha256": "6cd0ba44739bed1eba020ae136fbe143d09bc8df285eaa4626fd18b613d6a040",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": false
+    },
+    {
+      "creature": "braisombre",
+      "role": "idle-ground",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-idle-ground-opponent-release-v2",
+      "archive": "Dracendre_Depot_Idles.zip",
+      "member": "Dracendre_Idle_Sol_face.webp",
+      "bytes": 2873048,
+      "sha256": "4cb06d16704e91d26a6e05e0993abd77f6ba0eb4422bc44d7e578b97338144ab",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": false
+    },
+    {
+      "creature": "braisombre",
+      "role": "idle",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-idle-player-gif-v1",
+      "archive": "Dracendre_Depot_Idles.zip",
+      "member": "Dracendre_Idle_Stationnaire_dos.webp",
+      "bytes": 1938924,
+      "sha256": "6970327bcd22caa9e931524eba124bc64b0bcdb902dfcf36790ec9f63f3c8e85",
+      "frames": 32,
+      "frameMs": 60,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "idle",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-idle-opponent-gif-v1",
+      "archive": "Dracendre_Depot_Idles.zip",
+      "member": "Dracendre_Idle_Stationnaire_face.webp",
+      "bytes": 2259816,
+      "sha256": "08ca7de06d92c9ffc0cf795042581a14df49bfc3335469e147098484aa601dcf",
+      "frames": 32,
+      "frameMs": 60,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "idle",
+      "view": "player",
+      "id": "pack:capture:creature-golem-moussu-idle-player-gif-v1",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Idle_V2/Moussados_idle_V2_dos.webp",
+      "bytes": 10729766,
+      "sha256": "912af63fdd28b57591f0f7640cb7d858a88af957d8e920e1e6a1f6b9406ecd91",
+      "frames": 48,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "idle",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-idle-opponent-gif-v1",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Idle_V2/Moussados_idle_V2_face.webp",
+      "bytes": 8218152,
+      "sha256": "a3e7c2b181225f76ea8b1c91932a04c1548f70f9731fbb7deb05f7edd796a133",
+      "frames": 48,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "movement",
+      "view": "player",
+      "id": "pack:capture:creature-golem-moussu-movement-dos-12-v1",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Move/Moussados_move_dos.webp",
+      "bytes": 7574144,
+      "sha256": "704b66043e03e6d5aa7ee34151f380077b9f9638669e288adcd40dab15fc0d66",
+      "frames": 32,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "movement",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-movement-face-12-v1",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Move/Moussados_move_face.webp",
+      "bytes": 5945804,
+      "sha256": "9c6825dc091e258e501e4acf33414593da42c97657c64939861244b50dbe8d12",
+      "frames": 32,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "ko",
+      "view": "player",
+      "id": "pack:capture:creature-golem-moussu-ko-player-release-v2",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "KO/Moussados_KO_dos.webp",
+      "bytes": 7269994,
+      "sha256": "bdf1319fb1a0b9adeebcd6058e0c092bef358b0ba9d8b1783154c552f6e94c6a",
+      "frames": 36,
+      "frameMs": 45,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "ko",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-ko-opponent-release-v2",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "KO/Moussados_KO_face.webp",
+      "bytes": 5707400,
+      "sha256": "3996ce06b51779529a42384718ae1d848d690926ea6e1ddce3d0c6364e3f8945",
+      "frames": 36,
+      "frameMs": 45,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "model",
+      "view": "player",
+      "id": "pack:capture:creature-braisombre-player-01",
+      "archive": "Dragon.noir.aux.ailes.flamboyantes.1.png",
+      "member": null,
+      "bytes": 1808092,
+      "sha256": "29b19cd747dd7b80d0e0a3f5fc0e12a96d506ac533bbb63769fb862451f89840",
+      "frames": 1,
+      "transport": "model",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "braisombre",
+      "role": "model",
+      "view": "opponent",
+      "id": "pack:capture:creature-braisombre-opponent-01",
+      "archive": "Dragon.noir.aux.ailes.flamboyantes.png",
+      "member": null,
+      "bytes": 2287995,
+      "sha256": "962c3ca74320bf67d6d5bd1e7d816fed851356c9db003d3f0f15e657a6b3643b",
+      "frames": 1,
+      "transport": "model",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "model",
+      "view": "player",
+      "id": "pack:capture:creature-golem-moussu-player-01",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Idle_V2/Moussados_idle_V2_dos.webp",
+      "bytes": 10729766,
+      "sha256": "912af63fdd28b57591f0f7640cb7d858a88af957d8e920e1e6a1f6b9406ecd91",
+      "frames": 48,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "first-frame",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "golem-moussu",
+      "role": "model",
+      "view": "opponent",
+      "id": "pack:capture:creature-golem-moussu-opponent-01",
+      "archive": "Moussados_Animations_et_planches.zip",
+      "member": "Idle_V2/Moussados_idle_V2_face.webp",
+      "bytes": 8218152,
+      "sha256": "a3e7c2b181225f76ea8b1c91932a04c1548f70f9731fbb7deb05f7edd796a133",
+      "frames": 48,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "first-frame",
+      "frameSize": 512,
+      "activate": true
+    }
+  ],
+  "notes": [
+    "Stable asset IDs: replacement in place, no parallel catalog entries.",
+    "Moussados old attack retained because no new attack was supplied. Static poses derived from first idle frame, pending visual calibration.",
+    "Dracendre stationary idle is candidate default for flying profile; ground idle and KO pending existing native owners.",
+    "Moussados 32-frame move derivative uses 384px frame to remain within WebP dimension limit; original 512px source preserved."
+  ]
+}

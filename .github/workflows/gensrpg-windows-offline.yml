@@ -32,6 +32,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
+      - name: Read the package version once for every delivery step
+        run: |
+          $nativeVersion = (Get-Content -LiteralPath 'package.json' -Raw | ConvertFrom-Json).version
+          "NATIVE_VERSION=$nativeVersion" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "NATIVE_INSTALLER=GenSrpG-Windows-Hors-Ligne-$nativeVersion-x64.exe" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: Install locked packaging dependencies
         run: |
           npm ci --omit=optional --no-audit --no-fund
@@ -66,13 +71,43 @@ jobs:
           exit $LASTEXITCODE
       - name: Install and verify the actual installed application without networking
         run: |
-          $installer = Get-Item -LiteralPath 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe'
+          $installer = Get-Item -LiteralPath (Join-Path 'dist' $env:NATIVE_INSTALLER)
           $install = Start-Process -FilePath $installer.FullName -ArgumentList '/S' -Wait -PassThru
           if ($install.ExitCode -ne 0) { throw "Installer exit code $($install.ExitCode)" }
           $desktop = [Environment]::GetFolderPath('Desktop')
           $link = Get-Item -LiteralPath (Join-Path $desktop 'GenSrpG.lnk')
           $installed = (New-Object -ComObject WScript.Shell).CreateShortcut($link.FullName).TargetPath
           if (!(Test-Path -LiteralPath $installed)) { throw 'Installed executable missing' }
+          $metadata = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($installed)
+          if ($metadata.ProductName -ne 'GenSrpG') { throw 'Windows product name is incorrect' }
+          if ($metadata.FileDescription -ne 'GenSrpG') { throw 'Windows file description is incorrect' }
+          $expectedVersion = [version] $env:NATIVE_VERSION
+          if ($metadata.ProductMajorPart -ne $expectedVersion.Major -or $metadata.ProductMinorPart -ne $expectedVersion.Minor -or $metadata.ProductBuildPart -ne $expectedVersion.Build) { throw 'Windows product version is incorrect' }
+          if ($metadata.FileMajorPart -ne $expectedVersion.Major -or $metadata.FileMinorPart -ne $expectedVersion.Minor -or $metadata.FileBuildPart -ne $expectedVersion.Build) { throw 'Windows file version is incorrect' }
+          # Compare the embedded executable icon with the ICO converted by the
+          # packager from the certified site's official PNG. No binary in Git.
+          Add-Type -AssemblyName System.Drawing
+          $sourceIcon = @(Get-ChildItem -LiteralPath 'dist/.icon-ico' -Filter '*.ico')
+          if ($sourceIcon.Count -ne 1) { throw 'Expected one generated official Windows icon' }
+          $expectedIcon = [System.Drawing.Icon]::new($sourceIcon[0].FullName, 32, 32)
+          $actualIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($installed)
+          $expectedBitmap = $expectedIcon.ToBitmap()
+          $actualBitmap = $actualIcon.ToBitmap()
+          try {
+            if ($actualBitmap.Size -ne $expectedBitmap.Size) { throw 'Embedded icon size differs' }
+            $changedPixels = 0
+            for ($iconY = 0; $iconY -lt $expectedBitmap.Height; $iconY++) {
+              for ($iconX = 0; $iconX -lt $expectedBitmap.Width; $iconX++) {
+                $expectedPixel = $expectedBitmap.GetPixel($iconX, $iconY)
+                $actualPixel = $actualBitmap.GetPixel($iconX, $iconY)
+                if ([Math]::Abs($expectedPixel.R - $actualPixel.R) -gt 8 -or [Math]::Abs($expectedPixel.G - $actualPixel.G) -gt 8 -or [Math]::Abs($expectedPixel.B - $actualPixel.B) -gt 8 -or [Math]::Abs($expectedPixel.A - $actualPixel.A) -gt 8) { $changedPixels++ }
+              }
+            }
+            $iconDifference = $changedPixels / ($expectedBitmap.Width * $expectedBitmap.Height)
+            if ($iconDifference -gt 0.02) { throw "Installed icon differs from the official icon: $iconDifference" }
+          } finally {
+            $expectedBitmap.Dispose(); $actualBitmap.Dispose(); $expectedIcon.Dispose(); $actualIcon.Dispose()
+          }
           node smoke.cjs $installed
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $appDataDirectory = Join-Path $env:APPDATA 'GenSrpG'
@@ -86,10 +121,13 @@ jobs:
           if ((Get-Content -LiteralPath $sentinel -Raw).Trim() -ne 'preserve-local-data') { throw 'Local data changed' }
           if (Test-Path -LiteralPath $link.FullName) { throw 'Uninstall left the Desktop shortcut' }
           Remove-Item -LiteralPath $sentinel
-          Set-Content -LiteralPath 'smoke-results/installation.json' -Value '{"installation":true,"uninstallation":true,"localDataPreserved":true}' -Encoding ascii
+          @{ installation = $true; uninstallation = $true; localDataPreserved = $true;
+            productName = $metadata.ProductName; productVersion = $metadata.ProductVersion;
+            fileVersion = $metadata.FileVersion; officialIconVerified = $true; iconPixelDifference = $iconDifference
+          } | ConvertTo-Json | Set-Content -LiteralPath 'smoke-results/installation.json' -Encoding utf8
       - name: Write installer SHA-256 and retain the exact source pin
         run: |
-          $installer = Get-Item -LiteralPath 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe'
+          $installer = Get-Item -LiteralPath (Join-Path 'dist' $env:NATIVE_INSTALLER)
           $hash = (Get-FileHash -LiteralPath $installer.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
           Set-Content -LiteralPath "$($installer.FullName).sha256" -Value "$hash  $($installer.Name)" -Encoding ascii
           Copy-Item -LiteralPath 'release-source.json' -Destination 'smoke-results/release-source.json'
@@ -97,8 +135,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $nativeReleaseTag = 'windows-offline-0.2.0-' + $env:GITHUB_SHA.Substring(0,12)
-          gh release create $nativeReleaseTag 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe' 'dist/GenSrpG-Windows-Hors-Ligne-0.2.0-x64.exe.sha256' 'smoke-results/windows-offline.json' 'smoke-results/installation.json' 'smoke-results/release-source.json' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --latest=false --title 'GenSrpG Windows 0.2.0 — recette hors connexion' --notes-file RELEASE_NOTES.md
+          $nativeReleaseTag = "windows-offline-$($env:NATIVE_VERSION)-" + $env:GITHUB_SHA.Substring(0,12)
+          $installer = Join-Path 'dist' $env:NATIVE_INSTALLER
+          gh release create $nativeReleaseTag $installer "$installer.sha256" 'smoke-results/windows-offline.json' 'smoke-results/installation.json' 'smoke-results/release-source.json' --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --draft --prerelease --latest=false --title "GenSrpG Windows $($env:NATIVE_VERSION) — recette hors connexion" --notes-file RELEASE_NOTES.md
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $nativeReleaseUrl = gh release view $nativeReleaseTag --repo $env:GITHUB_REPOSITORY --json url --jq '.url'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

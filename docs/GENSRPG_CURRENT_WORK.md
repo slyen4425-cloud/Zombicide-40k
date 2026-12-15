@@ -1,3 +1,10 @@
+# 2026-12-15 — Windows 0.2.1 : combat hors connexion et identité Windows (C2, en cours)
+
+- Reprise autorisée par l’auteur après le paquet 0.2.0. Base `2edbcbf9f4ac00a07aee7cc33ffcbf604b3266d1`, 8 CI générales SUCCESS ; checkpoint START `checkpoint/gensrpg-start-windows-combat-branding-2026-12-15`. Même chantier et branche Windows de la PR #850 ; le paquet 0.2.0 certifié reste disponible jusqu’à validation de son successeur.
+- Périmètre : compléter la recette native par un vrai combat issu du propriétaire Exploration/Combat, vérifier le retour du résultat et sa reprise, appliquer l’icône existante de GenSrpG et les métadonnées Windows. Aucun changement de règle, moteur, monde publié, source de médias ou format de sauvegarde. Réutilisation des API d’édition natives pour le monde de recette éphémère, sans résultat de combat fabriqué.
+- Fonctions protégées : stockage/progression, contrats Combat/Exploration, PWA/main, paquet 0.2.0, identité d’installation et profil utilisateur. Icône prise dans le site certifié, aucune image ajoutée au Git.
+- Tests : contrôles existants, rencontre par déplacement et combat natif sans réseau, affichage des médias, utilisation d’une compétence et résultat réel, fermeture/reprise du résultat conservé, version/description Windows et icône ; installer/désinstaller avec données conservées. Prochaine étape : préparer puis construire 0.2.1 dans le même workflow ; conserver la livraison en brouillon auteur.
+
 # 2026-12-15 — Windows 0.2.0 : recette technique validée, brouillon auteur (C2)
 
 - Base publiée `701dc9eeef76397658d82fa586951c08837e134b`, START `checkpoint/gensrpg-start-windows-offline-2026-12-15`, travail `work/gensrpg-windows-offline-2026-12-15`, PR [#850](https://github.com/slyen4425-cloud/Zombicide-40k/pull/850). Dernier checkpoint Windows GREEN : `checkpoint/gensrpg-windows-offline-green-2026-12-15`, code exact `f0f44fb05c9a736d1c1a3f5eaee8783e4fc6ef38`.

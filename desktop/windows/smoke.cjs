@@ -173,6 +173,126 @@ async function exportAndImportWorld(instance, page, profile) {
   return { bytes: (await fs.stat(exported)).size, worldId: before.id, areas: before.areas.length };
 }
 
+async function combatRoundTrip() {
+  // Isolate this author-created encounter from the Alpha import/export recipe.
+  // Only World Builder creates the fixture; real movement, Combat and Core
+  // produce the encounter, ability activation and durable combat receipt.
+  const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'gensrpg-windows-combat-'));
+  let running;
+  try {
+    running = await launch(profile, true);
+    let adventure = await enterAdventure(running.page);
+    await adventure.locator('#adventure-start-new:not([disabled])').click();
+    await adventure.locator('#adventure-player-alias').fill('Combat Windows hors connexion');
+    await adventure.locator('#adventure-starter-cards .adventure-starter-card').first().click();
+    const picker = adventure.locator('#adventure-starter-picker');
+    await picker.locator('#adventure-starter-search').fill('Lumilo');
+    await picker.locator('.adventure-gallery-card:not([disabled])').filter({ hasText: 'Lumilo' }).first().click();
+    await picker.waitFor({ state: 'hidden' });
+    const starter = adventure.locator('#adventure-starter');
+    assert.equal(await starter.inputValue(), 'crea_lumilo');
+    await adventure.locator('#adventure-world-select option[value="Monde_alpha"]').waitFor({ state: 'attached' });
+    await adventure.locator('#adventure-world-select').selectOption('');
+    await adventure.locator('#adventure-create:not([disabled])').click();
+    await adventure.locator('#adventure-play:not([disabled])').waitFor({ state: 'visible' });
+    assert.equal((await selectedSave(adventure)).world.mapRef, null);
+    const worldId = await starter.evaluate(async (_, vendor) => {
+      const [{ createBlankWorldBuilderDraft, updateTerrainFamilyEncounterProfile,
+        setTerrainFamilyExclusiveEncounterElement, setAreaEncounterRandomEnabled },
+      { openWorldDocumentReleaseAccessV1 }] = await Promise.all([
+        import(vendor + 'src/builder/world-builder-draft.js'),
+        import(vendor + 'src/storage/world-document-release-access-v1.js')
+      ]);
+      let world = createBlankWorldBuilderDraft({ id: crypto.randomUUID(), width: 36 * 28, height: 24 * 21 });
+      const area = world.areas.find(item => item.id === world.initialAreaId);
+      const family = area.surface.baseTerrainFamilyId;
+      world = updateTerrainFamilyEncounterProfile(world, family, { encounterChancePercent: 100 });
+      world = setTerrainFamilyExclusiveEncounterElement(world, family, 'shadow');
+      world = setAreaEncounterRandomEnabled(world, area.id, true);
+      const access = await openWorldDocumentReleaseAccessV1({ storage: localStorage, sessionStorage });
+      if (!access.durable) throw Error('Native durable WorldDocument owner required');
+      await access.saveDraft(world, await access.readDraft());
+      if ((await access.readDraft())?.id !== world.id) throw Error('Authored world not durably committed');
+      return world.id;
+    }, target + 'preview/capture-v2-pr225/vendor/exploration-lab/');
+    await loadThroughGallery(adventure);
+    await adventure.locator('#adventure-play:not([disabled])').click();
+    let map = adventure.frameLocator('#adventure-play-frame');
+    let canvas = map.locator('#sculpt-canvas');
+    await map.locator('#play-menu-button:visible').waitFor({ timeout: 90000 });
+    const beforeMovement = await canvas.evaluate(() => window.__sculptPlayProbe().actor);
+    await canvas.evaluate(() => window.focus());
+    await running.page.keyboard.down('ArrowRight');
+    try { await map.locator('#sculpt-encounter-preview:visible').waitFor({ timeout: 18000 }); }
+    finally { await running.page.keyboard.up('ArrowRight'); }
+    const point = await canvas.evaluate(() => window.__sculptPlayProbe().actor);
+    assert.notDeepEqual(point, beforeMovement, 'the encounter must follow actual native movement');
+    const opponentId = await canvas.evaluate(() => window.__sculptEncounterProbe().creatureId);
+    assert.ok(['crea_ombre_2', 'raiiven', 'feralune'].includes(opponentId), opponentId);
+    await map.locator('#sculpt-encounter-combat').click();
+    const battle = map.locator('.combat-overlay__frame');
+    const fight = map.frameLocator('.combat-overlay__frame');
+    await fight.locator('[data-bridge-status][data-ready="true"]').waitFor({ state: 'attached' });
+    const arena = await fight.locator('[data-combat-arena]').evaluate(async element => {
+      const background = getComputedStyle(element).getPropertyValue('--arena-background-image').trim();
+      const image = new Image();
+      image.src = background.slice(5, -2);
+      await image.decode();
+      return { theme: element.dataset.arenaTheme, url: image.src, width: image.naturalWidth };
+    });
+    assert.ok(arena.width > 0, 'the native battle background must decode without networking');
+    assert.equal(await fight.locator('[data-combat-skill]').count(), 1, 'real level-one Lumilo loadout');
+    const skill = fight.locator('[data-combat-skill]:not([disabled])');
+    const skillId = await skill.getAttribute('data-combat-skill');
+    await skill.click();
+    await fight.locator('[data-combat-skill][data-cooldown-active="true"]').waitFor({ state: 'visible', timeout: 10000 });
+    await fight.locator('[data-encounter-flee]:not([disabled])').click();
+    await battle.waitFor({ state: 'hidden' });
+    const receipt = adventure.locator('#adventure-result-dialog:visible');
+    await receipt.waitFor({ timeout: 15000 });
+    assert.equal(await adventure.locator('#adventure-result-title').textContent(), 'Fuite');
+    assert.match(await adventure.locator('#adventure-result-rows').textContent(), /\+0 XP/);
+    await adventure.locator('#adventure-result-close').click();
+    await battle.waitFor({ state: 'detached' });
+    const completed = await selectedSave(adventure);
+    assert.equal(completed.lastAward.outcome, 'fled');
+    assert.equal(completed.processedEncounterKeys.length, 1);
+    assert.deepEqual(await canvas.evaluate(() => window.__sculptPlayProbe().actor), point);
+    await verifyCancelledResources(running);
+    assert.deepEqual(running.missing, []);
+    assert.deepEqual(running.errors, []);
+    await running.instance.close(); running = null;
+
+    running = await launch(profile, true);
+    adventure = await enterAdventure(running.page);
+    await loadThroughGallery(adventure);
+    const resumed = await selectedSave(adventure);
+    assert.equal(resumed.sessionId, completed.sessionId);
+    assert.deepEqual(resumed.processedEncounterKeys, completed.processedEncounterKeys);
+    assert.deepEqual(resumed.lastAward, completed.lastAward);
+    await adventure.locator('#adventure-play:not([disabled])').click();
+    map = adventure.frameLocator('#adventure-play-frame');
+    canvas = map.locator('#sculpt-canvas');
+    await map.locator('#play-menu-button:visible').waitFor({ timeout: 90000 });
+    assert.deepEqual(await canvas.evaluate(() => window.__sculptPlayProbe().actor), point);
+    await verifyCancelledResources(running);
+    assert.deepEqual(running.missing, []);
+    assert.deepEqual(running.errors, []);
+    return { worldId, opponentId, skillId, abilityActivated: true, arena,
+      outcome: completed.lastAward.outcome, processedEncounters: completed.processedEncounterKeys.length,
+      resultPersistedAfterRelaunch: true, positionPersistedAfterRelaunch: true };
+  } catch (error) {
+    console.error('Native combat diagnostic:', JSON.stringify({
+      url: running?.page.url(), missing: running?.missing, errors: running?.errors,
+      frames: running?.page.frames().map(frame => frame.url())
+    }));
+    throw error;
+  } finally {
+    await running?.instance.close().catch(() => {});
+    await fs.rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+}
+
 async function run() {
   const profile = await fs.mkdtemp(path.join(os.tmpdir(), 'gensrpg-windows-offline-'));
   let running;
@@ -222,6 +342,8 @@ async function run() {
     report.fullscreenPreferencePersisted = true;
     report.nativeJsonRoundTrip = true;
     report.sessionId = resumed.sessionId;
+    await running.instance.close(); running = null;
+    report.combat = await combatRoundTrip();
     await fs.mkdir('smoke-results', { recursive: true });
     await fs.writeFile('smoke-results/windows-offline.json', JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report, null, 2));

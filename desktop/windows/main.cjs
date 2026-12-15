@@ -58,6 +58,7 @@ async function launch() {
     height: 800,
     fullscreen,
     title: 'GenSrpG',
+    icon: path.join(root, 'icon-512.png'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,

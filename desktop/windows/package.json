@@ -1,6 +1,6 @@
 {
   "name": "gensrpg-windows",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "GenSrpG Windows avec Monster Capture et ressources locales hors connexion",
   "main": "main.cjs",
@@ -27,7 +27,8 @@
       "site-digest.json"
     ],
     "win": {
-      "signAndEditExecutable": false
+      "signExecutable": false,
+      "icon": "site/icon-512.png"
     },
     "nsis": {
       "createDesktopShortcut": true,

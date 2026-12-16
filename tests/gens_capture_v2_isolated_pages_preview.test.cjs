@@ -3192,10 +3192,11 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'d5c9e2b93d2dd23b50007582be6bfc1b4cbb0759');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'a5509fd5f5166890a3e50cf82315ef0b5a2065bc',
-  'src/ui/demo-app.js':'0cb0b11d0f53fc8938e0ce83679ccdda950de48c',
+  'src/ui/capture-editor-human-v2.js':'902d98a17046b93c9189926c14645e001c91801e',
+  'src/ui/demo-app.js':'2dcc2008362c1a02da9fa6305d31e84bb7cea0bc',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
-  'src/adapters/renderer/dom-creature-movement-visual-v1.js':'ead54bf2d73c2dace52cee2e977c7e4f6d78409c'
+  'src/adapters/renderer/dom-creature-movement-visual-v1.js':'87932c642c8d2427351a58b2f22cdf4da4793e0c',
+  'src/assets/creature-idle-preview-v1.js':'e208fc2d6c37fc72de60bab88c1aac5e4018dacc'
  })){
   const b=read(trial,root+rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);

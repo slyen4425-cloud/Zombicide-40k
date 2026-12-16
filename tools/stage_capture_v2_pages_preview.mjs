@@ -113,6 +113,44 @@ fs.cpSync(assetsRoot,path.join(trial,'assets'),{
     return rel!=='gensrpg/capture'&&!rel.startsWith('gensrpg/capture/');
   }
 });
+// Share byte-identical hub portraits only in a combined Pages build.
+// A standalone review artifact has no root portraits and keeps its own files.
+function shareHubPortraits(site,trial){
+ const index=path.join(trial,'index.html');
+ let html=fs.readFileSync(index,'utf8');
+ const candidates=new Set(html.match(/assets\/img_\d+_[0-9a-f]{8}\.png/g)||[]);
+ for(const rel of candidates){
+  const original=path.join(site,rel),copy=path.join(trial,rel);
+  if(!fs.existsSync(original)||!fs.existsSync(copy)||
+     !fs.readFileSync(original).equals(fs.readFileSync(copy)))candidates.delete(rel);
+ }
+ if(!candidates.size)return;
+ // Keep an independent file if another script, style or cache list needs its URL.
+ function scan(dir){
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+   const file=path.join(dir,entry.name);
+   if(entry.isDirectory())scan(file);
+   else if(file!==index&&/\.(html|css|m?js|json|webmanifest)$/i.test(file)){
+    const source=fs.readFileSync(file,'utf8');
+    for(const rel of candidates)if(source.includes(path.basename(rel)))candidates.delete(rel);
+   }
+  }
+ }
+ scan(trial);
+ let saved=0;
+ for(const rel of candidates){
+  const shared='../../'+rel;
+  const updated=html.replaceAll('"'+rel+'"','"'+shared+'"');
+  if(updated.split(shared).join('').includes(path.basename(rel)))continue;
+  if(path.resolve(trial,shared)!==path.resolve(site,rel))throw Error('Invalid shared portrait URL');
+  html=updated;
+  saved+=fs.statSync(path.join(trial,rel)).size;
+  fs.unlinkSync(path.join(trial,rel));
+ }
+ fs.writeFileSync(index,html);
+ console.log('Shared root portrait bytes:',saved);
+}
+shareHubPortraits(site,trial);
 // One tiny Shell handoff is staged from the CURRENT main publisher. No Lab
 // bundle, source owner, game state or second Capture engine is copied.
 const mainEntrySource=path.resolve(path.dirname(fileURLToPath(import.meta.url)),

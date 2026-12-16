@@ -50,14 +50,14 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
  }catch(error){dispose();throw error}
 }
 
-const replacementId='dracendre-moussados-v2';
-const replacementPath=file=>typeof file==='string'&&/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file);
-function prepareCreatureReplacementMedia({catalog,pin,rows}){
+const replacementIds=['dracendre-moussados-v2','voltige-v3'];
+const replacementPath=(file,id)=>typeof file==='string'&&(id==='voltige-v3'?file.startsWith('capture/creatures/voltige/release-v3/'):/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file));
+function prepareCreatureReplacementMedia({catalog,pin,rows,replacementId}){
  if(!pin){
   if(rows.length)throw Error('Creature Release-backed catalog requires an approved release pin');
   return {files:new Map(),proof:[],dispose(){}};
  }
- const pinPath=path.join(root,'release-packs/dracendre-moussados-v2.json');
+ const pinPath=path.join(root,'release-packs/'+replacementId+'.json');
  const bytes=fs.readFileSync(pinPath);
  if(pin.sha256!==hash(bytes))throw Error('Creature Release descriptor pin differs');
  const descriptor=JSON.parse(bytes);
@@ -78,7 +78,7 @@ function prepareCreatureReplacementMedia({catalog,pin,rows}){
    assert.ok(declared,'Missing canonical ID '+entry.id);
    assert.deepEqual(declared.resource,entry.resource);
    const rel=entry.resource.file;
-   if(!replacementPath(rel)||rel.includes('..')||files.has(rel))throw Error('Unsafe or duplicate replacement path');
+   if(!replacementPath(rel,replacementId)||rel.includes('..')||files.has(rel))throw Error('Unsafe or duplicate replacement path');
    const file=path.join(out,'assets/library',rel);
    const raw=fs.readFileSync(file);
    assert.equal(raw.length,entry.bytes);
@@ -90,13 +90,13 @@ function prepareCreatureReplacementMedia({catalog,pin,rows}){
 }
 export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
  if(!Array.isArray(packs))throw Error('Release pack pins must be an array');
- const allowed=new Set(['veldra-animations-v2',replacementId]);
+ const allowed=new Set(['veldra-animations-v2',...replacementIds]);
  const ids=packs.map(x=>x.id);
  if(ids.some(id=>!allowed.has(id))||new Set(ids).size!==ids.length)throw Error('Unsupported or duplicate release pack pin');
  const prepared=[];
  try{
   prepared.push(prepareVeldraReleaseMedia({catalog,packs:packs.filter(x=>x.id==='veldra-animations-v2')}));
-  prepared.push(prepareCreatureReplacementMedia({catalog,pin:packs.find(x=>x.id===replacementId),rows:catalog.assets.filter(a=>replacementPath(a.resource?.file))}));
+  for(const replacementId of replacementIds)prepared.push(prepareCreatureReplacementMedia({catalog,replacementId,pin:packs.find(x=>x.id===replacementId),rows:catalog.assets.filter(a=>replacementPath(a.resource?.file,replacementId))}));
   const files=new Map();
   for(const result of prepared)for(const [rel,file] of result.files){
    if(files.has(rel))throw Error('Duplicate release media path '+rel);

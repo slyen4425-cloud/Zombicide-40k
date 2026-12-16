@@ -1,3 +1,8 @@
+# 2026-12-16 — Polocendre V8 publisher (C2, candidat NON GREEN)
+- START précédent 6c2ee236583af2d7bd9b2d04b115c0a367cd1208 ; réconciliation avec main c2110f82fd01a7592f274ec56aa9e93cb4a715ba (Carglasse conservé). Branche work/polocendre-v8-publisher-20261216. Source 8c5f52fc408540dfca5e9761cbe322135ec8047a, Combat #459 fd9518cd4c4c05840fc6f0a8fd16cec009ecde66 CI 49853980265 SUCCESS ; catalogue #458 acecd894ef07eea60240b6b8a5c51ccf8bf12f3c CI 49860237069 SUCCESS. Transport candidat 49854216708 SUCCESS.
+- Deux idles natifs 512, 16 frames / 120 ms, 5 287 380 octets depuis Release, mêmes IDs, aucun binaire Git. Publisher unique ; aucune modification gameplay, sauvegardes, Exploration ou autres créatures. CORS direct incompatible, matérialisation vérifiée à la compilation existante.
+- Gate : CI exacte publisher, source native, vrai navigateur, budget Pages, preuves HTTPS. Pas de fusion avant validation.
+
 # 2026-12-16 — Dracendre idles stationnaires V3 (C1, candidat NON GREEN)
 - Base e99c50091e936cf9713d10836a78fc3ee6d5b068 / checkpoint/gensrpg-start-dracendre-idle-v3-2026-12-16 ; branche work/dracendre-idle-v3-20261216. Dernier déploiement Voltige V3 run 49827535998 SUCCESS.
 - Périmètre Monster Capture, transport Release du publisher unique existant. Remplacer uniquement les deux idles stationnaires Dracendre par les membres V3 SHA vérifiés, sans changement des IDs, catalogue, modèles fixes, déplacement, attaques, KO, stats, compétences, sauvegardes ni autre créature. ZIP exact 5818020 octets, 512x512, 36 frames, alpha validé sur chaque frame ; face 71 ms, dos 76 ms. Aucun binaire committé. Le transport actuel de compatibilité matérialise à la compilation ; migration runtime directe séparée et non revendiquée.

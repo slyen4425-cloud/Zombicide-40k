@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: ee628d42e0bccf2344c042acd0fd89d661ee0243
+          ref: acecd894ef07eea60240b6b8a5c51ccf8bf12f3c
           path: canonical-catalog
       - uses: actions/setup-python@v5
         with:

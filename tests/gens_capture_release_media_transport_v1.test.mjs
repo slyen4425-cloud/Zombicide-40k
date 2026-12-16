@@ -9,3 +9,9 @@ test('Old visual catalog has unchanged transport and cannot accidentally activat
  assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:rows,packs:[{id:'other'}]}),/Unsupported/);
  assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:rows,packs:[{id:'veldra-animations-v2',sha256:'bad',assetId:880604331}]}),/immutable descriptor/);
 });
+
+test('Polocendre release paths require their own pinned descriptor',()=>{
+ const catalog={assets:[{resource:{file:'capture/creatures/cheval-de-feu/release-v8/idle-player.webp'}}]};
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog}),/approved release pin/);
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[{id:'polocendre-v8-512',sha256:'bad'}]}),/descriptor pin/);
+});

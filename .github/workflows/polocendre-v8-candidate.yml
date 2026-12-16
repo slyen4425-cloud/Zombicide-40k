@@ -35,5 +35,6 @@ jobs:
           assert len(report)==2 and all(r['activeCandidate'] and r['sha256']==r['sourceSha256'] for r in report)
           assert all(r['resource']['file'].startswith('capture/creatures/cheval-de-feu/release-v8/') for r in report)
           assert sum(r['bytes'] for r in report)==5287380
+          assert {r['resource']['file'].rsplit('/',1)[1] for r in report}=={'idle-opponent.webp','idle-player.webp'}
           print('VERIFIED_POLOCENDRE_V8_NATIVE_512',report)
           PY

@@ -34,9 +34,10 @@ test('published Monster Capture stays isolated and retains exact certified origi
  // The official visual library publishes this exact immutable asset
  // catalog; Pages MUST still validate all referenced physical files and size.
  // 2026-12-14: verified Git compare ahead by one, zero deleted files; all 639 prior entries unchanged, six Release-backed Veldra entries added. Catalog PR #447 CI passed.
- assert.equal(file.officialVisuals.sha,'af9639e3ba3636df7bdf794bdfb080dc53d237ad',
+ // 2026-12-15: #451 preserves all unrelated entries, replaces fourteen stable IDs and adds four KO IDs; exact CI 49608984601.
+ assert.equal(file.officialVisuals.sha,'1a4064f50278328d80e8af821dc6cfe241278f88',
   'the certified canonical catalog must retain Raiiven and Veuve jaune plus Polocendre Cheval de feu icon and the four Veuve jaune atlases');
- assert.equal(file.officialVisuals.certifiedCiRun,49338249750,
+ assert.equal(file.officialVisuals.certifiedCiRun,49608984601,
   'provenance is the successful author asset import; final Pages and browser checks remain mandatory');
  const workflow=fs.readFileSync(new URL('../.github/workflows/main.yml',import.meta.url),'utf8');
  assert.match(workflow,/steps\.preview_labs\.outputs\.combat/);

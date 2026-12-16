@@ -75,7 +75,22 @@ small{display:block;margin-top:10px;opacity:.7}
     html=html.split(perf).join('');
     html=html.split(finalShell).join('');
     const base=source.base;
-    html=html.replace(/<head([^>]*)>/i,(m,a)=>`<head${a}><base href="${base}">${previewGuard}`);
+    // Preload the exact external script graph in parallel, without executing
+    // it or changing its canonical execution order. On a cold external
+    // preview this avoids a separate network round trip for every parser-
+    // inserted and auxiliary script. The local Pages path stays unchanged.
+    let preloads='';
+    if(source.external){
+      const parsed=new DOMParser().parseFromString(html,'text/html');
+      const paths=[...parsed.querySelectorAll('script[src]')].map(s=>s.getAttribute('src'));
+      for(const tag of tags){
+        const match=tag.match(/src="([^"]+)"/);
+        if(match)paths.push(match[1]);
+      }
+      const urls=new Set(paths.map(path=>new URL(path,base)).filter(url=>url.origin===new URL(base).origin).map(url=>url.href));
+      preloads=[...urls].map(url=>'<link rel="preload" as="script" href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">').join('');
+    }
+    html=html.replace(/<head([^>]*)>/i,(m,a)=>`<head${a}><base href="${base}">${previewGuard}${preloads}`);
     if(!/<\/body>/i.test(html))throw new Error('</body> absent');
     // Preview-only readiness gate: prevent a game switch/reload from cancelling
     // the external auxiliary script graph before it is fully installed.

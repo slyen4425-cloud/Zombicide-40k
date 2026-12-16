@@ -45,6 +45,25 @@ const sources=[
     "bf538f8b406ef23eaac6bb66a6dfeb6218d92c89"
   ]
 ];
+// Ludo author exports, not bound runtime sprites. Keep originals in Combat;
+// reject any runtime reference before omitting their two redundant staged copies.
+const looseSources=[
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6.gif",
+    5001336,
+    "b456f2c31d00a8d5a9f5239743c907447a4bb964"
+  ],
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6.wav",
+    800374,
+    "8b6d949600ad6a5624d41d5cd969bf221a2f9921"
+  ],
+  [
+    "sprite-max-px-frames-36-rows-6-cols-6_mouv.gif",
+    3895048,
+    "7373ec88ddc1553d1a19559b2f5d51d065a4bb39"
+  ]
+];
 const rel='data/capture/showcase/';
 function blob(b){return crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex')}
 export function excludeCaptureAuthorArchives({trial,combat}){
@@ -64,7 +83,21 @@ export function excludeCaptureAuthorArchives({trial,combat}){
  }
  for(const owner of owners){inspect(path.join(trial,owner,'src'));inspect(path.join(trial,owner,'examples/dom-demo'));}
  inspect(path.join(trial,'assets/gensrpg/capture-v2'));
- for(const [name,size,sha] of sources){
+ // Loose images/audio are excluded only after a stronger full runtime text
+ // scan, including data JSON/catalogs and the service worker. Never remove
+ // them if any staged consumer refers to their file names.
+ function inspectLoose(dir){
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+   const full=path.join(dir,entry.name);
+   if(entry.isDirectory()&&!['.git','docs','tests','node_modules'].includes(entry.name))inspectLoose(full);
+   else if(entry.isFile()&&/\.(?:html|js|mjs|cjs|css|json|webmanifest|txt)$/.test(entry.name)){
+    const source=fs.readFileSync(full,'utf8');
+    for(const [name] of looseSources)if(source.includes(name))throw Error('Loose author export is referenced by a staged consumer: '+full+' -> '+name);
+   }
+  }
+ }
+ inspectLoose(trial);
+ for(const [name,size,sha] of [...sources,...looseSources]){
   const original=path.join(combat,rel,name);
   const bytes=fs.readFileSync(original);
   if(bytes.length!==size||blob(bytes)!==sha)throw Error('Unreviewed source archive '+name);

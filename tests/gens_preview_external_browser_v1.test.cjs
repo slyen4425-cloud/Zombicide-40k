@@ -32,7 +32,7 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     await page.waitForFunction(()=>(
       document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
       !document.getElementById('gensrpgPreviewLoadGate')
-    ),null,{timeout:60000});
+    ),null,{timeout:120000});
   }
 
   const pageErrors=[];
@@ -49,6 +49,7 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     const response=await page.goto(target,{waitUntil:'domcontentloaded'});
     assert.ok(response&&response.ok(),'external preview host must return a successful document');
 
+    await waitForPreviewReady();
     await page.waitForFunction(()=>(
       /GenSrpG/i.test(document.title||'') &&
       (!!document.getElementById('gensRootHome')||!!document.getElementById('menu')) &&
@@ -56,7 +57,6 @@ const DUNGEON_ID='game_profile_dungeon_demo';
       typeof window.GensCaptureSessionStartV1==='object' &&
       typeof window.startConfiguredGame==='function'
     ));
-    await waitForPreviewReady();
 
     const state=await page.evaluate(()=>({
       title:document.title,
@@ -84,13 +84,13 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     // le pool Capture complet et le vrai Builder Dungeon après un reload contrôlé.
     await page.evaluate(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}});
     await page.reload({waitUntil:'domcontentloaded'});
+    await waitForPreviewReady();
     await page.waitForFunction(()=>(
       /GenSrpG/i.test(document.title||'') &&
       typeof window.openGensFamily==='function' &&
       typeof window.GensCaptureV1==='object' &&
       typeof window.gensProfileContentFamily155==='function'
     ));
-    await waitForPreviewReady();
 
     let captureCardText='';
 
@@ -115,12 +115,12 @@ const DUNGEON_ID='game_profile_dungeon_demo';
           page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),
           card.click()
         ]);
+        await waitForPreviewReady();
         await page.waitForFunction(()=>(
           /GenSrpG/i.test(document.title||'') &&
           typeof window.openGensFamily==='function' &&
           typeof window.gensProfileContentFamily155==='function'
         ));
-        await waitForPreviewReady();
         const rootCard2=page.locator('button.gensRootModeCard.'+family);
         await rootCard2.waitFor({state:'visible'});
         await rootCard2.click();
@@ -251,6 +251,19 @@ const DUNGEON_ID='game_profile_dungeon_demo';
       dungeonRegression:{builder:'visible-and-openable'},
       requestFailures:failed.slice(0,12)
     },null,2));
+  }catch(error){
+    const diagnostics=await page.evaluate(()=>({
+      title:document.title,
+      ready:document.documentElement?.dataset?.gensrpgPreviewReady||'',
+      gate:document.getElementById('gensrpgPreviewLoadGate')?.textContent||'',
+      status:document.getElementById('status')?.textContent||'',
+      scripts:[...document.querySelectorAll('script[src]')].map(s=>s.getAttribute('src')),
+      capture:typeof window.GensCaptureV1,
+      session:typeof window.GensCaptureSessionStartV1,
+      launch:typeof window.startConfiguredGame
+    })).catch(e=>({diagnosticError:String(e)}));
+    console.error('[external-preview] failure '+JSON.stringify({diagnostics,pageErrors,consoleErrors,failed}));
+    throw error;
   }finally{
     await context.close().catch(()=>{});
     await browser.close().catch(()=>{});

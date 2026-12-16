@@ -1,5 +1,15 @@
 # GenSrpG — Charte permanente de développement
 
+## RÈGLE 0 TER — Gestion du raisonnement et des crédits (16 décembre 2026)
+
+**Décision auteur, obligatoire pour tous les fils et chantiers GensRPG.**
+
+- Mode Instant par défaut, y compris pour le code, GitHub, les tests et les publications.
+- Si une difficulté exige un raisonnement supérieur, demander préalablement l'accord de l'auteur, en précisant le motif et le niveau minimal nécessaire (Moyen ou Élevé).
+- Réserver le niveau Élevé aux difficultés particulièrement complexes. Dès la tâche nécessitant ce niveau accomplie, revenir à Instant ; si le retour automatique est indisponible, demander à l'auteur de sélectionner Instant.
+- Ne jamais réduire les exigences de qualité, de tests, de CI, de validation, de source unique ou de publication pour économiser des crédits. Ne pas contourner les limites de l'abonnement.
+
+
 ## RÈGLE 0 BIS — CRITIQUE : nouveaux médias Monster Capture en GitHub Releases (13 décembre 2026)
 
 **Décision auteur, applicable à tous les fils, aux laboratoires Combat/Exploration, à l'Atelier Animation, au propriétaire global-assets, au Hub et au chantier Windows/Android. Coût supplémentaire strictement nul.**

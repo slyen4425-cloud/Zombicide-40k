@@ -1,0 +1,27 @@
+name: Voltige V3 candidate media
+on:
+  push:
+    branches: [work/voltige-release-v3-20261216]
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: global-assets
+          path: canonical-catalog
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python tools/materialize_creature_release_replacements.py --pin release-packs/voltige-v3.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --out "${RUNNER_TEMP}/candidate-media"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voltige-v3-candidate-proof
+          path: ${{ runner.temp }}/candidate-media
+          retention-days: 7

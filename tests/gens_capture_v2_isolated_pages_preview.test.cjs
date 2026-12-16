@@ -661,8 +661,8 @@ test('published merchant + Combat PNJ share the certified owner and the 25-media
  assert.equal(pins.combat.certifiedCiRun,49716968105);
  assert.equal(provenance.combat.sha,pins.combat.sha);
  assert.equal(delivery.combat.sha,pins.combat.sha);
- assert.equal(previewPin.officialVisuals.sha,'1a4064f50278328d80e8af821dc6cfe241278f88');
- assert.equal(previewPin.officialVisuals.certifiedCiRun,49608984601);
+ assert.equal(previewPin.officialVisuals.sha,'ce557bd3d6bd2433edfdfcf72d10c988dd52e32f');
+ assert.equal(previewPin.officialVisuals.certifiedCiRun,49808095280);
  assert.ok(adapter.includes('export '));
  assert.match(economy,/adventureMerchantPriceV1/);
 });
@@ -673,7 +673,7 @@ test('PWA stages Vipfer five Steel skills and exactly the eight approved author 
  assert.equal(source.combat.sha,'b8f33ae77fa9df27e424ab6eea58ea79529b5396');
  assert.equal(source.combat.certifiedCiRun,49716968105);
  assert.equal(bundle.combat.sha,source.combat.sha,'the real staged combat must match the certified pin');
- assert.equal(previewPin.officialVisuals.sha,'1a4064f50278328d80e8af821dc6cfe241278f88');
+ assert.equal(previewPin.officialVisuals.sha,'ce557bd3d6bd2433edfdfcf72d10c988dd52e32f');
  const slugs=['morsure-ressort','etreinte-acier','mue-tranchante','couronne-eclats','broyeur-serpentin'];
  const ids=slugs.map(slug=>'vipfer-'+slug);
  const creature=json(trial,'vendor/combat-lab/data/capture/showcase/Vipfer.capture-creature-transfer-v1.json');
@@ -3153,7 +3153,7 @@ test('PWA transports exact official hero refresh owner with twelve official mode
  assert.ok(history[blue.id].legacy.some(frames=>frames[0][1]==='e8bdd8260e7a6653b5487e31fa9d1469e66fe876'));
  assert.match(read(trial,root+'src/render/sculpt-altitude-visual.js').toString('utf8'),/SCULPT_MAP_HERO_BASE_SCALE=1;/);
  assert.equal(pins.combat.sha,'b8f33ae77fa9df27e424ab6eea58ea79529b5396');
- assert.equal(previewPin.officialVisuals.sha,'1a4064f50278328d80e8af821dc6cfe241278f88');
+ assert.equal(previewPin.officialVisuals.sha,'ce557bd3d6bd2433edfdfcf72d10c988dd52e32f');
 });
 
 

@@ -13,13 +13,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: global-assets
+          ref: ce557bd3d6bd2433edfdfcf72d10c988dd52e32f
           path: canonical-catalog
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow==11.3.0
-      - run: python tools/materialize_creature_release_replacements.py --pin release-packs/voltige-v3.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --out "${RUNNER_TEMP}/candidate-media"
+      - run: python tools/materialize_creature_release_replacements.py --pin release-packs/voltige-v3.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --verify-existing --out "${RUNNER_TEMP}/candidate-media"
+      - run: sha256sum release-packs/voltige-v3.json
       - uses: actions/upload-artifact@v4
         with:
           name: voltige-v3-candidate-proof

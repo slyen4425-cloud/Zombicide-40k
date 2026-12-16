@@ -1,0 +1,57 @@
+name: Polocendre V8 source inspection (read only)
+on:
+  push:
+    branches: [work/polocendre-v8-release-inspection-20261216]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Verify author WebP and inspect the two views
+        shell: bash
+        run: |
+          python - <<'PY'
+          import base64, collections, hashlib, io, json, urllib.request
+          from PIL import Image, ImageChops
+          url='https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/polocendre-assets-v2/Polocendre_V8_preview.webp'
+          with urllib.request.urlopen(url,timeout=60) as response:
+              data=response.read(4121531)
+          assert len(data)==4121530
+          assert hashlib.sha256(data).hexdigest()=='1c9b063a193fa50e189cd066a05caaea638ae914d804565c5c12a792bcf6695c'
+          im=Image.open(io.BytesIO(data))
+          assert im.format=='WEBP'
+          print('SOURCE', im.size, im.mode, im.n_frames, im.info)
+          w,h=im.size
+          sides=[(0,0,w//2,h),(w//2,0,w,h)]
+          durations=[]
+          stats=[]
+          first=None
+          for i in range(im.n_frames):
+              im.seek(i);im.load()
+              durations.append(im.info.get('duration'))
+              rgba=im.convert('RGBA')
+              if first is None: first=rgba.copy()
+              frame=[]
+              for rect in sides:
+                  crop=rgba.crop(rect)
+                  a=crop.getchannel('A')
+                  frame.append(dict(alpha=a.getextrema(),bbox=a.getbbox(),transparent=a.histogram()[0],opaque=a.histogram()[255]))
+              stats.append(frame)
+          print('DURATIONS',json.dumps(dict(collections.Counter(durations))))
+          for i,side in enumerate(['left','right']):
+              records=[s[i] for s in stats]
+              print('SIDE',side,'SIZE',first.crop(sides[i]).size,'ALPHA',list(set(tuple(x['alpha']) for x in records)),'BBOX',list(set(tuple(x['bbox']) if x['bbox'] else () for x in records)),'TRANSPARENT_MIN',min(x['transparent'] for x in records),'OPAQUE_MIN',min(x['opaque'] for x in records))
+          canvas=Image.new('RGBA',first.size,(85,85,85,255))
+          canvas.alpha_composite(first)
+          image=canvas.convert('RGB')
+          image.thumbnail((600,300))
+          out=io.BytesIO();image.save(out,format='JPEG',quality=78)
+          print('PREVIEW_BASE64 '+base64.b64encode(out.getvalue()).decode())
+          print('VERIFIED_SOURCE_ONLY_NO_PUBLICATION')
+          PY

@@ -153,3 +153,18 @@ test('allocation controls stay capped and the native sheet preserves scroll and 
  assert.match(read('adventure-app-v1.mjs'),/host\.scrollTop=scroll;dialog\.scrollTop=dialogScroll/);
  assert.match(read('adventure-app-v1.mjs'),/focus\(\{preventScroll:true\}\)/);
 });
+
+
+test('native idle replaces the old profile portrait, but invalid media and fixed-only cards retain their original fallback',()=>{
+ const moduleUrl='https://example.org/site/assets/gensrpg/capture-v2/adventure-app-v1.mjs';
+ const card={portrait:{file:'capture/creatures/veldra/model.webp'}};
+ const fixed=publishedCapturePortraitUrlV1({card,moduleUrl});
+ for(const ext of ['gif','webp']){
+  const file='capture/creatures/veldra/idle.'+ext;
+  const idle=publishedCapturePortraitUrlV1({card:{...card,idlePortrait:{file}},moduleUrl});
+  assert.ok(idle.endsWith('/'+file));assert.notEqual(idle,fixed);
+ }
+ for(const file of ['https://evil.test/idle.gif','capture/../../bad.gif','capture/old.png'])
+  assert.equal(publishedCapturePortraitUrlV1({card:{...card,idlePortrait:{file}},moduleUrl}),fixed);
+ assert.equal(publishedCapturePortraitUrlV1({card:{portrait:{file:'capture/creatures/veldra/icon.webp'}},moduleUrl}).endsWith('/icon.webp'),true);
+});

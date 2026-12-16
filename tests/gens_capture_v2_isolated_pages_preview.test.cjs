@@ -1092,6 +1092,16 @@ test('Dracendre and Moussados V2 ship exactly eighteen approved media with stabl
  assert.deepEqual(proof.sources,descriptor.sources.map(({assetId,releaseId,sha256})=>({assetId,releaseId,sha256})));
  const active=descriptor.media.filter(x=>x.activate);
  assert.equal(active.length,18);
+ const stationary=active.filter(x=>x.creature==='braisombre'&&x.role==='idle');
+ assert.equal(stationary.length,2);
+ for(const [view,sha,frameMs] of [['opponent','4b426665418842cd2d2d34dbdf1df824a3df68bd3fcde16ae1ab2e09798e33b7',71],['player','935decddc2aa2e2fd308b15d2c755a956e6f9fb319cb7e569769739174157a51',76]]){
+  const idle=stationary.find(x=>x.view===view);
+  assert.equal(idle.archive,'Dracendre_Idles_Stationnaires_V3.zip');
+  assert.equal(idle.id,'pack:capture:creature-braisombre-idle-'+view+'-gif-v1');
+  assert.equal(idle.sha256,sha);
+  assert.equal(idle.frames,36);
+  assert.equal(idle.frameMs,frameMs);
+ }
  const rows=catalog.assets.filter(a=>/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(a.resource?.file));
  assert.equal(rows.length,18);
  assert.equal(proof.media.length,18);

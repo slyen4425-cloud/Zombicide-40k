@@ -1,0 +1,118 @@
+name: Polocendre V8 native 512 Release
+on:
+  push:
+    branches: [work/polocendre-v8-release-inspection-20261216]
+    paths: [.github/workflows/polocendre-v8-native-release.yml]
+permissions:
+  contents: write
+jobs:
+  render-and-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Fetch and verify fixed official sources
+        shell: bash
+        run: |
+          set -euxo pipefail
+          mkdir -p "$RUNNER_TEMP/polo"
+          cd "$RUNNER_TEMP/polo"
+          base=https://raw.githubusercontent.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          curl -fLsS "$base/543a183730b541018cc19f5abe658da5c1a43c44/scripts/polocendre_idle_blender.py" -o rig.py
+          curl -fLsS "$base/ce557bd3d6bd2433edfdfcf72d10c988dd52e32f/assets/library/capture/creatures/cheval-de-feu/runtime/face.webp" -o face.webp
+          curl -fLsS "$base/ce557bd3d6bd2433edfdfcf72d10c988dd52e32f/assets/library/capture/creatures/cheval-de-feu/runtime/dos.webp" -o dos.webp
+          sha256sum -c <<'HASH'
+          724ec0c95a7c98776c7b06b26856dee8fd5e08d01cf90c1a29eca7fd897b8014  rig.py
+          5c6f58765b8f4d9578fafe9a0c8ebfcbfb1c1ae308042e6cfddfea9150572dd1  face.webp
+          95d5ebd4c1febd3772c65596e15b59ff52edb76b5b08c4e1ab662a859bbf8a81  dos.webp
+          HASH
+          python - <<'PY'
+          from PIL import Image
+          for view in ['face','dos']:
+              im=Image.open(view+'.webp').convert('RGBA')
+              assert im.size==(512,512)
+              im.save(view+'.png')
+          PY
+      - name: Install exact Blender 4.3.2 and verify distribution
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/polo"
+          root=https://download.blender.org/release/Blender4.3
+          file=blender-4.3.2-linux-x64.tar.xz
+          curl -fLsS "$root/$file" -o "$file"
+          curl -fLsS "$root/blender-4.3.2.sha256" -o checksums.txt
+          grep -F "$file" checksums.txt | sha256sum -c -
+          tar -xf "$file"
+          "$RUNNER_TEMP/polo/blender-4.3.2-linux-x64/blender" --version | head -n 1
+      - name: Render both original V8 views at native 512
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/polo"
+          blender="$RUNNER_TEMP/polo/blender-4.3.2-linux-x64/blender"
+          "$blender" -b -t 2 --python-exit-code 1 --python rig.py -- face face.png face-frames > face.log 2>&1 & p1=$!
+          "$blender" -b -t 2 --python-exit-code 1 --python rig.py -- dos dos.png dos-frames > dos.log 2>&1 & p2=$!
+          result=0
+          wait "$p1" || result=1
+          wait "$p2" || result=1
+          grep 'V8 measured\|DONE V8' face.log dos.log
+          if [ "$result" != 0 ]; then tail -80 face.log; tail -80 dos.log; exit 1; fi
+          grep -F 'DONE V8 face' face.log
+          grep -F 'DONE V8 dos' dos.log
+      - name: Encode lossless RGBA and validate every frame
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/polo"
+          python - "$RUNNER_TEMP/polo" <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          import hashlib,zipfile,collections,json,sys
+          root=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).parent
+          paths=[]; proof=[]
+          lut=[min(255,round(a*255/252)) for a in range(256)]
+          for view in ['face','dos']:
+           source=sorted((root/(view+'-frames')).glob('frame_*.png'))
+           assert len(source)==16
+           frames=[Image.open(p).convert('RGBA') for p in source]
+           assert all(f.size==(512,512) and f.getchannel('A').getextrema()[0]==0 and f.getchannel('A').getextrema()[1]>=252 for f in frames)
+           for f in frames:
+            f.putalpha(f.getchannel('A').point(lut))
+           assert len({hashlib.sha256(f.tobytes()).digest() for f in frames})==16
+           dest=root/f'Polocendre_V8_idle_{view}_512.webp'
+           frames[0].save(dest,save_all=True,append_images=frames[1:],format='WEBP',lossless=True,quality=100,method=4,loop=0,duration=120,exact=True)
+           im=Image.open(dest);assert im.n_frames==16 and im.size==(512,512)
+           assert im.info['loop']==0
+           for i in range(16):
+            im.seek(i);im.load();assert im.info['duration']==120 and im.convert('RGBA').getchannel('A').tobytes()==frames[i].getchannel('A').tobytes()
+            assert im.convert('RGBA').getchannel('A').getextrema()==(0,255)
+            assert im.convert('RGBA').getchannel('A').histogram()[255]>60000
+           record=dict(name=dest.name,bytes=dest.stat().st_size,sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),frames=16,frameMs=120,size=[512,512])
+           print(json.dumps(record),flush=True);proof.append(record);paths.append(dest)
+          dest=root/'Polocendre_Idles_V8_512.zip'
+          with zipfile.ZipFile(dest,'w',zipfile.ZIP_STORED) as z:
+           for p in paths:
+            item=zipfile.ZipInfo(p.name,(2026,12,16,0,0,0));item.compress_type=zipfile.ZIP_STORED
+            z.writestr(item,p.read_bytes())
+          assert dest.stat().st_size<20_000_000
+          record=dict(name=dest.name,bytes=dest.stat().st_size,sha256=hashlib.sha256(dest.read_bytes()).hexdigest(),media=proof)
+          (root/'manifest.json').write_text(json.dumps(record,indent=2)+'\n')
+          print(json.dumps(record),flush=True)
+          PY
+      - name: Publish two verified source WebPs, without binaries in Git
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euxo pipefail
+          cd "$RUNNER_TEMP/polo"
+          tag=polocendre-idles-v8-512
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Refusing to overwrite an existing version'; exit 1
+          fi
+          gh release create "$tag" Polocendre_V8_idle_face_512.webp Polocendre_V8_idle_dos_512.webp --repo "$GITHUB_REPOSITORY" --target e99c50091e936cf9713d10836a78fc3ee6d5b068 --title 'Polocendre — idles V8 natifs 512' --notes 'Rendus Blender 4.3.2, rig V8 543a183730b541018cc19f5abe658da5c1a43c44, masters officiels global-assets ce557bd3d6bd2433edfdfcf72d10c988dd52e32f. Face et dos 512x512 transparents, 16 images, 120 ms, WebP sans perte. Fichiers séparés pour tester la récupération directe. Aucun changement de jeu ni activation automatique.'
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets

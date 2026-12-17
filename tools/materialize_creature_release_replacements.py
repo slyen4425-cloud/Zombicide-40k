@@ -31,7 +31,7 @@ def prepare(pin,catalog,out,verify_existing=False):
                 assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
                 frames.append(f); durations.append(im.info.get("duration"))
             if item.get("frameMs"): assert all(t==item["frameMs"] for t in durations)
-        rel="capture/creatures/"+item["creature"]+("/release-v3/" if item["creature"]=="voltige" else "/release-v2/")+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()
@@ -71,7 +71,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             else:
                 assert row["resource"].get("file")!=rel
             row["resource"]=resource
-            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3"}[item["creature"]])+" — "+role+" "+view
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8"}[item["creature"]])+" — "+role+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
             row.pop("validationSource",None)
         proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}

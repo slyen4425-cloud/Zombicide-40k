@@ -101,5 +101,17 @@
       "height": null,
       "transport": "archive"
     }
-  ]
+  ],
+  "idlePlayerReplacement": {
+    "name": "Veldra_V17_idle_dos.webp",
+    "releaseId": 485851891,
+    "assetId": 894047973,
+    "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/veldra-idle-dos-v17/Veldra_V17_idle_dos.webp",
+    "bytes": 6263338,
+    "sha256": "ac93b2b24114c43704de2a9c3fbc5ca52e67f5ab0a7de0c1f70fe7e843035b06",
+    "frames": 60,
+    "width": 512,
+    "height": 512,
+    "frameMs": 28
+  }
 }

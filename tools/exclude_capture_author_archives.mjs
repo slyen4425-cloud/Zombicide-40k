@@ -49,6 +49,11 @@ const sources=[
 // reject any runtime reference before omitting their two redundant staged copies.
 const looseSources=[
   [
+    "Carglasse_KO_preview_V3.webp",
+    1348060,
+    "65b36d822dce5a2a275ce81f21a15120aaaf740e"
+  ],
+  [
     "sprite-max-px-frames-36-rows-6-cols-6.gif",
     5001336,
     "b456f2c31d00a8d5a9f5239743c907447a4bb964"
@@ -101,6 +106,10 @@ export function excludeCaptureAuthorArchives({trial,combat}){
   const original=path.join(combat,rel,name);
   const bytes=fs.readFileSync(original);
   if(bytes.length!==size||blob(bytes)!==sha)throw Error('Unreviewed source archive '+name);
+  if(name==="Carglasse_KO_preview_V3.webp"){
+   const canonical=path.join(trial,"vendor/exploration-lab/capture-assets/assets/library/capture/creatures/carglasse/animations/ko/opponent/carglasse-ko-opponent.webp");
+   if(!fs.existsSync(canonical)||!fs.readFileSync(canonical).equals(bytes))throw Error("Canonical Carglasse KO missing or different; refusing to remove its author previews");
+  }
   for(const owner of owners){
    const relative=owner+rel+name,staged=path.join(trial,relative);
    if(!fs.existsSync(staged))continue;

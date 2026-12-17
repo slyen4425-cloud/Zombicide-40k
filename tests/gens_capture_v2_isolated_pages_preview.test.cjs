@@ -2862,6 +2862,11 @@ test('all removed author archives retain exact provenance; no live image, audio 
  assert.ok(report.removedBytes>=36224834,'both known Carglasse source copies alone exceed the former budget deficit');
  const loose=[
   [
+    "Carglasse_KO_preview_V3.webp",
+    1348060,
+    "65b36d822dce5a2a275ce81f21a15120aaaf740e"
+  ],
+  [
     "sprite-max-px-frames-36-rows-6-cols-6.gif",
     5001336,
     "b456f2c31d00a8d5a9f5239743c907447a4bb964"
@@ -2890,7 +2895,12 @@ test('all removed author archives retain exact provenance; no live image, audio 
    assert.deepEqual(report.files.find(x=>x.path===expected),{path:expected,bytes,gitBlob});
   }
  }
- assert.equal(loose.reduce((n,x)=>n+2*x[1],0),19393516);
+ assert.equal(loose.reduce((n,x)=>n+2*x[1],0),22089636);
+ // The canonical KO remains in the single visual library; only the two author previews are omitted.
+ const runtimeKO='vendor/exploration-lab/capture-assets/assets/library/capture/creatures/carglasse/animations/ko/opponent/carglasse-ko-opponent.webp';
+ const ko=read(trial,runtimeKO);
+ assert.equal(ko.length,1348060);
+ assert.equal(crypto.createHash('sha1').update('blob '+ko.length+String.fromCharCode(0)).update(ko).digest('hex'),'65b36d822dce5a2a275ce81f21a15120aaaf740e');
  assert.equal(json(trial,'release-provenance.v1.json').excludedAuthorArchiveBytes,report.removedBytes);
 });
 

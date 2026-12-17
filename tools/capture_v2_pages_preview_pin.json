@@ -13,7 +13,11 @@
     {
       "id": "veldra-animations-v2",
       "sha256": "1f81e66f015fb1ad1bc7d3d42da60b2a41262bd8e4e3f72c43b5add67b7be4ee",
-      "assetId": 880604331
+      "assetId": 880604331,
+      "idlePlayerReplacement": {
+        "assetId": 894047973,
+        "sha256": "ac93b2b24114c43704de2a9c3fbc5ca52e67f5ab0a7de0c1f70fe7e843035b06"
+      }
     },
     {
       "id": "dracendre-moussados-v2",

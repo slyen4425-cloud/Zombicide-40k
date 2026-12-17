@@ -23,6 +23,9 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
   throw Error('Unsupported or duplicate release pack pin');
  const pinPath=path.join(root,'release-packs/veldra-animations-v2.json');
  const pin=JSON.parse(fs.readFileSync(pinPath,'utf8'));
+ const override=pin.idlePlayerReplacement;
+ const approved=override?{assetId:override.assetId,sha256:override.sha256}:undefined;
+ assert.deepEqual(packs[0].idlePlayerReplacement,approved,'Veldra idle replacement differs from approved immutable descriptor');
  if(packs[0].sha256!==pin.sha256||packs[0].assetId!==pin.assetId)
   throw Error('Release pack pin differs from canonical immutable descriptor');
  const work=fs.mkdtempSync(path.join(os.tmpdir(),'gensrpg-veldra-release-'));
@@ -33,6 +36,12 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
   const result=JSON.parse(fs.readFileSync(path.join(out,'release-media-report.json'),'utf8'));
   if(result.archiveSha256!==pin.sha256||result.assets.length!==6||rows.length!==6)
    throw Error('Release media proof does not match catalog');
+  if(override){
+   const idle=result.files.find(x=>x.role==='idle'&&x.view==='player');
+   assert.equal(idle?.sourceRelease?.assetId,override.assetId);
+   assert.equal(idle?.sourceSha256,override.sha256);
+   assert.equal(idle?.sha256,override.sha256);
+  }
   const files=new Map();
   for(const entry of result.assets){
    const declared=rows.find(a=>a.id===entry.id);
@@ -46,7 +55,7 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
     throw Error('Derived release media bytes changed: '+rel);
    files.set(rel,file);
   }
-  return {files,proof:[{id:pin.id,releaseId:pin.releaseId,assetId:pin.assetId,sha256:pin.sha256,media:result.files.filter(x=>x.assetId).map(({assetId,file,bytes,sha256})=>({assetId,file,bytes,sha256}))}],dispose};
+  return {files,proof:[{id:pin.id,releaseId:pin.releaseId,assetId:pin.assetId,sha256:pin.sha256,...(override?{idlePlayerReplacement:{assetId:override.assetId,releaseId:override.releaseId,sha256:override.sha256}}:{}),media:result.files.filter(x=>x.assetId).map(({assetId,file,bytes,sha256})=>({assetId,file,bytes,sha256}))}],dispose};
  }catch(error){dispose();throw error}
 }
 

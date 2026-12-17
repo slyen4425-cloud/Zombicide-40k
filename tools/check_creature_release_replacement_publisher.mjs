@@ -7,7 +7,7 @@ const pin={id:'dracendre-moussados-v2',sha256:crypto.createHash('sha256').update
 const packs=[];
 if(catalog.assets.some(a=>a.resource?.file?.startsWith('capture/creatures/veldra/release-v2/'))){
  const v=JSON.parse(fs.readFileSync('release-packs/veldra-animations-v2.json','utf8'));
- packs.push({id:v.id,assetId:v.assetId,sha256:v.sha256});
+ packs.push({id:v.id,assetId:v.assetId,sha256:v.sha256,idlePlayerReplacement:v.idlePlayerReplacement?{assetId:v.idlePlayerReplacement.assetId,sha256:v.idlePlayerReplacement.sha256}:undefined});
 }
 const replacementOnly={...catalog,assets:catalog.assets.filter(a=>!a.resource?.file?.startsWith('capture/creatures/veldra/release-v2/'))};
 assert.throws(()=>prepareOfficialReleaseMediaV1({catalog:replacementOnly,packs:[pin,pin]}),/duplicate/);

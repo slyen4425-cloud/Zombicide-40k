@@ -15,3 +15,10 @@ test('Polocendre release paths require their own pinned descriptor',()=>{
  assert.throws(()=>prepareOfficialReleaseMediaV1({catalog}),/approved release pin/);
  assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[{id:'polocendre-v8-512',sha256:'bad'}]}),/descriptor pin/);
 });
+
+test('Veldra dos V17 requires the exact separately approved asset',()=>{
+ const catalog={assets:[{resource:{file:'capture/creatures/veldra/release-v2/idle-player.webp'}}]};
+ const pin={id:'veldra-animations-v2',sha256:'1f81e66f015fb1ad1bc7d3d42da60b2a41262bd8e4e3f72c43b5add67b7be4ee',assetId:880604331};
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[pin]}),/idle replacement differs/);
+ assert.throws(()=>prepareOfficialReleaseMediaV1({catalog,packs:[{...pin,idlePlayerReplacement:{assetId:894047973,sha256:'bad'}}]}),/idle replacement differs/);
+});

@@ -27,6 +27,23 @@ def frames_for(raw, item, meta):
         assert all(f.getchannel("A").getbbox() for f in result)
         return result
 
+def download_idle_player_replacement(replacement):
+    request=urllib.request.Request(replacement["url"],headers={"User-Agent":"GenSrpG-release-integrity/1"})
+    with urllib.request.urlopen(request,timeout=90) as response:
+        raw=response.read(replacement["bytes"]+1)
+    if len(raw)!=replacement["bytes"] or sha(raw)!=replacement["sha256"]:
+        raise ValueError("Veldra idle dos Release differs from approved bytes")
+    with Image.open(io.BytesIO(raw)) as im:
+        assert im.format=="WEBP" and im.size==(replacement["width"],replacement["height"])
+        assert im.n_frames==replacement["frames"] and im.info.get("loop")==0
+        for n in range(im.n_frames):
+            im.seek(n)
+            im.load()
+            alpha=im.convert("RGBA").getchannel("A")
+            assert alpha.getbbox() and alpha.getextrema()[0]==0
+            assert im.info.get("duration")==replacement["frameMs"]
+    return raw
+
 def materialize(pin, archive, out):
     raw=archive.read_bytes()
     if len(raw)!=pin["bytes"] or sha(raw)!=pin["sha256"]:
@@ -56,6 +73,14 @@ def materialize(pin, archive, out):
                     row["durationMs"]=round(sound.getnframes()*1000/sound.getframerate())
                 report.append(row)
                 continue
+            replacement=pin.get("idlePlayerReplacement")
+            if replacement and item["role"]=="idle" and item["view"]=="player":
+                data=download_idle_player_replacement(replacement)
+                row.update({"source":replacement["name"],"sourceSha256":sha(data),
+                            "sourceRelease":{"releaseId":replacement["releaseId"],"assetId":replacement["assetId"]},
+                            "supersededSource":name})
+                item={**item,"frames":replacement["frames"],"width":replacement["width"],"height":replacement["height"]}
+                m={"frame_durations_ms":[replacement["frameMs"]]*replacement["frames"]}
             frames=frames_for(data,item,m)
             durations=m["frame_durations_ms"]
             assert len(durations)==len(frames) and all(t>0 for t in durations)

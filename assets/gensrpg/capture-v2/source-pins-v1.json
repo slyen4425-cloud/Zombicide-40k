@@ -3,9 +3,9 @@
   "combat": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "main",
-    "sha": "e50c16ed7ebf7c976fd08c0a1db35e2534b697bb",
+    "sha": "aa219309e14d9fb85b103d7cfece4dcdedfb4d41",
     "path": "vendor/combat-lab/",
-    "certifiedCiRun": 49898417040
+    "certifiedCiRun": 50013926839
   },
   "exploration": {
     "repository": "slyen4425-cloud/laboratoire_dynamique_exploration-",

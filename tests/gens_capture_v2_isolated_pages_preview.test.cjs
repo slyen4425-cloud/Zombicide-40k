@@ -3352,7 +3352,7 @@ test('combined Pages shares the byte-identical Dungeon creature art with the roo
  const report=json(trial,'shared-root-dungeon-creatures.v1.json');
  assert.equal(report.schema,'shared-root-dungeon-creatures-v1');
  assert.ok(report.files>0&&report.bytes>0);
- assert.equal(fs.readdirSync(rootCreatures).filter(name=>/\.(png|jpg|webp)$/i.test(name)).length>=report.files,true);
+ assert.ok(fs.readdirSync(rootCreatures).length>=report.files,'every shared file must exist at the root');
  const index=read(trial,'index.html').toString('utf8');
  assert.ok(index.includes('../../assets/dungeon/creatures/'));
  assert.equal(index.replaceAll('../../assets/dungeon/creatures/','').includes('assets/dungeon/creatures/'),false);

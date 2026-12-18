@@ -3345,6 +3345,21 @@ test('Manteor V1 ships six exact Release-backed animations with new stable IDs a
 });
 
 
+test('combined Pages shares the byte-identical Dungeon creature art with the root instead of shipping a second copy',()=>{
+ const rootCreatures=path.join(trial,'../../assets/dungeon/creatures');
+ if(!fs.existsSync(rootCreatures))return;
+ assert.equal(fs.existsSync(path.join(trial,'assets/dungeon/creatures')),false,'duplicate preview Dungeon art');
+ const report=json(trial,'shared-root-dungeon-creatures.v1.json');
+ assert.equal(report.schema,'shared-root-dungeon-creatures-v1');
+ assert.ok(report.files>0&&report.bytes>0);
+ assert.equal(fs.readdirSync(rootCreatures).filter(name=>/\.(png|jpg|webp)$/i.test(name)).length>=report.files,true);
+ const index=read(trial,'index.html').toString('utf8');
+ assert.ok(index.includes('../../assets/dungeon/creatures/'));
+ assert.equal(index.replaceAll('../../assets/dungeon/creatures/','').includes('assets/dungeon/creatures/'),false);
+ for(const rel of report.consumers)assert.equal(read(trial,rel).toString('utf8').replaceAll('../../assets/dungeon/creatures/','').includes('assets/dungeon/creatures/'),false,rel);
+});
+
+
 test('PWA ships the certified native KO editor and independent face/back controls',()=>{
  const html=read(trial,'vendor/combat-lab/examples/dom-demo/capture-editor-v2.html').toString('utf8');
  for(const side of ['front','back'])for(const field of ['visual','scale','speed','play','preview'])assert.ok(html.includes('data-creature-ko-'+side+'-'+field));

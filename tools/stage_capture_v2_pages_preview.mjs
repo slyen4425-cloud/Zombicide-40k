@@ -151,6 +151,55 @@ function shareHubPortraits(site,trial){
  console.log('Shared root portrait bytes:',saved);
 }
 shareHubPortraits(site,trial);
+
+// Share the byte-identical Dungeon art with the canonical root in a combined
+// Pages build. The preview points its browser URLs at the root copy instead of
+// shipping a second 80 MB copy. The sharing is all-or-nothing and conservative:
+//  - every preview creature file must exist at the root with identical bytes;
+//  - the URL prefix may only appear in staged .html/.js/.mjs files (never CSS or JSON);
+//  - a standalone review artifact (no root copy) is left untouched.
+function shareRootDungeonCreatures(site,trial){
+ const prefix='assets/dungeon/creatures/';
+ const rootDir=path.join(site,prefix),copyDir=path.join(trial,prefix);
+ if(!fs.existsSync(rootDir)||!fs.existsSync(copyDir))return 0;
+ const files=[];
+ (function walk(dir){
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+   const full=path.join(dir,entry.name);
+   if(entry.isDirectory())walk(full);else files.push(full);
+  }
+ })(copyDir);
+ for(const file of files){
+  const original=path.join(rootDir,path.relative(copyDir,file));
+  if(!fs.existsSync(original)||!fs.readFileSync(original).equals(fs.readFileSync(file)))return 0;
+ }
+ const consumers=[];
+ (function scan(dir){
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+   const full=path.join(dir,entry.name);
+   if(entry.isDirectory()){if(full!==copyDir)scan(full);continue}
+   if(!/\.(html|css|m?js|cjs|json|webmanifest|txt|svg)$/i.test(entry.name))continue;
+   const text=fs.readFileSync(full,'utf8');
+   if(!text.includes(prefix))continue;
+   if(!/\.(html|m?js)$/i.test(entry.name)||path.relative(trial,full).split(path.sep)[0]==='vendor')return consumers.push(null);
+   if(text.includes('import.meta.url')&&new RegExp('import\\.meta\\.url[^;]{0,200}'+prefix.replace(/\//g,'\\/')).test(text))return consumers.push(null);
+   consumers.push(full);
+  }
+ })(trial);
+ if(consumers.includes(null))return 0;
+ const shared='../../'+prefix;
+ for(const file of consumers){
+  const text=fs.readFileSync(file,'utf8');
+  fs.writeFileSync(file,text.split(prefix).join(shared));
+ }
+ const saved=files.reduce((n,f)=>n+fs.statSync(f).size,0);
+ fs.rmSync(copyDir,{recursive:true,force:true});
+ if(path.resolve(trial,shared)!==path.resolve(site,prefix))throw Error('Invalid shared Dungeon art URL');
+ fs.writeFileSync(path.join(trial,'shared-root-dungeon-creatures.v1.json'),JSON.stringify({schema:'shared-root-dungeon-creatures-v1',files:files.length,bytes:saved,consumers:consumers.map(f=>path.relative(trial,f).split(path.sep).join('/')).sort()},null,2)+'\n');
+ console.log('Shared root Dungeon creature art bytes:',saved,'files:',files.length);
+ return saved;
+}
+shareRootDungeonCreatures(site,trial);
 // One tiny Shell handoff is staged from the CURRENT main publisher. No Lab
 // bundle, source owner, game state or second Capture engine is copied.
 const mainEntrySource=path.resolve(path.dirname(fileURLToPath(import.meta.url)),

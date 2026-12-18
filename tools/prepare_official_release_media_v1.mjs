@@ -59,8 +59,8 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
  }catch(error){dispose();throw error}
 }
 
-const replacementIds=['dracendre-moussados-v2','voltige-v3','polocendre-v8-512'];
-const replacementPath=(file,id)=>typeof file==='string'&&(id==='polocendre-v8-512'?file.startsWith('capture/creatures/cheval-de-feu/release-v8/'):id==='voltige-v3'?file.startsWith('capture/creatures/voltige/release-v3/'):/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file));
+const replacementIds=['dracendre-moussados-v2','voltige-v3','polocendre-v8-512','manteor-v1'];
+const replacementPath=(file,id)=>typeof file==='string'&&(id==='manteor-v1'?file.startsWith('capture/creatures/manteor/release-v1/'):id==='polocendre-v8-512'?file.startsWith('capture/creatures/cheval-de-feu/release-v8/'):id==='voltige-v3'?file.startsWith('capture/creatures/voltige/release-v3/'):/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file));
 function prepareCreatureReplacementMedia({catalog,pin,rows,replacementId}){
  if(!pin){
   if(rows.length)throw Error('Creature Release-backed catalog requires an approved release pin');

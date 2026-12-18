@@ -1077,10 +1077,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 test('Dracendre and Moussados V2 ship exactly eighteen approved media with stable IDs, four real KOs and no obsolete runtime paths',()=>{
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,655);
+ assert.equal(catalog.counts.assets,661);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,375);
+ assert.equal(catalog.counts.sprites,381);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const descriptorBytes=read(root,'release-packs/dracendre-moussados-v2.json');
  const descriptor=JSON.parse(descriptorBytes);
@@ -2275,7 +2275,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'d3e6ee9b2fbe2f2873cb225f9d341821c7511ecd','exact certified catalog preserves prior arena assets, Veldra, reviewed Dracendre/Moussados and Polocendre V8 media');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'293d25e7e992b03995876f4c6c7627fd0be53e0b','exact certified catalog preserves prior arena assets, Veldra, reviewed Dracendre/Moussados and Polocendre V8 media');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -3322,6 +3322,27 @@ test('PWA stages the exclusive idle owner and static model only as fallback',()=
  }
  for(const old of ['capture/creatures/cheval-de-feu/animations/idle/opponent/polocendre_idle_face.gif','capture/creatures/cheval-de-feu/animations/idle/player/polocendre_idle_dos.gif'])assert.ok(!cat.assets.some(a=>a.resource?.file===old));
  });
+
+
+test('Manteor V1 ships six exact Release-backed animations with new stable IDs and no binary in Git',()=>{
+ const lib='vendor/exploration-lab/capture-assets/';
+ const cat=json(trial,lib+'data/assets/catalog/global-visual-assets.v1.json');
+ const descriptorBytes=read(root,'release-packs/manteor-v1.json');
+ const descriptor=JSON.parse(descriptorBytes);
+ const pin=previewPin.releaseMediaPacks.find(x=>x.id==='manteor-v1');
+ assert.equal(pin.sha256,sha256(descriptorBytes));
+ const proof=json(trial,'bridge-transport-manifest.v1.json').assets.releaseMediaPacks.find(x=>x.id===pin.id);
+ assert.equal(proof.sha256,pin.sha256);assert.equal(proof.media.length,6);
+ const prefix='capture/creatures/manteor/release-v1/';
+ assert.equal(cat.assets.filter(a=>a.resource?.file?.startsWith(prefix)).length,6);
+ for(const row of descriptor.media){
+  const matches=cat.assets.filter(a=>a.id===row.id);assert.equal(matches.length,1);
+  assert.ok(matches[0].resource.file.startsWith(prefix));
+  assert.equal(proof.media.find(x=>x.assetId===row.id)?.file,matches[0].resource.file);
+  assert.equal(sha256(read(trial,lib+'assets/library/'+matches[0].resource.file)),proof.media.find(x=>x.assetId===row.id).sha256);
+ }
+ assert.deepEqual(descriptor.sources.map(x=>x.tag),['human_insect']);
+});
 
 
 test('PWA ships the certified native KO editor and independent face/back controls',()=>{

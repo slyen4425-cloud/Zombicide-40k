@@ -4,6 +4,12 @@ from PIL import Image
 def sha(x): return hashlib.sha256(x).hexdigest()
 def verify(raw,item):
     assert len(raw)==item["bytes"] and sha(raw)==item["sha256"], item
+def read_member(archive,member):
+    """`a.zip!b.webp` reads b.webp from the ZIP a.zip nested in the source ZIP."""
+    *outer,last=member.split("!")
+    for part in outer: archive=zipfile.ZipFile(io.BytesIO(archive.read(part)))
+    return archive.read(last)
+NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack"))}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
     sources={}
@@ -18,7 +24,7 @@ def prepare(pin,catalog,out,verify_existing=False):
     report=[]
     for item in pin["media"]:
         source=sources[item["archive"]]
-        raw=source.read(item["member"]) if item["member"] else source
+        raw=read_member(source,item["member"]) if item["member"] else source
         verify(raw,item)
         mode=item["transport"]; role=item["role"]; view=item["view"]
         with Image.open(io.BytesIO(raw)) as im:
@@ -31,13 +37,13 @@ def prepare(pin,catalog,out,verify_existing=False):
                 assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
                 frames.append(f); durations.append(im.info.get("duration"))
             if item.get("frameMs"): assert all(t==item["frameMs"] for t in durations)
-        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()
         if mode=="native":
             dest.write_bytes(raw)
-            resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role=="ko" else "loop"}
+            resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
         elif mode=="strip":
             size=item["frameSize"]; assert size*len(frames)<=16383
             image=Image.new("RGBA",(size*len(frames),size))
@@ -55,11 +61,11 @@ def prepare(pin,catalog,out,verify_existing=False):
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
             resource={"file":rel,"mime":"image/webp"}
         with Image.open(dest) as check:
-            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else (512,512))
+            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
             assert getattr(check,"n_frames",1)==(item["frames"] if mode=="native" else 1)
         if item["activate"]:
             if item["id"] not in byid:
-                assert not verify_existing and (role=="ko" or (item["creature"]=="voltige" and role in ("attack","movement")))
+                assert not verify_existing and (role=="ko" or (item["creature"]=="voltige" and role in ("attack","movement")) or role in NEW_ANIMATED_CREATURES.get(item["creature"],(None,()))[1])
                 row={"id":item["id"],"label":"","assetType":"sprite","mediaType":"image","category":"creature","tags":["capture","creature",item["creature"],role,"animated",view],"source":{},"resource":{},"compatibility":{"uses":["combat","capture"]}}
                 candidate["assets"].append(row)
                 byid[item["id"]]=row
@@ -71,7 +77,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             else:
                 assert row["resource"].get("file")!=rel
             row["resource"]=resource
-            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8"}[item["creature"]])+" — "+role+" "+view
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1"}[item["creature"]])+" — "+role+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
             row.pop("validationSource",None)
         proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}

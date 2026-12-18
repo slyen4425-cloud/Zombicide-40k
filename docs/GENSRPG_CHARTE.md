@@ -20,6 +20,17 @@
 - Aucun asset déclaré livré avant tests réels : rendu dans le labo et la PWA de preview, Android paysage/PC, absence de 404, cache/hors ligne et transitions selon le type de média, conservation des sauvegardes, budget Pages, CI verte du SHA exact et preuve HTTPS après publication. Si le raccord échoue, bloquer la livraison du nouveau contenu et corriger le transport ; ne pas réintroduire silencieusement le binaire dans Git. Conserver les anciens médias déjà en service jusqu'à migration certifiée ; ne pas réécrire l'historique.
 - Le premier pilote lunaire est publié mais ne constitue pas encore une validation du chargement PWA. La nouvelle politique s'applique immédiatement à la préparation des nouveaux dépôts, et la bascule runtime reste conditionnée à la preuve. Les branches anciennes doivent relire cette règle avant tout nouveau dépôt média. Une seule autorité, un lot/branche/preview/CI, pas de nouveau moteur ni de stockage joueur concurrent.
 
+### Modèle certifié « pack Release → matérialisation à la compilation » (référence Polocendre V8, 16 décembre 2026)
+
+Décision auteur du 18 décembre 2026 : ce mécanisme, déjà en service pour les idles de Polocendre, est **la méthode standard** pour tout média de créature destiné au jeu (idle, déplacement, attaque, envol, KO). Objectif : zéro binaire dans le Git ordinaire, tout en chargeant le média en jeu.
+
+1. **Dépôt** : les fichiers (WebP animés natifs, ou ZIP si nécessaire) sont publiés dans une Release du Hub `Zombicide-40k`, tag immuable et nom de pack stable. Aucune Release dans un autre dépôt ne fait foi.
+2. **Pin** : un descripteur `release-packs/<pack>.json` (schéma `gensrpg-release-media-replacements-v1`) liste `sources` (nom, tag, `releaseId`, `assetId`, URL, taille, SHA-256) et `media` (créature, rôle, vue, ID de catalogue, fichier ou membre de ZIP, taille, SHA-256, nombre d'images, cadence, taille source, `transport` `native` ou `strip`, `activate`). Seul ce descripteur entre dans Git.
+3. **Matérialisation** : `tools/materialize_creature_release_replacements.py` télécharge chaque source, vérifie taille et SHA-256, décode les images (nombre de frames, alpha réel, cadence) puis écrit le média dans la bibliothèque du site à la compilation (`assets/library/capture/creatures/<créature>/release-vN/…`) et met à jour le catalogue **de l'artefact seulement**. Rien n'est recommité.
+4. **Preuve** : un workflow candidat dédié (`<pack>-candidate.yml`) prouve octets, empreintes, IDs et chemins avant toute activation ; le publisher PWA existant reste l'unique chemin de publication. Le budget de `tools/pages_release_budget.v1.json` s'applique.
+5. **Pourquoi pas de lien direct** : le navigateur refuse la lecture des pixels d'une URL de Release (CORS). Le jeu charge donc le fichier matérialisé sur le site, jamais l'URL de la Release. Les IDs de catalogue restent stables ; un nouveau pack remplace ou ajoute des IDs sans toucher aux anciens.
+6. **Avant la Release** : un média de créature doit avoir été validé par l'auteur (aperçus face et dos, première image conforme au maître approuvé) selon la charte Monster Capture des modèles, animations et icônes.
+
 ## RÈGLE 0 — CRITIQUE : publication unique et sans bibliothèque recopiée (5 novembre 2026)
 
 **Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.

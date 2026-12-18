@@ -1596,7 +1596,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','d981469f551e3edc2844f528f4682271e2bdb1b0'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','c4446d1c1bb74fb4d1f9ef4e183c9b63bcce2937'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','cb96534a83ca94cfac32b58a8bc1ed0e40da52fc'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','de8ac9b818cbfc0a928a3063bde602df96c96e6e']
@@ -3211,7 +3211,7 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'d7ea388c8b90d368c3551762b8638b87deb88f6c');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'01eadb9fc88f954e333e5a9c702815a2dcdf92ca',
+  'src/ui/capture-editor-human-v2.js':'eef52e12aa936c6de05ac2ba0beaa5756a31b67b',
   'src/ui/demo-app.js':'2dcc2008362c1a02da9fa6305d31e84bb7cea0bc',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
   'src/adapters/renderer/dom-creature-movement-visual-v1.js':'87932c642c8d2427351a58b2f22cdf4da4793e0c',

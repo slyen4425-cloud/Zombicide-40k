@@ -1,3 +1,6 @@
+# 2026-12-17 — PWA : verrous de carte et étapes de quête (NON GREEN)
+- Demande auteur : publier dans la PWA pour essai direct. Exploration #688 fusionnée d7ea388c (CI 50158164602 et publication 50158163847 SUCCESS). Candidat source immuable 183f2943 sur work/capture-quest-locks-source-20261217 ; checkpoint/pwa-before-quest-locks-20261217. Combat et médias inchangés. Fusion seulement après CI publisher verte ; essai téléphone à faire par l'auteur.
+
 # 2026-12-16 — Polocendre V8 publisher (C2, candidat NON GREEN)
 - START précédent 6c2ee236583af2d7bd9b2d04b115c0a367cd1208 ; réconciliation avec main c2110f82fd01a7592f274ec56aa9e93cb4a715ba (Carglasse conservé). Branche work/polocendre-v8-publisher-20261216. Source 8c5f52fc408540dfca5e9761cbe322135ec8047a, Combat #459 fd9518cd4c4c05840fc6f0a8fd16cec009ecde66 CI 49853980265 SUCCESS ; catalogue #458 acecd894ef07eea60240b6b8a5c51ccf8bf12f3c CI 49860237069 SUCCESS. Transport candidat 49854216708 SUCCESS.
 - Deux idles natifs 512, 16 frames / 120 ms, 5 287 380 octets depuis Release, mêmes IDs, aucun binaire Git. Publisher unique ; aucune modification gameplay, sauvegardes, Exploration ou autres créatures. CORS direct incompatible, matérialisation vérifiée à la compilation existante.

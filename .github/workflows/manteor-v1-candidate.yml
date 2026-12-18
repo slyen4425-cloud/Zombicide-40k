@@ -1,7 +1,7 @@
 name: Manteor V1 Release candidate
 on:
   push:
-    branches: [work/manteor-release-pack-20261218]
+    branches: [work/manteor-release-pack-20261218, work/manteor-attack-strip-20261218]
     paths:
       - release-packs/manteor-v1.json
       - tools/materialize_creature_release_replacements.py

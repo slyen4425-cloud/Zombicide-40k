@@ -48,7 +48,13 @@ def prepare(pin,catalog,out,verify_existing=False):
             size=item["frameSize"]; assert size*len(frames)<=16383
             image=Image.new("RGBA",(size*len(frames),size))
             for n,f in enumerate(frames):
-                f=f.resize((size,size),Image.Resampling.LANCZOS) if f.size!=(size,size) else f
+                if f.size!=(size,size):
+                    if f.width!=f.height:
+                        # Non-square source (e.g. 768x512): fit without distortion, centred on a transparent square.
+                        ratio=min(size/f.width,size/f.height)
+                        g=f.resize((max(1,round(f.width*ratio)),max(1,round(f.height*ratio))),Image.Resampling.LANCZOS)
+                        canvas=Image.new("RGBA",(size,size)); canvas.paste(g,((size-g.width)//2,(size-g.height)//2)); f=canvas
+                    else: f=f.resize((size,size),Image.Resampling.LANCZOS)
                 image.paste(f,(n*size,0))
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
             resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role=="movement" else "hold-last" if role=="ko" else "once"}

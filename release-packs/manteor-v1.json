@@ -103,7 +103,7 @@
         768,
         512
       ],
-      "transport": "native",
+      "transport": "strip",
       "frameSize": 512,
       "activate": true
     },
@@ -122,7 +122,7 @@
         768,
         512
       ],
-      "transport": "native",
+      "transport": "strip",
       "frameSize": 512,
       "activate": true
     }

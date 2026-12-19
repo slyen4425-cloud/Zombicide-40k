@@ -1512,7 +1512,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
  for(const [file,expected] of [
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','110a43b87706caafa1a4de675b872bd3c1216aec'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','42954d231952eb69cf8d3bcf6a3caccd1ac9737b'],
-  ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','7afbc20218a9417c275bc196e8f7cec3250e1f45'],
+  ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','7cfadfac17d24c36227e69a98f2d821fdaf592b3'],
   ['assets/gensrpg/capture-v2/adventure-style-v1.css','641fb6caccc25ccddb066145cc12b50e21b88514'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','646715a61b8c4dffb897336a5072e298ce80aa70']
  ]){
@@ -1610,7 +1610,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','d981469f551e3edc2844f528f4682271e2bdb1b0'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','11bb393bbe905c542ea06c77a4d96148de49e14b'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','a32797f6d0fe652892810e4d69a45944794d7ba7'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','e52973b0ed2e26d32f45b3690312a397fe2ef676']
@@ -3225,7 +3225,7 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'4fa4a9e2cf9bd750cf7bbb4f6df7b179e5171da5');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'05a7c82b32e25a9ce588985ea34ce0451f7cfb1d',
+  'src/ui/capture-editor-human-v2.js':'a9acdcc5882299d1cef5be5a516123aa688e78e9',
   'src/ui/demo-app.js':'b96a11e4c3eafd15ecbfc0d1ebc2faac93a9e179',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
   'src/adapters/renderer/dom-creature-movement-visual-v1.js':'68635d6866e373051f13004f4734943618dc2298',

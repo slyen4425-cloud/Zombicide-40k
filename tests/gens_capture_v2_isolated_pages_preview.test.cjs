@@ -3338,7 +3338,7 @@ test('PWA stages the exclusive idle owner and static model only as fallback',()=
  });
 
 
-test('Manteor V1 ships six exact Release-backed animations with new stable IDs and no binary in Git',()=>{
+test('Manteor V1 ships eight exact Release-backed animations (with flight) with new stable IDs and no binary in Git',()=>{
  const lib='vendor/exploration-lab/capture-assets/';
  const cat=json(trial,lib+'data/assets/catalog/global-visual-assets.v1.json');
  const descriptorBytes=read(root,'release-packs/manteor-v1.json');
@@ -3346,9 +3346,9 @@ test('Manteor V1 ships six exact Release-backed animations with new stable IDs a
  const pin=previewPin.releaseMediaPacks.find(x=>x.id==='manteor-v1');
  assert.equal(pin.sha256,sha256(descriptorBytes));
  const proof=json(trial,'bridge-transport-manifest.v1.json').assets.releaseMediaPacks.find(x=>x.id===pin.id);
- assert.equal(proof.sha256,pin.sha256);assert.equal(proof.media.length,6);
+ assert.equal(proof.sha256,pin.sha256);assert.equal(proof.media.length,8);
  const prefix='capture/creatures/manteor/release-v1/';
- assert.equal(cat.assets.filter(a=>a.resource?.file?.startsWith(prefix)).length,6);
+ assert.equal(cat.assets.filter(a=>a.resource?.file?.startsWith(prefix)).length,8);
  for(const row of descriptor.media){
   const matches=cat.assets.filter(a=>a.id===row.id);assert.equal(matches.length,1);
   assert.ok(matches[0].resource.file.startsWith(prefix));

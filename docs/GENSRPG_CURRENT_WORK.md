@@ -118,6 +118,12 @@
 - START publisher main 0f5976f5bd3d40ea26617a554c521bbd61f3de25 (#729 statistiques publié et CI verte), checkpoint/gensrpg-before-object-defaults-20261202 ; source active 06804affa729b5b03b3d3b05ba992efc220edb67 -> dad9ac48aab51e6686a0e9cd9ea28e307b8697d5 (seuls pin Exploration et test exact modifiés).
 - Exploration main d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1, CI 46868992422 SUCCESS, Pages 46868992467 SUCCESS ; ancien pin ancêtre, renderer hauteur identique 69739593d8eef1acbe1304acb19c131b98ccf27b. Transport byte-identique Z automatique bâtiment +30, 275 masques source, choix import Auto/Obstacle/Franchissable. Pas de changement Combat, stats #727/#729, Alpha ou sauvegardes. Aucun asset dupliqué. Gates exactes source et publisher avant fusion ; recette visuelle mobile requise.
 
+## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
+
+- Capture (candidat 13ca4795) : « 💾 Enregistrer / partager » un univers en un fichier `.univers.json` et « 📥 Importer un univers » (toujours un nouvel univers) ; héros recrutables (réglage « Héros recrutable » dans les fragments de chaque créature) ; avatars Survie différés (patch du fil chargement).
+- Combat 14f03792 (#479) : style de combat par univers « ATB avec pause, vu de côté » (CI 50495991765).
+- Exploration cd65bea5 (#694, #695) : import de pack (mondes et héros recréés) et style de combat appliqué en aventure (CI 50496532171, release canonique 50496532149).
+
 ## 2026-12-19 — PWA : Exploration 0f452730 (images perso en combat d'aventure)
 
 - Exploration #693 : le combat d'aventure retrouve les images perso de la bibliothèque de l'appareil (`user-visual:`).

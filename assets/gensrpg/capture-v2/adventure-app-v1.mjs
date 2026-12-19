@@ -859,6 +859,20 @@ function renderPreparationLootSummary(){
   (published.length?' parmi '+published.length+' publiées':'')+
   ' · '+(rules.economy?.merchants.length??0)+' marchand(s) configuré(s).');
 }
+// Faster loading (19 décembre 2026): an icon inside a closed <details> is not
+// visible, yet browsers download it even with loading=lazy. Keep its URL
+// aside and set it when the section opens. Presentation only.
+function deferImageUntilVisible(image,url){image.dataset.gensDeferredSrc=url}
+function releaseVisibleDeferredImages(root){
+ for(const image of root?.querySelectorAll?.('img[data-gens-deferred-src]')??[]){
+  if(image.closest('details:not([open])'))continue;
+  image.src=image.dataset.gensDeferredSrc;delete image.dataset.gensDeferredSrc;
+ }
+}
+document.addEventListener('toggle',event=>{
+ if(event.target instanceof HTMLDetailsElement&&event.target.open)
+  releaseVisibleDeferredImages(event.target);
+},true);
 // Read-only gallery: the twelve official uploaded pictures, no second
 // inventory or monster registry. Clicking a card fills the ONE item editor.
 function renderItemLibrary(){
@@ -869,7 +883,7 @@ function renderItemLibrary(){
   const card=document.createElement('button');card.type='button';
   card.className='adventure-item-library-card';
   const image=document.createElement('img');image.loading='lazy';
-  image.src=new URL(entry.iconPath,import.meta.url).href;
+  deferImageUntilVisible(image,new URL(entry.iconPath,import.meta.url).href);
   image.alt=entry.name;
   const name=document.createElement('span');name.textContent=entry.name;
   const subtitle=document.createElement('small');
@@ -890,6 +904,7 @@ function renderItemLibrary(){
   });
   gallery.append(card);
  }
+ releaseVisibleDeferredImages(gallery);
  const count=$('adventure-item-library-count');
  if(count)count.textContent=availableItemVisuals().length+
   ' icônes disponibles · '+itemTemplates.items.length+
@@ -909,7 +924,7 @@ function renderItemRules(){
   const iconUrl=officialItemIconUrl(item.iconKey);
   if(iconUrl){
    const image=document.createElement('img');image.className='sheet-item-icon';
-   image.alt='Icône de '+item.name;image.src=iconUrl;image.loading='lazy';holder.append(image);
+   image.alt='Icône de '+item.name;image.loading='lazy';deferImageUntilVisible(image,iconUrl);holder.append(image);
   }
   const span=document.createElement('span');span.textContent=item.name+' · '+item.saleValue+' '+
    (rules.economy?.currency.plural??'pièces');
@@ -931,6 +946,7 @@ function renderItemRules(){
   }));
   holder.append(edit,remove);itemList.append(holder);
  }
+ releaseVisibleDeferredImages(itemList);
  if(!itemList.childNodes.length)itemList.append(document.createTextNode(needle
   ?'Aucun résultat.':'Aucun objet défini.'));
  const selector=$('adventure-drop-item'),selected=selector.value;

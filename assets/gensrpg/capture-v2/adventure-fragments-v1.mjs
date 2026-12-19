@@ -53,9 +53,14 @@ export function normalizeAdventureFragmentRulesV1(input){
   if(!raw||typeof raw!=='object'||Array.isArray(raw))
    throw new TypeError('Invalid species fragment override');
   const keys=['required','summonLevel','xpPerFragment','dropChancePercent','dropMin','dropMax'];
-  if(Object.keys(raw).some(key=>!keys.includes(key)))
+  if(Object.keys(raw).some(key=>!keys.includes(key)&&key!=='autoRecruit'))
    throw new TypeError('Unknown species fragment override');
   const cfg={};
+  // Recruitable hero: joins the team as soon as a quest gives enough fragments.
+  if(own(raw,'autoRecruit')){
+   if(typeof raw.autoRecruit!=='boolean')throw new TypeError('fragment.autoRecruit must be a boolean');
+   if(raw.autoRecruit)cfg.autoRecruit=true;
+  }
   for(const key of keys)if(own(raw,key)){
    if(key==='dropChancePercent')percent(raw[key],key);
    else positive(raw[key],key,key==='xpPerFragment'?0:1,

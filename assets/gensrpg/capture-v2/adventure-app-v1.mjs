@@ -844,6 +844,8 @@ function renderMonsterFragmentEditor(){
   String(override?.dropChancePercent??policy.dropChancePercent);
  $('adventure-monster-fragments-min').value=String(override?.dropMin??policy.dropMin);
  $('adventure-monster-fragments-max').value=String(override?.dropMax??policy.dropMax);
+ $('adventure-monster-fragments-required').value=String(override?.required??policy.required);
+ $('adventure-monster-fragments-auto-recruit').checked=override?.autoRecruit===true;
  const name=published.find(card=>card.id===id)?.name;
  text($('adventure-monster-fragments-status'),!name
   ?'Choisis une créature publiée dans la bibliothèque de fragments.'
@@ -1931,6 +1933,52 @@ async function performPlayingItemUse(itemId,instanceId,{xpStone=false}={}){
   $('adventure-sheet-status').dataset.error=String(Boolean(refreshWarning));
  }finally{consumablePending=false;}
 }
+// Recruitable heroes (19 décembre 2026): a species whose fragment override
+// has autoRecruit joins the team as soon as a quest reward gives enough
+// fragments. Runs inside the caller's save lock; same summon as the button.
+function recruitHeroesAfterQuestV1({store:adventureStore,effects}){
+ let session=adventureStore.load();
+ const policy=session?.rules?.fragmentRecruitment;
+ if(!policy?.enabled||session.status!=='playing')return [];
+ const species=new Set(effects.flatMap(effect=>effect.items??[])
+  .map(entry=>entry?.itemId).filter(id=>typeof id==='string'&&id.startsWith('fragment:'))
+  .map(id=>id.slice('fragment:'.length)));
+ const names=[];
+ for(const speciesId of species){
+  const cfg=policy.perSpecies?.[speciesId];
+  if(cfg?.autoRecruit!==true)continue;
+  const required=cfg.required??policy.required;
+  if((session.inventory.items['fragment:'+speciesId]??0)<required)continue;
+  const receipt=summonAdventureCreatureWithFragmentsV1({
+   session,bestiaryCards:published,speciesId,
+   actionId:crypto.randomUUID(),now:new Date().toISOString(),
+   progressionCore:window.GensProgressionV1,
+   instanceId:crypto.randomUUID(),destination:'auto'
+  });
+  if(!receipt.applied)continue;
+  adventureStore.save(receipt.session);session=receipt.session;
+  names.push(published.find(card=>card.id===speciesId)?.name??speciesId);
+ }
+ if(names.length)try{activePlayingSheet?.refreshParty?.(session);}
+  catch(error){console.error('Équipe Exploration après recrue',error);}
+ return names;
+}
+function showRecruitBannerV1(message){
+ let banner=document.getElementById('adventure-recruit-banner');
+ if(!banner){
+  banner=document.createElement('div');banner.id='adventure-recruit-banner';
+  banner.setAttribute('role','status');banner.setAttribute('aria-live','assertive');
+  Object.assign(banner.style,{position:'fixed',left:'50%',top:'18%',transform:'translateX(-50%)',
+   zIndex:'9999',maxWidth:'90vw',padding:'16px 26px',borderRadius:'14px',textAlign:'center',
+   font:'700 clamp(18px,4vw,28px) system-ui,sans-serif',color:'#fff8e6',
+   background:'linear-gradient(120deg,#5b2a86,#1f5f8b)',border:'2px solid #f3d27a',
+   boxShadow:'0 8px 30px rgba(0,0,0,.55)',pointerEvents:'none'});
+  document.body.append(banner);
+ }
+ banner.textContent='✨ '+message;banner.hidden=false;
+ clearTimeout(showRecruitBannerV1.timer);
+ showRecruitBannerV1.timer=setTimeout(()=>{banner.hidden=true;},4500);
+}
 let fragmentActionPending=false;
 async function performPlayingFragmentAction({kind,speciesId,instanceId=null,quantity=null}){
  const play=activePlayingSheet;
@@ -2126,7 +2174,11 @@ installAdventureObjectInteractionV1({
   return sculptNavigationSample(terrain,x,y,{cellWidth:SCULPT_WORLD_TILE.width,cellHeight:SCULPT_WORLD_TILE.height})?.level;
  },
  hasPendingCombat:id=>Boolean(readCombatHandoff(window.localStorage,{sessionId:id})),
- afterSave:()=>{showSave();renderPlayingSheet();}
+ afterQuestReward:recruitHeroesAfterQuestV1,
+ afterSave:({recruited=[]}={})=>{
+  showSave();renderPlayingSheet();
+  if(recruited.length)showRecruitBannerV1(recruited.join(', ')+(recruited.length>1?' rejoignent':' rejoint')+' ton équipe !');
+ }
 });
 const merchantPlay=installAdventureMerchantPlayV1({
  window,document,frame:$('adventure-play-frame'),
@@ -2983,7 +3035,9 @@ $('adventure-monster-fragments-save').addEventListener('click',guarded(()=>{
  const override={...old,
   dropChancePercent:numberFrom('adventure-monster-fragments-chance'),
   dropMin:numberFrom('adventure-monster-fragments-min'),
-  dropMax:numberFrom('adventure-monster-fragments-max')};
+  dropMax:numberFrom('adventure-monster-fragments-max'),
+  required:numberFrom('adventure-monster-fragments-required'),
+  autoRecruit:$('adventure-monster-fragments-auto-recruit').checked};
  rules=normalizeAdventureRulesV1({...current,fragmentRecruitment:{
   ...global,perSpecies:{...global.perSpecies,[speciesId]:override}
  }});

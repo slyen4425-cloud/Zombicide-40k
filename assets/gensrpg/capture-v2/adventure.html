@@ -422,7 +422,10 @@
      <label>Chance de fragment (%) <input id="adventure-monster-fragments-chance" type="number" min="0" max="100" step="0.1" value="100"></label>
      <label>Quantité minimum <input id="adventure-monster-fragments-min" type="number" min="1" max="9999" step="1" value="1"></label>
      <label>Quantité maximum <input id="adventure-monster-fragments-max" type="number" min="1" max="9999" step="1" value="1"></label>
+     <label>Fragments pour invoquer <input id="adventure-monster-fragments-required" type="number" min="1" max="9999" step="1" value="10"></label>
+     <label class="check"><input id="adventure-monster-fragments-auto-recruit" type="checkbox"> Héros recrutable : rejoint l'équipe dès qu'une quête donne assez de fragments</label>
     </div>
+    <p class="hint">Pour un héros qui rejoint l'équipe : mets la chance à 0, « Fragments pour invoquer » à 1, coche « Héros recrutable », puis donne 1 fragment de ce personnage en récompense de quête.</p>
     <div class="actions">
      <button id="adventure-monster-fragments-save" type="button">Personnaliser les fragments de ce monstre</button>
      <button id="adventure-monster-fragments-default" type="button">Revenir aux valeurs générales</button>

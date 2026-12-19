@@ -29,7 +29,7 @@ export function commitAdventureObjectInteractionV1({store,world,navigation,areaI
   message:result.applied?result.message:'Objet déjà utilisé.',
   reward:result.applied?result.reward:null,consumed:stored.objectInteractions??[]});
 }
-export function installAdventureObjectInteractionV1({window,frame,context,store,readNavigation,sampleLevel,hasPendingCombat,afterSave,resolveArrival}){
+export function installAdventureObjectInteractionV1({window,frame,context,store,readNavigation,sampleLevel,hasPendingCombat,afterSave,resolveArrival,afterQuestReward}){
  const request='gensrpg.exploration.object-interaction.request.v1',stateRequest='gensrpg.exploration.object-interaction.state.request.v1';
  const reply='gensrpg.capture.v2.object-interaction.response.v1';
  const onMessage=async event=>{
@@ -60,6 +60,12 @@ export function installAdventureObjectInteractionV1({window,frame,context,store,
      const input={store:current,data,navigation:readNavigation(active),sampleLevel,now};
      const result=data.schema===questSchemas.command?quest.command(input):
       data.schema===questSchemas.arrival?quest.arrival({...input,resolveArrival}):quest.pickup(input);
+     // Recruitable heroes join the team inside the SAME save lock as the reward.
+     let recruited=[];
+     if(result.ok&&typeof afterQuestReward==='function'){
+      try{recruited=afterQuestReward({store:current,effects:result.effects??[]})??[];}
+      catch(error){console.error('Recrue de quête',error);}
+     }
      const stored=current.load(),pickup=data.action==='pickup';
      const itemRewards=pickup&&result.ok?result.effects.filter(e=>e.kind==='grantPickup').flatMap(e=>e.items):[];
      send({ok:result.ok,progression:result.progression,consumed:stored.objectInteractions??[],
@@ -67,7 +73,7 @@ export function installAdventureObjectInteractionV1({window,frame,context,store,
        receipt:{areaId:data.areaId,objectId:data.objectId},message:'Objet récupéré.',
        reward:{currency:0,items:itemRewards}
       }:{})}:{error:result.reason,message:result.reason==='blocked'?'Les conditions ne sont pas remplies.':'Action indisponible.'})});
-     if(result.ok)try{afterSave?.();}catch(error){console.error('Actualisation après quête',error);}
+     if(result.ok)try{afterSave?.({recruited});}catch(error){console.error('Actualisation après quête',error);}
      return;
     }
     const result=commitAdventureObjectInteractionV1({store:current,world:active.world,navigation:readNavigation(active),areaId:data.areaId,objectId:data.objectId,sampleLevel,sessionId:active.sessionId,now:new Date().toISOString()});

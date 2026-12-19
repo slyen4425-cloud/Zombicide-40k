@@ -9,6 +9,19 @@ def read_member(archive,member):
     *outer,last=member.split("!")
     for part in outer: archive=zipfile.ZipFile(io.BytesIO(archive.read(part)))
     return archive.read(last)
+def sheet_frames(im,item):
+    """A master sprite sheet (PNG, row-major grid) becomes square frames: each
+    cell is centred, never cropped or resized, on a transparent square."""
+    cols,rows=item["sheetGrid"]; w,h=item["sheetFrameSize"]; size=item["frameSize"]
+    assert list(im.size)==item["sourceSize"]==[cols*w,rows*h] and item["frames"]<=cols*rows
+    assert size>=max(w,h)
+    sheet=im.convert("RGBA"); frames=[]
+    for n in range(item["frames"]):
+        r,c=divmod(n,cols)
+        cell=sheet.crop((c*w,r*h,c*w+w,r*h+h))
+        assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
+        square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
+    return frames
 NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack"))}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
@@ -28,14 +41,17 @@ def prepare(pin,catalog,out,verify_existing=False):
         verify(raw,item)
         mode=item["transport"]; role=item["role"]; view=item["view"]
         with Image.open(io.BytesIO(raw)) as im:
-            assert getattr(im,"n_frames",1)==item["frames"]
-            if "sourceSize" in item: assert list(im.size)==item["sourceSize"]
-            frames=[]; durations=[]
-            for n in range(item["frames"]):
-                im.seek(n); im.load()
-                f=im.convert("RGBA")
-                assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
-                frames.append(f); durations.append(im.info.get("duration"))
+            if mode=="sheet":
+                frames=sheet_frames(im,item); durations=[item["frameMs"]]*len(frames)
+            else:
+                assert getattr(im,"n_frames",1)==item["frames"]
+                if "sourceSize" in item: assert list(im.size)==item["sourceSize"]
+                frames=[]; durations=[]
+                for n in range(item["frames"]):
+                    im.seek(n); im.load()
+                    f=im.convert("RGBA")
+                    assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
+                    frames.append(f); durations.append(im.info.get("duration"))
             if item.get("frameMs"): assert all(t==item["frameMs"] for t in durations)
         rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
         dest=out/"assets/library"/rel
@@ -43,6 +59,10 @@ def prepare(pin,catalog,out,verify_existing=False):
         assert not dest.exists()
         if mode=="native":
             dest.write_bytes(raw)
+            resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
+        elif mode=="sheet":
+            # Same consumer contract as "native": one animated WebP, square frame.
+            frames[0].save(dest,format="WEBP",save_all=True,append_images=frames[1:],duration=item["frameMs"],loop=0,lossless=True,method=4,exact=False)
             resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
         elif mode=="strip":
             size=item["frameSize"]; assert size*len(frames)<=16383
@@ -67,8 +87,8 @@ def prepare(pin,catalog,out,verify_existing=False):
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
             resource={"file":rel,"mime":"image/webp"}
         with Image.open(dest) as check:
-            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
-            assert getattr(check,"n_frames",1)==(item["frames"] if mode=="native" else 1)
+            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else (item["frameSize"],item["frameSize"]) if mode=="sheet" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
+            assert getattr(check,"n_frames",1)==(item["frames"] if mode in ("native","sheet") else 1)
         if item["activate"]:
             if item["id"] not in byid:
                 assert not verify_existing and (role=="ko" or (item["creature"]=="voltige" and role in ("attack","movement")) or role in NEW_ANIMATED_CREATURES.get(item["creature"],(None,()))[1])

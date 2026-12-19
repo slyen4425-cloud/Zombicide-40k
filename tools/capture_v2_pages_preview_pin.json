@@ -1,7 +1,7 @@
 {
   "schema": "gensrpg-capture-v2-pages-source-pin-v1",
   "repository": "slyen4425-cloud/Zombicide-40k",
-  "sha": "8979b67ed40e43e12cc020aa2ef7196112fb7859",
+  "sha": "2524a3fe2f556c1b0518553506b3a858a2bd9416",
   "publicPath": "/preview/capture-v2-pr225/",
   "officialVisuals": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
@@ -21,7 +21,7 @@
     },
     {
       "id": "dracendre-moussados-v2",
-      "sha256": "530a22490ff379945030f391591e033159b68eb7fc82339f4eee279196653fc1"
+      "sha256": "b4c65317e0379212628e765829d4594799a70ca7ea2dffa04c1e540ed6503eca"
     },
     {
       "id": "voltige-v3",

@@ -79,7 +79,7 @@ def project_active_source_for_history(data):
     from pathlib import Path
     root=Path(__file__).resolve().parents[1]
     receipt=json.loads((root/"tests/fixtures/gens_profile_save_upload_exact_edits_20261025.json").read_text())
-    if blob(data) in (receipt["fromBlob"],receipt["toBlob"],"97b3dd1dd5b71b3f7bd486694c28d4367eb4104e","c36e2f2523f00cee2e30845b2183236e18414e45"):
+    if blob(data) in (receipt["fromBlob"],receipt["toBlob"],"97b3dd1dd5b71b3f7bd486694c28d4367eb4104e","c36e2f2523f00cee2e30845b2183236e18414e45","a06a78115213bfdb2e8079b72769ab4123c28d6f"):
         # Only the exact audited Dungeon Shell index is projected in memory.
         # The Node projector verifies both inverse edits and the prior
         # certified 17ba8e6f blob before restoring the original Chrome R16.

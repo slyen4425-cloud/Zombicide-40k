@@ -17,7 +17,21 @@ const upload=require('../fixtures/gens_profile_save_upload_exact_edits_20261025.
 // Shell: lazy portraits (charGrid) and deck images. Restores the certified
 // 97b3dd1d bytes so every older historical view stays byte-exact.
 const LAZY_IMAGES_INDEX='c36e2f2523f00cee2e30845b2183236e18414e45';
+// Second exact step (19 December 2026, author approval): the hidden Survival
+// participant avatars are lazy too. Inverted first, back to c36e2f25.
+const LAZY_PARTICIPANTS_INDEX='a06a78115213bfdb2e8079b72769ab4123c28d6f';
+function beforeLazyParticipants(index){
+ if(hash(index)!==LAZY_PARTICIPANTS_INDEX)return index;
+ const current='      avatar.className="participantAvatar";\n      avatar.loading="lazy";\n      avatar.src=imgSrc;\n';
+ let source=index.toString('utf8');
+ assert.equal(source.split(current).length-1,1,'one lazy participant avatar edit');
+ source=source.replace(current,'      avatar.className="participantAvatar";\n      avatar.src=imgSrc;\n');
+ const restored=Buffer.from(source,'utf8');
+ assert.equal(hash(restored),LAZY_IMAGES_INDEX,'participant inverse must restore c36e2f25');
+ return restored;
+}
 function beforeLazyImages(index){
+ index=beforeLazyParticipants(index);
  if(hash(index)!==LAZY_IMAGES_INDEX)return index;
  let source=index.toString('utf8');
  const deck=['    const img=document.createElement("img");\n    img.loading="lazy";\n    img.src=it.image_data;\n',
@@ -75,5 +89,5 @@ function sourceForHistoricalSentinel(input){
 }
 module.exports=sourceForHistoricalSentinel;
 module.exports.beforeChrome=beforeChrome;
-module.exports.accepts=input=>[PATCHED,upload.toBlob,CERTIFIED_DUNGEON_INDEX,LAZY_IMAGES_INDEX].includes(hash(Buffer.from(input)));
+module.exports.accepts=input=>[PATCHED,upload.toBlob,CERTIFIED_DUNGEON_INDEX,LAZY_IMAGES_INDEX,LAZY_PARTICIPANTS_INDEX].includes(hash(Buffer.from(input)));
 if(require.main===module)process.stdout.write(sourceForHistoricalSentinel(require('node:fs').readFileSync(0)));

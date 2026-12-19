@@ -7123,6 +7123,7 @@ function renderParticipantSelector(){
     if(imgSrc){
       avatar=document.createElement("img");
       avatar.className="participantAvatar";
+      avatar.loading="lazy";
       avatar.src=imgSrc;
       avatar.alt=c?.name||id;
     }else{

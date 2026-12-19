@@ -3,7 +3,7 @@
 import {
  availableAdventureStatPointsV1,publishedAdventureSpeciesV1,normalizeAdventureRulesV1
 } from './adventure-contract-v1.mjs';
-import {adventureFragmentSpeciesRulesV1}
+import {adventureFragmentSpeciesRulesV1,adventurePartyCapacityV1}
  from './adventure-fragments-v1.mjs';
 const frozen=value=>Object.freeze(value);
 export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry,projectCombatVitals=null,projectOwnedCard=null,selectedInstanceId=null,projectQuestItem=null}={}){
@@ -80,7 +80,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
   const policy=adventureFragmentSpeciesRulesV1(rules.fragmentRecruitment,speciesId);
   const targets=[...members,...stored].filter(member=>member.speciesId===speciesId);
   const xpTargets=targets.filter(member=>member.level<rules.progression.maxLevel);
-  const teamFree=members.length<6;
+  const teamFree=members.length<adventurePartyCapacityV1(session);
   const storageFree=stored.length<policy.storageCapacity;
   const canSummon=quantity>=policy.required&&
    (teamFree||storageFree)&&(policy.allowDuplicates||targets.length===0)&&

@@ -1,6 +1,11 @@
 // GenSRPG Monster Capture V2 — fragments live in the EXISTING Adventure inventory.
 // The AdventureSession remains the only owner of creature instances and storage.
 // No Combat/Exploration mutation, generated species ID, separate save or global owner.
+// A party holds six creatures; an own universe's playable hero (a creature
+// sheet ticked « Héros jouable ») leads them, so such a party holds seven.
+export function adventurePartyCapacityV1(session){
+ return typeof session?.hero?.combatantSpeciesId==='string'?7:6;
+}
 export const DEFAULT_ADVENTURE_FRAGMENTS_V1=Object.freeze({
  enabled:true,required:10,summonLevel:1,xpPerFragment:100,
  dropChancePercent:100,dropMin:1,dropMax:1,
@@ -198,9 +203,9 @@ export function summonAdventureFromFragmentsV1({
  const maxLevel=session.rules.progression.maxLevel;
  if(policy.summonLevel>maxLevel)
   throw new RangeError('Summon level exceeds world cap');
- const partySize=1+(session.party.reserve?.length??0);
- const target=destination==='auto'?(partySize<6?'party':'storage'):destination;
- if(target==='party'&&partySize>=6)throw new RangeError('Combat party is full');
+ const partySize=1+(session.party.reserve?.length??0),capacity=adventurePartyCapacityV1(session);
+ const target=destination==='auto'?(partySize<capacity?'party':'storage'):destination;
+ if(target==='party'&&partySize>=capacity)throw new RangeError('Combat party is full');
  if(target==='storage'&&(session.storedCreatures??[]).length>=policy.storageCapacity)
   throw new RangeError('Creature storage full: fragments are preserved');
  const xp=xpForSummonLevel(policy.summonLevel,progressionCore,progressionConfig);

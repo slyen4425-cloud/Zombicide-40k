@@ -513,7 +513,7 @@ async function fetchPublishedBestiary(){
    fetchOfficialAdventureJsonV1('../../../vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json',import.meta.url,crypto.randomUUID(),fetch),
    fetchOfficialAdventureJsonV1('./delivery-manifest.json',import.meta.url,crypto.randomUUID(),fetch)
   ]);
-  const {creatureTransfers,skillTransfers,statRegistry,combatStyle}=readCaptureUniverseEncounterSourceV1({
+  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
   // Creatures drawn with the creator's personal images are published too.
@@ -526,7 +526,9 @@ async function fetchPublishedBestiary(){
    cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
    projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],
    combatSha:delivery.combat.sha,
-   statRegistry,creatureTransfers
+   statRegistry,creatureTransfers,
+   // Creature sheets ticked « Héros jouable » in this universe's editor.
+   heroCreatureIds:heroCreatureIds??[]
   });
  }
  // The preview is an installed PWA: its previous worker may still serve JSON
@@ -680,8 +682,12 @@ function option(value,caption,disabled=false){
  const o=document.createElement('option');
  o.value=value;o.textContent=caption;o.disabled=disabled;return o;
 }
+// Playable heroes of the selected own universe: they lead the team and are
+// never offered as starting allies.
+let universeHeroIds=new Set();
 function eligibleForNewGame(card){
- return Array.isArray(card.skills)&&card.skills.some(s=>s.state==='ready')&&
+ return !universeHeroIds.has(card.id)&&
+  Array.isArray(card.skills)&&card.skills.some(s=>s.state==='ready')&&
   ($('adventure-starter-all-rarities').checked||(card.rarity??'rare')==='rare');
 }
 const starterPicker=createAdventureStarterPickerV1({
@@ -689,6 +695,24 @@ const starterPicker=createAdventureStarterPickerV1({
  portraitUrl:card=>publishedCapturePortraitUrlV1({card,moduleUrl:import.meta.url}),
  onSelection:()=>updatePreview()
 });
+// Own universe with playable heroes: the chosen hero leads the team.
+function fillHeroCombatants(){
+ const field=$('adventure-hero-combatant-field'),picker=$('adventure-hero-combatant');
+ const heroes=published.filter(card=>universeHeroIds.has(card.id));
+ field.hidden=!heroes.length;
+ const previous=picker.value;
+ picker.replaceChildren(...heroes.map(card=>option(card.id,card.name)));
+ if(heroes.some(card=>card.id===previous))picker.value=previous;
+ const grid=$('adventure-official-hero-grid');
+ if(grid)grid.hidden=selectedUniverseId!==null;
+}
+function selectedHeroCombatantId(){
+ const field=$('adventure-hero-combatant-field');
+ if(field.hidden)return null;
+ const id=$('adventure-hero-combatant').value;
+ if(!universeHeroIds.has(id))throw new RangeError('Choisis le héros qui mène ton équipe.');
+ return id;
+}
 function renderStarterReserveSelectors(){
  const count=Number($('adventure-starter-count').value);
  if(!Number.isSafeInteger(count)||count<1||count>6)
@@ -712,7 +736,7 @@ function renderStarterReserveSelectors(){
  }
  starterPicker.renderSlots();
 }
-function getStarterSpeciesIds(){
+function getStarterSpeciesIds(heroCombatantId=null){
  const chosen=[$('adventure-starter').value,
   ...[...$('adventure-starter-reserve').querySelectorAll('[data-starter-slot]')]
    .map(select=>select.value)];
@@ -722,7 +746,8 @@ function getStarterSpeciesIds(){
  for(const id of chosen)
   if(!published.some(card=>card.id===id&&eligibleForNewGame(card)))
    throw new RangeError('Sélectionne une créature publiée et jouable pour chaque emplacement.');
- return chosen;
+ // Univers perso : le héros jouable mène l'équipe (héros + 6 alliés au plus).
+ return heroCombatantId===null?chosen:[heroCombatantId,...chosen];
 }
 function fillPublicSpecies(){
  const starters=$('adventure-starter'),enemies=$('adventure-enemy'),drops=$('adventure-drop-species');
@@ -2353,9 +2378,10 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  });
  const id=()=>crypto.randomUUID();
  const now=new Date().toISOString();
- const starterIds=getStarterSpeciesIds();
+ const heroCombatantId=guest?null:selectedHeroCombatantId();
+ const starterIds=getStarterSpeciesIds(heroCombatantId);
  const state=createAdventureSessionV1({
-  bestiaryCards:published,starterId:starterIds[0],starterIds,
+  bestiaryCards:published,starterId:starterIds[0],starterIds,heroCombatantId,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
@@ -3247,6 +3273,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   const official=await fetchPublishedBestiary();
   adventurePerf('boot after official bestiary');
   published=official.cards;officialCombatSha=official.combatSha;
+  universeHeroIds=new Set(official.heroCreatureIds??[]);
   if(isMerchantPreview){
    if(window.parent===window||!/^[a-z0-9][a-z0-9_:.-]{0,129}$/i.test(merchantPreviewId)||
       !/^[a-f0-9-]{36}$/i.test(merchantPreviewNonce??''))
@@ -3280,6 +3307,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
    projectMaxHp:projectCaptureEncounterMaxHpV1
   });
   fillPublicSpecies();
+  fillHeroCombatants();
   const active=store.load();
   if(active){rules=normalizeAdventureRulesV1(active.rules);setFields(rules);}
   else {
@@ -3309,7 +3337,8 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   await Promise.all([
    (async()=>{
     await fillHeroChoices(active?.hero?.definitionId??null);
-    await loadOfficialHeroGallery();
+    // An own universe never offers the Monster InvoC hero models.
+    if(selectedUniverseId===null)await loadOfficialHeroGallery();
    })(),
    installOfficialWorldLibrary()
   ]);

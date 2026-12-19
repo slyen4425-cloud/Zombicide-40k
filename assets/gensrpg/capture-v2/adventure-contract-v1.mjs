@@ -1,8 +1,9 @@
 import {
  DEFAULT_ADVENTURE_FRAGMENTS_V1,normalizeAdventureFragmentRulesV1,
  grantAdventureFragmentsV1,summonAdventureFromFragmentsV1,convertAdventureFragmentsToXpV1,
- rollAdventureFragmentDropV1
+ rollAdventureFragmentDropV1,adventurePartyCapacityV1
 } from './adventure-fragments-v1.mjs';
+export {adventurePartyCapacityV1};
 import {normalizeAdventureEconomyV1,tradeAdventureMerchantInventoryV1}
  from './adventure-economy-v1.mjs';
 // Monster Capture V2 — Adventure game-state owner (GenSrpg only).
@@ -629,8 +630,9 @@ function assertSession(session){
  if(Object.hasOwn(v,'cameraPolicy'))normalizeAdventureCameraPolicyV1(v.cameraPolicy);
  const party=object(v.party,'party');
  const reserve=party.reserve??[],stored=v.storedCreatures??[];
- if(!Array.isArray(reserve)||reserve.length>5)
-  throw new RangeError('Une équipe Aventure doit compter de 1 à 6 créatures.');
+ const capacity=adventurePartyCapacityV1(v);
+ if(!Array.isArray(reserve)||reserve.length>capacity-1)
+  throw new RangeError(capacity===7?'Une équipe Aventure compte le héros et 6 alliés au maximum.':'Une équipe Aventure doit compter de 1 à 6 créatures.');
  if(!Array.isArray(stored)||stored.length>100000)
   throw new TypeError('Invalid Adventure creature storage');
  const empty=party.active===null;
@@ -712,10 +714,12 @@ function assertSession(session){
  if(Object.hasOwn(v,'hero')){
   const hasDefinition=Object.hasOwn(v.hero,'definitionId');
   const fields=['progression',...(hasDefinition?['definitionId']:[]),
-   ...(Object.hasOwn(v.hero,'displayName')?['displayName']:[])];
+   ...(Object.hasOwn(v.hero,'displayName')?['displayName']:[]),
+   ...(Object.hasOwn(v.hero,'combatantSpeciesId')?['combatantSpeciesId']:[])];
   const hero=exact(v.hero,fields,'hero');
   if(hasDefinition)officialAdventureHeroDefinitionIdV1(hero.definitionId);
   if(Object.hasOwn(hero,'displayName'))officialAdventureHeroDisplayNameV1(hero.displayName);
+  if(Object.hasOwn(hero,'combatantSpeciesId'))identity(hero.combatantSpeciesId,'hero.combatantSpeciesId');
   if(hero.progression!==null){
    const progress=exact(hero.progression,['xp','level','talentPoints'],'hero.progression');
    integer(progress.xp,'hero.progression.xp');
@@ -805,11 +809,18 @@ export function adventureStartingXpForLevelV1({level,progression,progressionCore
 }
 export function createAdventureSessionV1({
  bestiaryCards,starterId,starterIds=null,rules=DEFAULT_ADVENTURE_RULES_V1,ids,now,
- progressionCore=null,heroDefinitionId=null,heroDisplayName=null,cameraAngle=55,cameraZoomPercent=null
+ progressionCore=null,heroDefinitionId=null,heroDisplayName=null,cameraAngle=55,cameraZoomPercent=null,
+ heroCombatantId=null
 }){
  const cards=publishedAdventureSpeciesV1(bestiaryCards);
  const selected=starterIds===null?[starterId]:starterIds;
- if(!Array.isArray(selected)||selected.length<1||selected.length>6)
+ // A playable hero leads the team (first member) and does not count among
+ // the 1 to 6 starting allies.
+ const hero=heroCombatantId!==null;
+ if(hero&&selected[0]!==heroCombatantId)
+  throw new RangeError('Le héros jouable mène l’équipe de départ.');
+ const allies=hero?selected.length-1:selected.length;
+ if(!Array.isArray(selected)||allies<1||allies>6)
   throw new RangeError('Équipe de départ : choisir entre 1 et 6 créatures.');
  if(starterId!==selected[0])
   throw new RangeError('La première créature doit être active.');
@@ -830,7 +841,7 @@ export function createAdventureSessionV1({
   if(!card)throw new RangeError('Créature absente du Bestiaire publié: '+speciesId);
   if(!Array.isArray(card.skills)||!card.skills.some(s=>s.state==='ready'))
    throw new RangeError('Créature sans compétence jouable publiée: '+speciesId);
-  if((card.rarity??'rare')!=='rare'&&!settings.starterSelection?.allowAllRarities)
+  if(!(hero&&index===0)&&(card.rarity??'rare')!=='rare'&&!settings.starterSelection?.allowAllRarities)
    throw new RangeError('Créature de départ Mythique/Légendaire : active les règles avancées.');
   return freeze({instanceId:instanceIds[index],speciesId:card.id,level:startLevel,xp:startXp,hp:null,
    ...(settings.progression.statPointsPerLevel===undefined?{}:{statAllocations:{}})});
@@ -850,6 +861,7 @@ export function createAdventureSessionV1({
   hero:{
    ...(heroDefinitionId===null?{}:{definitionId:officialAdventureHeroDefinitionIdV1(heroDefinitionId)}),
    ...(heroDisplayName===null?{}:{displayName:officialAdventureHeroDisplayNameV1(heroDisplayName)}),
+   ...(hero?{combatantSpeciesId:identity(heroCombatantId,'heroCombatantId')}:{}),
    progression:settings.heroProgression.enabled
     ?{xp:0,level:1,talentPoints:0}:null
   },

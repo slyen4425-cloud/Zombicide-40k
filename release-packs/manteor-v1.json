@@ -125,6 +125,44 @@
       "transport": "strip",
       "frameSize": 512,
       "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "flight",
+      "view": "opponent",
+      "id": "pack:capture:creature-manteor-flight-opponent-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_envol_WebP.zip!Manteor_envol_face.webp",
+      "bytes": 2818102,
+      "sha256": "db70cc70965a883ad8056190e8531bb8437076b1996ec298f1f8837b08dc4111",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "flight",
+      "view": "player",
+      "id": "pack:capture:creature-manteor-flight-player-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_envol_WebP.zip!Manteor_envol_dos.webp",
+      "bytes": 2636290,
+      "sha256": "b142315a90de76afa001087e34ca92dae955a50037eb1f6a5d5b8728f8b8d6ce",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
     }
   ]
 }

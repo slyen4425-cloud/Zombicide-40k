@@ -22,7 +22,7 @@ def sheet_frames(im,item):
         assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
         square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
     return frames
-NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack"))}
+NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight"))}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
     sources={}
@@ -77,7 +77,7 @@ def prepare(pin,catalog,out,verify_existing=False):
                     else: f=f.resize((size,size),Image.Resampling.LANCZOS)
                 image.paste(f,(n*size,0))
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
-            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role=="movement" else "hold-last" if role=="ko" else "once"}
+            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role in ("movement","flight") else "hold-last" if role=="ko" else "once"}
         else:
             image=frames[0]
             if mode=="model":

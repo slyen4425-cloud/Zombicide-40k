@@ -83,7 +83,7 @@ test('official vendor imports under final URL-shaped directory; never rely on a 
 });
 test('package never edits the public entry, PWA, legacy owner or real profiles',()=>{
  const index=fs.readFileSync(path.join(root,'index.html'));
- assert.equal(gitblob(index),'97b3dd1dd5b71b3f7bd486694c28d4367eb4104e',
+ assert.equal(gitblob(index),'c36e2f2523f00cee2e30845b2183236e18414e45',
    'exact uploaded product source remains unchanged');
  assert.ok(!index.includes('src="vendor/combat-lab/'));
  assert.ok(!index.includes('runtime-data/'));

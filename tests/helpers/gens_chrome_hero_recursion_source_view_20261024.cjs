@@ -13,8 +13,26 @@ const PATCHED='cc355585acab68958bd349ffcf8fa0de4eab9b0d';
 const ORIGINAL='260f00aa179c939f35188ca854f9875971ce8a7b';
 const CERTIFIED_DUNGEON_INDEX='97b3dd1dd5b71b3f7bd486694c28d4367eb4104e';
 const upload=require('../fixtures/gens_profile_save_upload_exact_edits_20261025.json');
+// Test-only exact inverse of the 19 December 2026 loading edit on the root
+// Shell: lazy portraits (charGrid) and deck images. Restores the certified
+// 97b3dd1d bytes so every older historical view stays byte-exact.
+const LAZY_IMAGES_INDEX='c36e2f2523f00cee2e30845b2183236e18414e45';
+function beforeLazyImages(index){
+ if(hash(index)!==LAZY_IMAGES_INDEX)return index;
+ let source=index.toString('utf8');
+ const deck=['    const img=document.createElement("img");\n    img.loading="lazy";\n    img.src=it.image_data;\n',
+  '    const img=document.createElement("img");\n    img.src=it.image_data;\n'];
+ assert.equal(source.split(deck[0]).length-1,1,'one lazy deck image edit');
+ source=source.replace(deck[0],deck[1]);
+ const portraits=source.match(/<img loading="lazy" src="assets\/img_0[1-6]_[0-9a-f]{8}\.(?:png|jpg)" alt="/g)||[];
+ assert.equal(portraits.length,6,'six lazy Survival portraits');
+ source=source.replace(/<img loading="lazy" src="(assets\/img_0[1-6]_[0-9a-f]{8}\.(?:png|jpg))" alt="/g,'<img src="$1" alt="');
+ const restored=Buffer.from(source,'utf8');
+ assert.equal(hash(restored),CERTIFIED_DUNGEON_INDEX,'lazy-images inverse must restore the certified Shell');
+ return restored;
+}
 function beforeChrome(input){
- let index=Buffer.from(input);
+ let index=beforeLazyImages(Buffer.from(input));
  // Test-only exact inverse of the approved Shell Dungeon edit on the
  // unique current GenSRPG root snapshot. No replacement for an unknown SHA.
  if(hash(index)==="97b3dd1dd5b71b3f7bd486694c28d4367eb4104e"){
@@ -57,5 +75,5 @@ function sourceForHistoricalSentinel(input){
 }
 module.exports=sourceForHistoricalSentinel;
 module.exports.beforeChrome=beforeChrome;
-module.exports.accepts=input=>[PATCHED,upload.toBlob,CERTIFIED_DUNGEON_INDEX].includes(hash(Buffer.from(input)));
+module.exports.accepts=input=>[PATCHED,upload.toBlob,CERTIFIED_DUNGEON_INDEX,LAZY_IMAGES_INDEX].includes(hash(Buffer.from(input)));
 if(require.main===module)process.stdout.write(sourceForHistoricalSentinel(require('node:fs').readFileSync(0)));

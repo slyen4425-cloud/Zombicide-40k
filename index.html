@@ -4042,27 +4042,27 @@ body.gensCapturePregame #sessionHeroSetup::before{
       <div id="dungeonCurrentMap"></div>
     </div>
     <div id="charGrid" class="charGrid" style="margin-top:12px"><button class="charPick" onclick="openChar('servo_lancer')">
-        <img src="assets/img_01_53b38c99.png" alt="SERVO-LANCER">
+        <img loading="lazy" src="assets/img_01_53b38c99.png" alt="SERVO-LANCER">
         <span>SERVO-LANCER</span>
     </button>
 <button class="charPick" onclick="openChar('angelo')">
-        <img src="assets/img_02_289f15e8.png" alt="ANGELO">
+        <img loading="lazy" src="assets/img_02_289f15e8.png" alt="ANGELO">
         <span>ANGELO</span>
     </button>
 <button class="charPick" onclick="openChar('logg_black')">
-        <img src="assets/img_03_de27e5a7.png" alt="LOGG BLACK">
+        <img loading="lazy" src="assets/img_03_de27e5a7.png" alt="LOGG BLACK">
         <span>LOGG BLACK</span>
     </button>
     <button class="charPick" onclick="openChar('darius')">
-        <img src="assets/img_04_25156b9a.jpg" alt="DARIUS">
+        <img loading="lazy" src="assets/img_04_25156b9a.jpg" alt="DARIUS">
         <span>DARIUS</span>
     </button>
     <button class="charPick" onclick="openChar('kael')">
-        <img src="assets/img_05_184ce6b8.jpg" alt="KAEL">
+        <img loading="lazy" src="assets/img_05_184ce6b8.jpg" alt="KAEL">
         <span>KAEL</span>
     </button>
     <button class="charPick" onclick="openChar('valeria')">
-        <img src="assets/img_06_a737b5eb.jpg" alt="VALERIA">
+        <img loading="lazy" src="assets/img_06_a737b5eb.jpg" alt="VALERIA">
         <span>VALERIA</span>
     </button>
 
@@ -9140,6 +9140,7 @@ function renderDeckConfig(){
     row.className="deckRow";
 
     const img=document.createElement("img");
+    img.loading="lazy";
     img.src=it.image_data;
     img.alt=it.name;
 

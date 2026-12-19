@@ -1,3 +1,6 @@
+# 2026-12-19 — PWA : mise à jour du monde d'une partie, ambiance par carte, verrous en Tester (NON GREEN)
+- Demande auteur : une partie commencée doit pouvoir reprendre les nouveaux verrous. Exploration #690 fusionnée 8222f36f (CI main 50450494697). Candidat source 215a371d sur claude/project-thread-cqhh4v-capture, empilé sur le candidat Combat 2524a3fe de la PR 885 (à fusionner avant celle-ci) : à la reprise solo, si Mes mondes contient une version plus récente du même monde, confirmation explicite puis déplacement du checkpoint Exploration et de la progression de quêtes sous le verrou Aventure, retour arrière en cas d'échec. Fusion seulement avec accord auteur et CI publisher verte.
+
 # 2026-12-17 — PWA : verrous de carte et étapes de quête (NON GREEN)
 - Demande auteur : publier dans la PWA pour essai direct. Exploration #688 fusionnée d7ea388c (CI 50158164602 et publication 50158163847 SUCCESS). Candidat source immuable 183f2943 sur work/capture-quest-locks-source-20261217 ; checkpoint/pwa-before-quest-locks-20261217. Combat et médias inchangés. Fusion seulement après CI publisher verte ; essai téléphone à faire par l'auteur.
 

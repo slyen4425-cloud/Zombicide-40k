@@ -85,6 +85,7 @@ jobs:
         run: |
           node --test tests/gensrpg_pwa_cache_isolation_20261107.test.cjs
           node --test tests/gensrpg_pwa_release_stamp_20261107.test.mjs
+          node --test tests/gensrpg_pwa_release_cache_first_20261219.test.cjs
           node --test tests/gensrpg_pwa_visible_release_20261107.test.mjs
           node --test tests/gens_capture_v2_root_main_entry_20261107.test.cjs
 

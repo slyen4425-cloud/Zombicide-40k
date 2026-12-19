@@ -77,7 +77,11 @@
       }
       state.urls=urls;
       // Keep the original official image FIRST; append new and creator art.
-      const artwork=[officialLoadingArt,...artOwner.captureOfficialLoadingArtUrlsV1().slice(1),...urls];
+      // Monster InvoC (or no universe) keeps its official art; another
+      // universe shows only its creator's images, else the default background.
+      const own=Boolean(selectedUniverse&&!selectedUniverse.legacy);
+      const artwork=own?urls:[officialLoadingArt,...artOwner.captureOfficialLoadingArtUrlsV1().slice(1),...urls];
+      if(!artwork.length)return;
       if(typeof fadeOwner.mountCaptureLoadingArtCrossfadeV1==='function')
         state.crossfade=fadeOwner.mountCaptureLoadingArtCrossfadeV1({
           host:state.overlay,images:artwork,documentRef:root.document,windowRef:root
@@ -93,6 +97,7 @@
     dismissNativeLoading();
     const overlay=root.document.createElement('div');
     overlay.className='gensCaptureV2Loading';
+    if(selectedUniverse&&!selectedUniverse.legacy)overlay.dataset.ownUniverse='true';
     overlay.setAttribute('role','status');
     overlay.setAttribute('aria-live','polite');
     const message=root.document.createElement('span');

@@ -872,3 +872,10 @@ body[data-capture-theme-text-effect=shadow] :is(#adventure-play-menu,#adventure-
 #adventure-sheet-content{overflow-anchor:none}
 #adventure-stat-caps{grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 #adventure-stat-caps label{display:grid;gap:4px}
+
+/* Own universe without creator artwork: the app's default background,
+   never the Monster InvoC illustration. Creator art (data-custom-art) wins. */
+html[data-capture-own-universe="true"] #adventure-launch-loading:not([data-custom-art="true"]){
+ background-image:radial-gradient(ellipse at 50% 10%,#204a4b 0%,#102c36 42%,#08121b 84%);
+ background-size:cover;
+}

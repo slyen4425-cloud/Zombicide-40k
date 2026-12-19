@@ -328,3 +328,10 @@
 #gensCaptureV2Root[data-view=home][data-capture-theme-fields~="windowImage"] :is(.gensCaptureV2EditorGroup,.captureCreatorGroup){background-image:var(--capture-theme-window-image,none);background-size:cover;background-position:center}
 #gensCaptureV2Root[data-view=home][data-capture-theme-fields~="radius"] :is(.gensCaptureV2EditorGroup,.captureCreatorGroup){border-radius:var(--capture-theme-radius)}
 #gensCaptureV2Root[data-view=home][data-capture-theme-fields~="border"] :is(.gensCaptureV2EditorGroup,.captureCreatorGroup){border-color:var(--capture-theme-border)}
+
+/* An own universe never borrows the Monster InvoC illustration: its creator's
+   images (crossfade) or the app's default background. */
+#gensCaptureV2Root .gensCaptureV2Loading[data-own-universe="true"]{
+ background-image:radial-gradient(ellipse at 50% 10%,#204a4b 0%,#102c36 42%,#08121b 84%);
+ background-size:cover;
+}

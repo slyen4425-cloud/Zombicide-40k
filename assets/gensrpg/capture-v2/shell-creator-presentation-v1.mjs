@@ -331,8 +331,10 @@ export function createCaptureShellCreatorV1({
    if(selected){
     selectedOfficialArt=selected.assetId;
     backgroundUrl=captureOfficialArtUrlV1(selected);
-   }else if(visualChoice?.assetId===AUTO_WALLPAPER_CHOICE_V1||!results[0]?.blob){
-    // New worlds show official art by default; old author uploads survive untouched.
+   }else if(visualChoice?.assetId===AUTO_WALLPAPER_CHOICE_V1||
+    (!results[0]?.blob&&universe==='monster-invoc')){
+    // Monster InvoC shows its official art by default; another universe keeps
+    // the app's default background until its creator picks an image.
     automaticWallpaper=true;
     backgroundUrl=captureOfficialArtUrlV1(CAPTURE_OFFICIAL_BACKGROUND_ART_V1[automaticWallpaperIndex]);
    }

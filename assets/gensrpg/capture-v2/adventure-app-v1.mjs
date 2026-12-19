@@ -1128,7 +1128,12 @@ function setAdventureStartView(view,{preserveChoices=false}={}){
   // not fields imported from the host's saved AdventureSession.
   if(!preserveChoices){
    $('adventure-player-alias').value='';
-   $('adventure-world-select').value=worldAccess?.officialShowcase?.id??'';
+   const worldPicker=$('adventure-world-select');
+   worldPicker.value=worldAccess?.officialShowcase?.id??'';
+   // An own universe with ONE saved world: a new game starts in it directly.
+   const ownWorlds=[...worldPicker.options].filter(o=>o.value);
+   if(!worldPicker.value&&selectedUniverseId!==null&&ownWorlds.length===1)
+    worldPicker.value=ownWorlds[0].value;
    $('adventure-hero-choice').value='';
    void fillHeroChoices(null);
   }
@@ -1216,6 +1221,8 @@ async function refreshWorldChoices(saved=null){
  else if(saved&&!activeCaptureRoom)picker.value='';
  else if(worlds.some(w=>w.id===previous))picker.value=previous;
  else if(!saved&&!activeCaptureRoom&&worlds.some(w=>w.id===worldAccess?.officialShowcase?.id))picker.value=worldAccess.officialShowcase.id;
+ // An own universe with ONE saved world: a new game starts in it directly.
+ else if(!saved&&!activeCaptureRoom&&selectedUniverseId!==null&&worlds.length===1)picker.value=worlds[0].id;
  text(notice,worlds.length
   ?worlds.length+' monde(s) enregistrés. Choisis celui de ton aventure avant de jouer.'
   :localPlayable
@@ -1226,6 +1233,11 @@ async function refreshWorldChoices(saved=null){
  }));
  if(epoch!==worldChoiceEpoch||library!==worldLibrary)return false;
  worldDisplayLabels.clear();for(const [id,label] of labels)worldDisplayLabels.set(id,label);
+ // Show the world's name, not its technical identifier.
+ for(const w of worlds){
+  const node=[...picker.options].find(o=>o.value===w.id);
+  if(node)node.textContent=(worldDisplayLabels.get(w.id)??w.id)+' · '+w.areaCount+' zone(s)';
+ }
  renderPortfolioOptions();return true;
 }
 async function installOfficialWorldLibrary(){
@@ -2486,7 +2498,8 @@ async function prepareLoadingArtworkForPlay(){
   // blob: URLs, not the HTTPS library URLs used by the Shell on startup.
   // Project the four certified image files into ephemeral Blobs for the playing
   // session; NO additional asset library, rule owner or file copy is created.
-  const officialBlobs=await Promise.all(captureOfficialLoadingArtUrlsV1().map(async source=>{
+  // Monster InvoC keeps its official art; another universe shows only its own.
+  const officialBlobs=selectedUniverseId!==null?[]:await Promise.all(captureOfficialLoadingArtUrlsV1().map(async source=>{
    try{
     const response=await fetch(source,{cache:'force-cache'});
     if(!response.ok)throw Error('HTTP '+response.status);
@@ -2750,7 +2763,9 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  // same origin is passed by Capture, without copying media into the lab.
  const loadingArt=new URL('../../../vendor/combat-lab/assets/library/capture/file_0000000089ec81f4a7bdfd03220f487c.png',import.meta.url);
  if(loadingArt.origin!==url.origin)throw Error('Illustration de transition hors origine');
- url.searchParams.set('loadingArt',activeLoadingImages.launch?.[0]??loadingArt.pathname);
+ // Monster InvoC keeps its official art; another universe shows only its own.
+ if(activeLoadingImages.launch?.[0]||selectedUniverseId===null)
+  url.searchParams.set('loadingArt',activeLoadingImages.launch?.[0]??loadingArt.pathname);
  if(activeLoadingImages.zone?.length)
   url.searchParams.set('loadingArtZone',JSON.stringify(activeLoadingImages.zone));
  if(activeLoadingImages.combat?.length)
@@ -3179,6 +3194,9 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   // old Monster InvoC URL still uses the same exact localStorage keys.
   const universeId=new URLSearchParams(window.location.search).get('universe');
   selectedUniverseId=universeId;
+  // Each universe has its OWN presentation: no Monster InvoC artwork unless
+  // its creator chose some; without any, the app's default background stays.
+  if(universeId!==null)document.documentElement.dataset.captureOwnUniverse='true';
   // The actual native play document receives presentation after each load.
   const themeFrame=$('adventure-play-frame');
   themeFrame?.addEventListener('load',()=>{

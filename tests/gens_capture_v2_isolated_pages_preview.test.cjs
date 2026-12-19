@@ -1077,10 +1077,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 test('Dracendre and Moussados V2 ship exactly eighteen approved media with stable IDs, four real KOs and no obsolete runtime paths',()=>{
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,661);
+ assert.equal(catalog.counts.assets,663);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,381);
+ assert.equal(catalog.counts.sprites,383);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const descriptorBytes=read(root,'release-packs/dracendre-moussados-v2.json');
  const descriptor=JSON.parse(descriptorBytes);

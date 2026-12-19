@@ -54,6 +54,15 @@
       "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/Dracendre_Idles_Stationnaires_V3.zip",
       "bytes": 5818020,
       "sha256": "a058ddc96c0b0693252c53809fe404079fa5c499ac939c9510cc81aff6dbd40b"
+    },
+    {
+      "name": "sprite-max-px-frames-36-rows-6-cols-6.zip",
+      "tag": "braisombre-models-v2",
+      "releaseId": 482683686,
+      "assetId": 890862295,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/braisombre-models-v2/sprite-max-px-frames-36-rows-6-cols-6.zip",
+      "bytes": 9705625,
+      "sha256": "42fc5c888ba35cc9a2f56cb307745ed267f4f3bb9e819ee94cc0cb5ad3d30a5e"
     }
   ],
   "media": [
@@ -214,18 +223,26 @@
       "role": "idle",
       "view": "player",
       "id": "pack:capture:creature-braisombre-idle-player-gif-v1",
-      "archive": "Dracendre_Idles_Stationnaires_V3.zip",
-      "member": "Dracendre_Idle_Stationnaire_dos.webp",
-      "bytes": 2627808,
-      "sha256": "935decddc2aa2e2fd308b15d2c755a956e6f9fb319cb7e569769739174157a51",
+      "archive": "sprite-max-px-frames-36-rows-6-cols-6.zip",
+      "member": "sprite-max-px-frames-36-rows-6-cols-6.png",
+      "bytes": 9163475,
+      "sha256": "503f2fe71dc594dc35a33b7f2e8b3794effdaa95cdc0e085d6e8889b0b8ce4cc",
       "frames": 36,
       "frameMs": 76,
       "sourceSize": [
-        512,
-        512
+        5376,
+        3024
       ],
-      "transport": "native",
-      "frameSize": 512,
+      "sheetGrid": [
+        6,
+        6
+      ],
+      "sheetFrameSize": [
+        896,
+        504
+      ],
+      "transport": "sheet",
+      "frameSize": 896,
       "activate": true
     },
     {
@@ -433,6 +450,7 @@
     "Moussados old attack retained because no new attack was supplied. Static poses derived from first idle frame, pending visual calibration.",
     "Dracendre stationary idle is candidate default for flying profile; ground idle and KO pending existing native owners.",
     "Moussados 32-frame move derivative uses 384px frame to remain within WebP dimension limit; original 512px source preserved.",
-    "Dracendre V3 stationary idle replaces both V2 stationary idle members in place; stable IDs and the canonical media paths are unchanged. V2 ground idle remains inactive."
+    "Dracendre V3 stationary idle replaces both V2 stationary idle members in place; stable IDs and the canonical media paths are unchanged. V2 ground idle remains inactive.",
+    "Dracendre HD dos idle: the 36-frame 896x504 master sheet (same animation as V3, which was that sheet reduced to 61.6 % and cropped to 512) is centred without cropping on a transparent 896x896 square and encoded losslessly as a native animated WebP. Stable ID and canonical path unchanged; Combat recalibrates idle.back.displayScale 2.4375 -> 2.625 for the same on-screen size."
   ]
 }

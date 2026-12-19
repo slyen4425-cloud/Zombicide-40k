@@ -1094,9 +1094,9 @@ test('Dracendre and Moussados V2 ship exactly eighteen approved media with stabl
  assert.equal(active.length,18);
  const stationary=active.filter(x=>x.creature==='braisombre'&&x.role==='idle');
  assert.equal(stationary.length,2);
- for(const [view,sha,frameMs] of [['opponent','4b426665418842cd2d2d34dbdf1df824a3df68bd3fcde16ae1ab2e09798e33b7',71],['player','935decddc2aa2e2fd308b15d2c755a956e6f9fb319cb7e569769739174157a51',76]]){
+ for(const [view,sha,frameMs,archive] of [['opponent','4b426665418842cd2d2d34dbdf1df824a3df68bd3fcde16ae1ab2e09798e33b7',71,'Dracendre_Idles_Stationnaires_V3.zip'],['player','503f2fe71dc594dc35a33b7f2e8b3794effdaa95cdc0e085d6e8889b0b8ce4cc',76,'sprite-max-px-frames-36-rows-6-cols-6.zip']]){
   const idle=stationary.find(x=>x.view===view);
-  assert.equal(idle.archive,'Dracendre_Idles_Stationnaires_V3.zip');
+  assert.equal(idle.archive,archive);
   assert.equal(idle.id,'pack:capture:creature-braisombre-idle-'+view+'-gif-v1');
   assert.equal(idle.sha256,sha);
   assert.equal(idle.frames,36);
@@ -1124,6 +1124,20 @@ test('Dracendre and Moussados V2 ship exactly eighteen approved media with stabl
    for(let pos=12;pos+8<=bytes.length;){
     const len=bytes.readUInt32LE(pos+4);
     assert.ok(pos+8+len<=bytes.length,'valid WebP chunk extent');
+    if(bytes.toString('ascii',pos,pos+4)==='ANMF')frames++;
+    pos+=8+len+(len%2);
+   }
+   assert.equal(frames,item.frames,'actual WebP animation frame count');
+  } else if(item.transport==='sheet'){
+   // HD Dracendre dos idle: master sheet centred on a square, one animated WebP.
+   assert.equal(asset.resource.format,'animated-image');
+   assert.equal(asset.resource.frameCount,1);
+   assert.equal(bytes.toString('ascii',12,16),'VP8X');
+   assert.equal(bytes.readUIntLE(24,3)+1,item.frameSize,'square HD canvas width');
+   assert.equal(bytes.readUIntLE(27,3)+1,item.frameSize,'square HD canvas height');
+   let frames=0;
+   for(let pos=12;pos+8<=bytes.length;){
+    const len=bytes.readUInt32LE(pos+4);
     if(bytes.toString('ascii',pos,pos+4)==='ANMF')frames++;
     pos+=8+len+(len%2);
    }

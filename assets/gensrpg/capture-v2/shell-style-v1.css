@@ -127,6 +127,13 @@
  border-color:#79b7ab;background:linear-gradient(110deg,#204b52,#153948)
 }
 #gensCaptureV2Root .capture-universe-card .capture-universe-rename{min-width:88px}
+#gensCaptureV2Root .capture-universe-card{flex-wrap:wrap}
+#gensCaptureV2Root .capture-universe-card .capture-universe-export{min-width:88px}
+#gensCaptureV2Root .capture-universe-import{
+ display:block;padding:15px;font-size:clamp(16px,2.3vw,20px);cursor:pointer;
+ border:1px dashed #c5b28e;border-radius:10px;background:#2b2a1d
+}
+#gensCaptureV2Root .capture-universe-import input{display:block;margin-top:8px;max-width:100%}
 #gensCaptureV2Root .capture-universe-create{
  padding:15px;text-align:left;font-size:clamp(16px,2.3vw,20px);
  border:1px dashed #8ec5ad;background:#163944

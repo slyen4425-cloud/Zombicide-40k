@@ -39,5 +39,5 @@ test('a missing image or an unavailable library leaves the catalog unchanged',as
 test('the universe Bestiary is built with the personal catalog',()=>{
  const app=fs.readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-app-v1.mjs',import.meta.url),'utf8');
  assert.match(app,/withPersonalVisualCatalogV1\(\{assetCatalog:assets,creatureTransfers/);
- assert.match(app,/const input=\{creatureTransfers,skillTransfers,assetCatalog,statRegistry,nativeSkills:\[\]\}/);
+ assert.match(app,/const input=\{creatureTransfers,skillTransfers,assetCatalog,statRegistry,nativeSkills:\[\],/);
 });

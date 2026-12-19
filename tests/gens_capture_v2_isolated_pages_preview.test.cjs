@@ -1514,7 +1514,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','42954d231952eb69cf8d3bcf6a3caccd1ac9737b'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','3f96ddf321d6c800c670c5b61e95c1950907764e'],
   ['assets/gensrpg/capture-v2/adventure-style-v1.css','641fb6caccc25ccddb066145cc12b50e21b88514'],
-  ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','646715a61b8c4dffb897336a5072e298ce80aa70']
+  ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','3946b44ae9d064bcd688805b95be446c8362d35e']
  ]){
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);

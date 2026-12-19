@@ -118,6 +118,13 @@
 - START publisher main 0f5976f5bd3d40ea26617a554c521bbd61f3de25 (#729 statistiques publié et CI verte), checkpoint/gensrpg-before-object-defaults-20261202 ; source active 06804affa729b5b03b3d3b05ba992efc220edb67 -> dad9ac48aab51e6686a0e9cd9ea28e307b8697d5 (seuls pin Exploration et test exact modifiés).
 - Exploration main d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1, CI 46868992422 SUCCESS, Pages 46868992467 SUCCESS ; ancien pin ancêtre, renderer hauteur identique 69739593d8eef1acbe1304acb19c131b98ccf27b. Transport byte-identique Z automatique bâtiment +30, 275 masques source, choix import Auto/Obstacle/Franchissable. Pas de changement Combat, stats #727/#729, Alpha ou sauvegardes. Aucun asset dupliqué. Gates exactes source et publisher avant fusion ; recette visuelle mobile requise.
 
+## 2026-12-19 — PWA : Exploration f935f806 (éditeur de carte mobile, menus regroupés)
+
+- Exploration #696 : éditeur de carte sur téléphone (barre d'outils en bas, menu ⋯ Plus, tiroir sous la carte, zoom/déplacement à deux doigts).
+- Exploration #697 : menus regroupés (onglet Personnages, Réglages de la carte en sections, Zones praticables, inspecteur d'objet, en-tête « Éditeur de carte »).
+- Candidat Capture 9bd8a0cb : Exploration f935f806 / CI 50512790839 (release canonique 50512790788), Combat inchangé.
+- Empreintes `sculpt-lab.html` 0b286a0f → 4dd80275 et `src/sculpt-lab-main.js` f321d5a0 → 88b06e1c.
+
 ## 2026-12-19 — PWA : images perso publiées dans le Bestiaire de l'univers
 
 - Capture (candidat 9c017ee1) : un personnage dont les images face/dos/icône sont des images perso (`user-visual:…`) est publié dans le Bestiaire de l'aventure de son univers ; l'image est servie depuis la bibliothèque de l'appareil (URL Blob), rien n'est copié dans la sauvegarde. Trouvé en testant l'univers « Arcanes Manga ». Combat et Exploration inchangés.

@@ -121,6 +121,7 @@
 ## 2026-12-19 — PWA : images perso publiées dans le Bestiaire de l'univers
 
 - Capture (candidat 9c017ee1) : un personnage dont les images face/dos/icône sont des images perso (`user-visual:…`) est publié dans le Bestiaire de l'aventure de son univers ; l'image est servie depuis la bibliothèque de l'appareil (URL Blob), rien n'est copié dans la sauvegarde. Trouvé en testant l'univers « Arcanes Manga ». Combat et Exploration inchangés.
+- Capture (candidat c47cec2a) : chaque univers garde sa propre apparence. Les visuels officiels Monster InvoC (fond automatique, écrans de chargement Shell, Aventure et Exploration) ne s'affichent plus dans un autre univers ; sans visuel du créateur, le fond par défaut de l'appli s'affiche. Une nouvelle partie dans un univers à un seul monde le présélectionne, avec son nom lisible. Combat et Exploration inchangés.
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

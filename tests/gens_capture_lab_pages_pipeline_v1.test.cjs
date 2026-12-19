@@ -47,7 +47,7 @@ test('Pages uses same verified payload publisher AFTER site preparation and BEFO
 test('staged payload stays dormant; historic public index, SW and real profiles unchanged',()=>{
  const index=fs.readFileSync(path.join(root,'index.html'));
  const sw=read('service-worker.js');
- assert.equal(gitblob(index),'c36e2f2523f00cee2e30845b2183236e18414e45');
+ assert.equal(gitblob(index),'a06a78115213bfdb2e8079b72769ab4123c28d6f');
  assert.ok(!index.includes(Buffer.from('vendor/combat-lab/')),'no automatic Combat install');
  assert.ok(!index.includes(Buffer.from('runtime-data/')),'no extra public UI owner');
  assert.ok(!sw.includes('vendor/combat-lab/'),'no premature PWA precache');

@@ -137,6 +137,12 @@ async function startSurvival(page){
     assert.ok(searchAfter.found&&searchAfter.found!==searchBefore.found,'clicking the real Fouiller button must resolve through the existing searchItem() action');
 
     mark('verify-survival-hero-arts');
+    await page.evaluate(async()=>{
+      // Lazy participant avatars (19/12/2026): view each, then wait for decode.
+      for(const img of document.querySelectorAll('#participantList img.participantAvatar')){
+        img.scrollIntoView({block:'center'});await img.decode?.().catch(()=>null);
+      }
+    });
     const heroArts=await page.evaluate(()=>[...document.querySelectorAll('#participantList img.participantAvatar')]
       .map(img=>({src:img.getAttribute('src')||'',complete:img.complete,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight}))
       .filter(x=>/assets\/img_0[1-6]_/.test(x.src)));
@@ -152,7 +158,9 @@ async function startSurvival(page){
     await page.evaluate(async()=>{
       const imgs=[...document.querySelectorAll('#deckConfig img')]
         .filter(img=>/assets\/img_(?:0[7-9]|1\d|2[0-6])_/.test(img.getAttribute('src')||''));
-      await Promise.all(imgs.map(img=>img.decode?.().catch(()=>null)));
+      // Images are lazy since 19/12/2026: bring each one into view, as a
+      // player scrolling the deck would, then wait for its real decode.
+      for(const img of imgs){img.scrollIntoView({block:'center'});await img.decode?.().catch(()=>null);}
     });
     const itemArts=await page.evaluate(()=>[...document.querySelectorAll('#deckConfig img')]
       .map(img=>({src:img.getAttribute('src')||'',complete:img.complete,naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight}))

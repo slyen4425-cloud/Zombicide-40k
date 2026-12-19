@@ -6,8 +6,8 @@ const root=require('node:path').resolve(__dirname,'..');
 const read=name=>fs.readFileSync(require('node:path').join(root,name));
 const blob=value=>crypto.createHash('sha1').update('blob '+value.length+'\0').update(value).digest('hex');
 const indexBytes=read('index.html');
-assert.equal(indexBytes.length,1723084,'current certified Dungeon Shell index has the exact audited length');
-assert.equal(blob(indexBytes),'c36e2f2523f00cee2e30845b2183236e18414e45',
+assert.equal(indexBytes.length,1723113,'current certified Dungeon Shell index has the exact audited length');
+assert.equal(blob(indexBytes),'a06a78115213bfdb2e8079b72769ab4123c28d6f',
  'current certified Shell includes only the approved Dungeon editor entry patch above the historical Capture source');
 const html=indexBytes.toString('utf8');
 const original='assets/gensrpg/capture/legacy-monolith-functions-v1.js';

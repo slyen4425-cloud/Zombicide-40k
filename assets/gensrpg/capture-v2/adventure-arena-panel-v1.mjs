@@ -1,6 +1,6 @@
 import {arenaProtectionRemaining,confirmArenaDefense,updateArenaDefense} from './adventure-arena-v1.mjs';
 
-export function renderArenaClaims({root,store,session,bestiaryCards,locks,includeChampions=false}) {
+export function renderArenaClaims({root,store,session,bestiaryCards,locks,includeChampions=false,onSaved=null}) {
  const pending=(session.arenaTitles??[]).filter(title=>title.worldId===session.world.mapRef && (title.victoryKey || includeChampions && title.champion?.sessionId===session.sessionId));
  root.hidden=!pending.length;
  root.replaceChildren();
@@ -32,8 +32,10 @@ export function renderArenaClaims({root,store,session,bestiaryCards,locks,includ
      const save=title.champion?updateArenaDefense:confirmArenaDefense;
      save({store,sessionId:session.sessionId,...title,instanceIds,now:Date.now()});
     });
+    // Solo: show the new guardian (own hero and defense) in the open world at once.
+    try{onSaved?.(store.load());}catch(error){console.warn('Arène : mise à jour de la carte impossible',error);}
     group.disabled=true;submit.hidden=true;
-    status.textContent=title.champion?'Défense modifiée.':'Titre obtenu. Protection : '+title.protectionMinutes+' min.';
+    status.textContent=title.champion?'Défense modifiée.':'Titre obtenu. Protection : '+title.protectionMinutes+' min. Tu es maintenant le gardien de cette arène : retourne-y pour défier ta propre défense.';
    }catch(error){status.textContent=error.message;submit.disabled=false;}
   };
  }

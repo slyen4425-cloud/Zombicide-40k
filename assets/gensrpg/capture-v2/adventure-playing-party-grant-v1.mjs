@@ -4,6 +4,7 @@
 import {ADVENTURE_SAVE_SCHEMA_V1,availableAdventureStatPointsV1,normalizeAdventureTrainerVictoriesV1,normalizeAdventureWildVictoriesV1} from './adventure-contract-v1.mjs';
 import {ADVENTURE_PUBLISHED_GRANT_SCHEMA_V1} from './adventure-publication-grant-v1.mjs';
 import {assertOfficialAdventureWorldIdV1} from './adventure-world-choice-v1.mjs';
+import {heldArenaChampionsV1} from './adventure-arena-v1.mjs';
 
 export const ADVENTURE_PLAYING_PARTY_SCHEMA_V1='gensrpg.capture.v2.active-party.v1';
 const safeId=(v,field)=>{
@@ -19,7 +20,7 @@ function exact(value,keys,label){
  return value;
 }
 export function writeAdventurePlayingPartyV1({
- storage,session,world,publicationGrant,combatSha,statRegistry=null
+ storage,session,world,publicationGrant,combatSha,statRegistry=null,includeArenaChampions=false
 }={}){
  if(typeof storage?.setItem!=='function'||typeof storage?.getItem!=='function')
   throw new TypeError('Official same-origin sessionStorage required');
@@ -93,6 +94,9 @@ export function writeAdventurePlayingPartyV1({
  const multiplier=session.rules?.combat?.hpMultiplier ?? 1;
  if(typeof multiplier!=='number'||!Number.isFinite(multiplier)||multiplier<=0||multiplier>1)
   throw new RangeError('Adventure combatHpMultiplier must be in (0,1]');
+ // Solo only: arenas this game holds, with a defense of published species.
+ const arenaChampions=includeArenaChampions?heldArenaChampionsV1(session,worldId)
+  .filter(title=>title.opponents.length<=6&&title.opponents.every(member=>grant.allowedCreatureIds.includes(member.creatureId))):[];
  const data=Object.freeze({
   schema:ADVENTURE_PLAYING_PARTY_SCHEMA_V1,version:1,
   sessionId,worldId,combatSha:grant.combatSha,
@@ -105,6 +109,7 @@ export function writeAdventurePlayingPartyV1({
   ...(Object.hasOwn(session,'wildVictories')?{
    wildVictories:normalizeAdventureWildVictoriesV1(session.wildVictories)
   }:{}),
+  ...(arenaChampions.length?{arenaChampions}:{}),
   ...(session.rules?.encourage?.enabled?{encourage:Object.freeze({
    reviveHpPercent:session.rules.encourage.reviveHpPercent,
    lossRiskPerUsePercent:session.rules.encourage.lossRiskPerUsePercent

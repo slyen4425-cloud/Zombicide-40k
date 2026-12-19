@@ -904,6 +904,11 @@ export function applyAdventureCombatResultV1({
  const cards=publishedAdventureSpeciesV1(bestiaryCards);
  if(!cards.some(c=>c.id===state.party.active.speciesId))
   throw new RangeError('Owned creature no longer in published Bestiaire; save preserved without rewards');
+ // Solo rematch against the player's own arena title (checked by the commit
+ // owner): a real fight with saved HP, but no XP, money, loot or new victory.
+ const championRematch=snapshot.context?.arenaChampionChallenge===true;
+ if(championRematch&&snapshot.source!=='npc-trainer')
+  throw new RangeError('Only a trainer encounter can be an arena champion rematch');
  const trainer=snapshot.source==='npc-trainer' ? {
   areaId:label(snapshot.context?.areaId,'trainer areaId'),
   actorId:label(snapshot.context?.trainerActorId,'trainer actorId')
@@ -912,14 +917,14 @@ export function applyAdventureCombatResultV1({
   areaId:label(snapshot.context?.areaId,'wild areaId'),
   actorId:label(snapshot.context?.wildActorId,'wild actorId')
  } : null;
- const trainerReward=trainer&&Object.hasOwn(snapshot.context??{},'trainerReward')
+ const trainerReward=trainer&&!championRematch&&Object.hasOwn(snapshot.context??{},'trainerReward')
   ?normalizeAdventureTrainerRewardV1(snapshot.context.trainerReward):null;
  if(trainer){
   if(!Array.isArray(snapshot.opponents)||snapshot.opponents.length<1||snapshot.opponents.length>6||
      snapshot.opponents.some(member=>!Number.isSafeInteger(member?.level)||member.level<1||
        member.level>9999||!cards.some(card=>card.id===member.creatureId)))
    throw new RangeError('Équipe du dresseur absente du Bestiaire publié ou niveau invalide');
-  if(state.trainerVictories?.some(entry=>entry.areaId===trainer.areaId&&entry.actorId===trainer.actorId))
+  if(!championRematch&&state.trainerVictories?.some(entry=>entry.areaId===trainer.areaId&&entry.actorId===trainer.actorId))
    throw new RangeError('Ce dresseur a déjà été battu dans cette partie');
  }
  if(wild&&state.wildVictories?.some(entry=>entry.areaId===wild.areaId&&entry.actorId===wild.actorId))
@@ -935,7 +940,7 @@ export function applyAdventureCombatResultV1({
  const enemyLevel=snapshot.source==='npc-wild'
   ?integer(snapshot.opponents[0].level,'placed wild opponent level',1,9999):enemy.level;
  const before=state.party.active.level;
- const amount=result.outcome==='victory'
+ const amount=result.outcome==='victory'&&!championRematch
   ?calculateAdventureXpV1({rules:state.rules,allyLevel:before,enemyLevel}).xp:0;
  // GenSRPG owns XP; Combat provides official outcome and member HP only.
  // Deterministic splitting preserves every XP point, including remainders.
@@ -963,11 +968,11 @@ export function applyAdventureCombatResultV1({
   xp:shares.get(member.instanceId),levelBefore:member.level,
   levelAfter:progressed.get(member.instanceId).level
  }));
- const currency=result.outcome==='victory'
+ const currency=result.outcome==='victory'&&!championRematch
   ?calculateAdventureVictoryCurrencyV1({rules:state.rules,trainerReward}):0;
  const itemCounts={...state.inventory.items};
  const drops=[],rewardWarnings=[];
- if(result.outcome==='victory'){
+ if(result.outcome==='victory'&&!championRematch){
   for(const drop of state.rules.loot.drops.filter(d=>d.speciesId===enemyId)){
    if(roll(random)*100>=drop.chancePercent)continue;
    const quantity=drop.minQuantity+
@@ -1180,7 +1185,7 @@ export function applyAdventureCombatResultV1({
    'saved adventure currency',0),items:itemCounts,
    ...(newStones.length?{xpStones:[...(state.inventory.xpStones??[]),...newStones]}:{})},
   processedEncounterKeys:[...state.processedEncounterKeys,key],
-  ...(trainer&&result.outcome==='victory'?{
+  ...(trainer&&!championRematch&&result.outcome==='victory'?{
    trainerVictories:[...(state.trainerVictories??[]),trainer]
   }:{}),
   ...(wild&&result.outcome==='victory'?{

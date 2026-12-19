@@ -90,3 +90,16 @@ test('party revalidation after a creature level-up overwrites only scoped projec
  assert.equal(JSON.stringify(f.session),before);
  assert.equal(f.storage.size(),2,'one Bestiary grant and one true party projection only');
 });
+test('solo only: the arenas this game holds reach Exploration with the saved defense',()=>{
+ const f=fixture();
+ const defense=[{instanceId:'member-1',speciesId:'official-ready',level:3}];
+ const session={...f.session,party:{active:{...f.session.party.active,level:9}},arenaTitles:[
+  {worldId:'world-1',areaId:'ville',buildingId:'arene',protectionMinutes:5,champion:{sessionId:'session-1',defense,acquiredAt:1,protectedUntil:2}},
+  {worldId:'world-1',areaId:'ville',buildingId:'en-attente',protectionMinutes:5,victoryKey:'k'},
+  {worldId:'autre-monde',areaId:'ville',buildingId:'arene',protectionMinutes:5,champion:{sessionId:'session-1',defense,acquiredAt:1,protectedUntil:2}}
+ ]};
+ const solo=writeAdventurePlayingPartyV1({...f,session,includeArenaChampions:true});
+ assert.deepEqual(solo.arenaChampions,[{areaId:'ville',buildingId:'arene',opponents:[{creatureId:'official-ready',level:9}]}]);
+ const online=writeAdventurePlayingPartyV1({...f,session});
+ assert.equal(Object.hasOwn(online,'arenaChampions'),false,'online games keep the shared server title');
+});

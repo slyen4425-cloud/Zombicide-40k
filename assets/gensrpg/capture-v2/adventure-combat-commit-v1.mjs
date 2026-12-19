@@ -1,4 +1,4 @@
-import {recordArenaVictory} from './adventure-arena-v1.mjs';
+import {assertOwnArenaChampionChallengeV1,recordArenaVictory} from './adventure-arena-v1.mjs';
 // GenSRPG Capture owns the durable AdventureSession commit; Exploration and
 // Combat own the snapshot and battle result. This adapter never determines an
 // outcome, damage, level, loot roll, encounter location or movement position.
@@ -25,6 +25,9 @@ export function commitAdventureCombatResultV1({
  // A previous commit may already have removed the fighter or replaced the active slot.
  if(!alreadyCommitted&&instanceId!==undefined&&instanceId!==state.party.active.instanceId)
   throw new Error('Combat result instance does not match the saved Adventure fighter');
+ // Solo rematch against the own arena title: verify it before any write.
+ if(!alreadyCommitted&&envelope.snapshot?.context?.arenaChampionChallenge===true)
+  assertOwnArenaChampionChallengeV1(state,world,envelope.snapshot);
  // Delegate ALL rules, random loot, level and HP projection to the existing
  // GenSRPG Aventure authority; no second reward path is permitted.
  let result=applyAdventureCombatResultV1({

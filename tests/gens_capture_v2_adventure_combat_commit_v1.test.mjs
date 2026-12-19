@@ -321,6 +321,42 @@ test('victoire d’arène, choix de défense et délai dans la sauvegarde du mon
  const changed=updateArenaDefense({...edit,sessionId:fx.store.load().sessionId});
  assert.equal(changed.champion.protectedUntil,title.champion.protectedUntil);
 });
+test('solo : le détenteur du titre devient le gardien et peut défier sa propre défense, sans récompense',async()=>{
+ const {confirmArenaDefense,heldArenaChampionsV1}=await import('../assets/gensrpg/capture-v2/adventure-arena-v1.mjs');
+ const fx=fixture(),win=envelope();
+ win.snapshot.source='npc-trainer';win.snapshot.context.trainerActorId='lea';
+ win.snapshot.opponents=[{creatureId:'real-wild',level:2}];
+ const world={id:'real-world',areas:[{id:'ville',objects:[{id:'maison',overrides:{
+  championArena:{interiorId:'real-area',guardianId:'lea',protectionMinutes:12}
+ }}]}],portals:[{enabled:true,sourceAreaId:'ville',targetAreaId:'real-area',trigger:{kind:'object-anchor',objectId:'maison'}}]};
+ commit(fx.store,win,{world});
+ const member=fx.store.load().party.active.instanceId;
+ assert.deepEqual(heldArenaChampionsV1(fx.store.load(),'real-world'),[],'no guardian before the defense is saved');
+ confirmArenaDefense({store:fx.store,sessionId:'session-game-1',worldId:'real-world',areaId:'ville',buildingId:'maison',
+  victoryKey:fx.store.load().arenaTitles[0].victoryKey,instanceIds:[member],now:Date.parse(timestamp)});
+ const held=heldArenaChampionsV1(fx.store.load(),'real-world');
+ assert.deepEqual(held,[{areaId:'ville',buildingId:'maison',opponents:[{creatureId:'real-player',level:fx.store.load().party.active.level}]}]);
+ const rematch=(id,outcome,opponents=held[0].opponents)=>{
+  const raw=envelope({encounterId:'rematch-'+id,returnToken:'return-'+id,outcome});
+  raw.snapshot.source='npc-trainer';raw.snapshot.context.trainerActorId='lea';
+  raw.snapshot.context.arenaChampionChallenge=true;raw.snapshot.opponents=opponents;
+  return raw;
+ };
+ const before=fx.store.load();
+ const result=commit(fx.store,rematch('1','victory'),{world});
+ assert.equal(result.applied,true,'an already beaten guardian can be challenged again by its title holder');
+ const after=fx.store.load();
+ assert.equal(result.award.xp,0);assert.equal(result.award.currency,0);assert.deepEqual(result.award.drops,[]);
+ assert.equal(after.inventory.currency,before.inventory.currency);
+ assert.equal(after.party.active.xp,before.party.active.xp);
+ assert.deepEqual(after.trainerVictories,before.trainerVictories);
+ assert.deepEqual(after.arenaTitles,before.arenaTitles,'the held title is unchanged');
+ assert.equal(commit(fx.store,rematch('2','defeat'),{world}).applied,true);
+ assert.throws(()=>commit(fx.store,rematch('3','victory',[{creatureId:'real-wild',level:2}]),{world}),/défense/);
+ assert.throws(()=>commit(fx.store,rematch('4','victory'),{world:null}),/solo/);
+ const other=fixture();
+ assert.throws(()=>commit(other.store,rematch('5','victory'),{world}),/titre/);
+});
 test('un dresseur ordinaire, un lien désactivé ou une victoire hors du mode solo ne donnent aucun titre',()=>{
  for(const mode of ['unlinked','wrong-guardian','online']){
   const fx=fixture(),raw=envelope();

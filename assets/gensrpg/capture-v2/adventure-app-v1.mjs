@@ -1653,7 +1653,7 @@ window.addEventListener('pagehide',()=>{
 
 // The Exploration iframe remains mounted; only this Capture-owned view
 // consumes the already persisted AdventureSession. No second player state.
-let activePlayingSheet=null,activeCombatHost=null;
+let activePlayingSheet=null,activeCombatHost=null,activeArenaPartyRefresh=null;
 let activeCombatOverlayId=null;
 let activeZoneLoading=false;
 function setShellAdventureLoadingVisibility(visible){
@@ -1722,7 +1722,7 @@ function showAdventureCombatResult({session,award}){
   row.append(label,value);return row;
  }));
  $('adventure-open-last-result').hidden=false;
- if(!activeCaptureRoom) renderArenaClaims({root:$('adventure-arena-claims'),store,session,bestiaryCards:published,locks:navigator.locks});
+ if(!activeCaptureRoom) renderArenaClaims({root:$('adventure-arena-claims'),store,session,bestiaryCards:published,locks:navigator.locks,onSaved:activeArenaPartyRefresh});
  else $('adventure-arena-claims').hidden=true;
  const dialog=$('adventure-result-dialog');
  if(!dialog.open)dialog.showModal();
@@ -1732,7 +1732,7 @@ $('adventure-open-arenas').addEventListener('click',guarded(()=>{
  const session=store.load();
  if(activeCaptureRoom||session.status!=='playing')return;
  const root=$('adventure-arena-management');
- renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true});
+ renderArenaClaims({root,store,session,bestiaryCards:published,locks:navigator.locks,includeChampions:true,onSaved:activeArenaPartyRefresh});
  $('adventure-arena-empty').hidden=!root.hidden;
  $('adventure-play-menu').close();
  $('adventure-arenas-dialog').showModal();
@@ -2064,7 +2064,7 @@ window.addEventListener('message',event=>{
  if($('adventure-play-sheet').open)$('adventure-play-sheet').close();
  if($('adventure-play-menu').open)$('adventure-play-menu').close();
  discardHeroVisual();
- activeCombatHost?.dispose();activeCombatHost=null;
+ activeCombatHost?.dispose();activeCombatHost=null;activeArenaPartyRefresh=null;
  activeCaptureExplorationEvents?.dispose();activeCaptureExplorationEvents=null;
  activeCapturePeerRelay?.dispose();activeCapturePeerRelay=null;
  activePlayingSheet=null;currentSheetCreatureId=null;
@@ -2477,7 +2477,7 @@ function dismissJourneyLoading(){
 function cancelPendingAdventureLaunch(){
  ++journeyLaunchEpoch; // Explicit cancellation invalidates any still-pending async preflight.
  const frame=$('adventure-play-frame');
- activeCombatHost?.dispose();activeCombatHost=null;
+ activeCombatHost?.dispose();activeCombatHost=null;activeArenaPartyRefresh=null;
  activeCaptureExplorationEvents?.dispose();activeCaptureExplorationEvents=null;
  activeCapturePeerRelay?.dispose();activeCapturePeerRelay=null;
  activePlayingSheet=null;currentSheetCreatureId=null;
@@ -2648,7 +2648,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   const grant=writeAdventurePlayingPartyV1({
    storage:window.sessionStorage,session,world,
    publicationGrant:officialGrant,combatSha:officialCombatSha,
-   statRegistry:officialStatRegistry
+   statRegistry:officialStatRegistry,includeArenaChampions:!onlineContext
   });
   // Notify only the native Exploration consumer. This projection is still
   // owned and persisted exclusively by the official AdventureSession.
@@ -2659,6 +2659,9 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   return grant;
  };
  refreshParty(result.session);
+ activeArenaPartyRefresh=onlineContext?null:session=>{
+  if(session?.status==='playing'&&session.sessionId===result.session.sessionId)refreshParty(session);
+ };
  const url=new URL('../../../vendor/exploration-lab/sculpt-lab.html',import.meta.url);
  if(selectedUniverseId!==null)url.searchParams.set('universe',selectedUniverseId);
  const sessionId=result.session.sessionId;
@@ -2713,7 +2716,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
   onCombatResult:showAdventureCombatResult,
   onGameOver:session=>{
    dismissJourneyLoading();
-   activeCombatHost?.dispose();activeCombatHost=null;
+   activeCombatHost?.dispose();activeCombatHost=null;activeArenaPartyRefresh=null;
    activePlayingSheet=null;
    window.sessionStorage.removeItem(ADVENTURE_PLAYING_PARTY_SCHEMA_V1+':'+sessionId);
    resetAdventureCombatHud();

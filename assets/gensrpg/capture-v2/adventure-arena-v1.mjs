@@ -4,10 +4,7 @@ function sameArena(a,b) {
  return a.worldId===b.worldId && a.areaId===b.areaId && a.buildingId===b.buildingId;
 }
 
-export function recordArenaVictory(session,world,envelope) {
- if(!world || world.id!==session.world.mapRef || session.status!=='playing' ||
-    envelope.result.outcome!=='victory' || envelope.snapshot.source!=='npc-trainer') return session;
- const {areaId:interiorId,trainerActorId}=envelope.snapshot.context;
+function arenaPlacements(world,interiorId,trainerActorId) {
  const placements=[];
  for(const area of world.areas){
   for(const building of area.objects??[]){
@@ -20,11 +17,52 @@ export function recordArenaVictory(session,world,envelope) {
     protectionMinutes:declaration.protectionMinutes});
   }
  }
+ return placements;
+}
+
+export function recordArenaVictory(session,world,envelope) {
+ if(!world || world.id!==session.world.mapRef || session.status!=='playing' ||
+    envelope.result.outcome!=='victory' || envelope.snapshot.source!=='npc-trainer' ||
+    envelope.snapshot.context?.arenaChampionChallenge===true) return session;
+ const {areaId:interiorId,trainerActorId}=envelope.snapshot.context;
+ const placements=arenaPlacements(world,interiorId,trainerActorId);
  if(placements.length!==1) return session;
  const arena=placements[0],titles=session.arenaTitles??[];
  if(titles.some(title=>sameArena(title,arena))) return session;
  const victoryKey=envelope.snapshot.encounterId+':'+envelope.snapshot.returnToken;
  return {...session,arenaTitles:[...titles,{...arena,victoryKey}]};
+}
+
+// Solo: the saved defense, with the current level of each creature still in the team.
+export function arenaChampionOpponentsV1(session,title) {
+ const party=[session.party?.active,...(session.party?.reserve??[])].filter(Boolean);
+ return title.champion.defense.map(entry=>({creatureId:entry.speciesId,
+  level:party.find(member=>member.instanceId===entry.instanceId)?.level??entry.level}));
+}
+
+// Arenas this solo game holds, as Exploration needs them to show the own hero.
+export function heldArenaChampionsV1(session,worldId) {
+ return (session.arenaTitles??[]).filter(title=>title.worldId===worldId &&
+   title.champion?.sessionId===session.sessionId && title.champion.defense?.length)
+  .map(title=>({areaId:title.areaId,buildingId:title.buildingId,
+   opponents:arenaChampionOpponentsV1(session,title)}));
+}
+
+// A rematch against the own title: same authored placement, held title, saved defense.
+export function assertOwnArenaChampionChallengeV1(session,world,snapshot) {
+ if(!world || world.id!==session.world?.mapRef)
+  throw new Error('Le défi de ton propre titre n’existe qu’en partie solo.');
+ if(snapshot?.source!=='npc-trainer') throw new Error('Défi de champion invalide.');
+ const placements=arenaPlacements(world,snapshot.context?.areaId,snapshot.context?.trainerActorId);
+ if(placements.length!==1) throw new Error('Cette arène n’existe plus dans ce monde.');
+ const title=(session.arenaTitles??[]).find(entry=>sameArena(entry,placements[0]));
+ if(!title?.champion || title.champion.sessionId!==session.sessionId)
+  throw new Error('Tu ne détiens pas le titre de cette arène.');
+ const expected=arenaChampionOpponentsV1(session,title);
+ const opponents=snapshot.opponents??[];
+ if(opponents.length!==expected.length || opponents.some((member,index)=>member?.creatureId!==expected[index].creatureId))
+  throw new Error('L’équipe du champion ne correspond plus à ta défense enregistrée.');
+ return title;
 }
 
 export function arenaProtectionRemaining(title,now) {

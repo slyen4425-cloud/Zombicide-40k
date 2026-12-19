@@ -29,6 +29,7 @@ import {readScopedAdventureCombatVisibilityV1,readScopedAdventureZoneLoadingV1} 
 import {projectAdventureCombatAwardV1} from './adventure-result-presentation-v1.mjs';
 import {startAdventureExplorationV1} from './adventure-play-bridge-v1.mjs';
 import {resolveCaptureSoloPlayWorldV1} from './adventure-play-world-revision-v1.mjs';
+import {offerAdventureWorldUpgradeV1} from './adventure-world-upgrade-v1.mjs';
 import {createAdventureRulesDraftStoreV1,projectAdventureMerchantDraftV1,reconcileAuthoredMerchantForSessionV1} from './adventure-rules-draft-v1.mjs';
 import {adventurePlaySheetSnapshotV1} from './adventure-play-sheet-v1.mjs';
 import {adventureOwnedCollectionV1} from './adventure-collection-v1.mjs';
@@ -2554,6 +2555,15 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    storage:universeWorldStorage,legacyStorage:window.localStorage,universeId:selectedUniverseId,
    access:worldAccess,resolveNative:resolveScopedPlayWorldV1});
   if(launchEpoch!==journeyLaunchEpoch)return;
+  // A game keeps the world version it started with. Offer, never impose,
+  // the newer version saved in Mes mondes (new locks, edited maps).
+  const upgrade=await offerAdventureWorldUpgradeV1({session:beforeWorldSession,world,access:worldAccess,
+   storage:universeWorldStorage,universeId:selectedUniverseId,fingerprint:playWorldFingerprint,
+   confirm:message=>window.confirm(message),store,locks:window.navigator.locks,
+   hasPendingCombat:id=>Boolean(readCombatHandoff(window.localStorage,{sessionId:id})),
+   fragmentSpeciesIds:published.map(c=>c.id)});
+  if(launchEpoch!==journeyLaunchEpoch)return;
+  if(upgrade?.upgraded){world=upgrade.world;beforeWorldSession=store.load();}
  }else{
  world=await readOfficialActiveWorld();
  if(launchEpoch!==journeyLaunchEpoch)return;

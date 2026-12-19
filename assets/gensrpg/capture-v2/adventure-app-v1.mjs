@@ -34,6 +34,7 @@ import {createAdventureRulesDraftStoreV1,projectAdventureMerchantDraftV1,reconci
 import {adventurePlaySheetSnapshotV1} from './adventure-play-sheet-v1.mjs';
 import {adventureOwnedCollectionV1} from './adventure-collection-v1.mjs';
 import {publishedCapturePortraitUrlV1,publishedCaptureVisualUrlV1} from './adventure-sheet-visual-v1.mjs';
+import {withPersonalVisualCatalogV1,personalVisualIdsInTransfersV1} from './adventure-personal-visuals-v1.mjs';
 import {createAdventureStarterPickerV1} from './adventure-starter-picker-v1.mjs';
 import {renderAdventureSheetViewV1} from './adventure-play-sheet-view-v1.mjs';
 import {createAdventureCreatorDraftStoreV1} from './adventure-creator-draft-v1.mjs';
@@ -498,6 +499,10 @@ function fromFields(){
   }:{})
  });
 }
+async function personalVisualLibraryV1(){
+ const module=await import('../../../vendor/combat-lab/src/assets/personal-creature-visual-library-v1.js');
+ return module.createPersonalVisualLibraryV1();
+}
 async function fetchPublishedBestiary(){
  if(selectedUniverseId!==null){
   // Native Combat database, not the global Monster InvoC showcase. Shared
@@ -510,7 +515,10 @@ async function fetchPublishedBestiary(){
   const {creatureTransfers,skillTransfers,statRegistry}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
-  const input={creatureTransfers,skillTransfers,assetCatalog:assets,statRegistry,nativeSkills:[]};
+  // Creatures drawn with the creator's personal images are published too.
+  const assetCatalog=await withPersonalVisualCatalogV1({assetCatalog:assets,creatureTransfers,
+   library:personalVisualIdsInTransfersV1(creatureTransfers).length?await personalVisualLibraryV1():null});
+  const input={creatureTransfers,skillTransfers,assetCatalog,statRegistry,nativeSkills:[]};
   return Object.freeze({
    cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
    projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],

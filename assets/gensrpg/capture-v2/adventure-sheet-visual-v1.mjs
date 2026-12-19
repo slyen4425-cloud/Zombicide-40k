@@ -1,3 +1,4 @@
+import {personalVisualUrlForFileV1} from './adventure-personal-visuals-v1.mjs';
 // Presentation-only URL adapter for the already published official Combat artwork.
 // It never creates an asset catalogue or downloads from a moving Lab branch.
 export function publishedCapturePortraitUrlV1({card,moduleUrl}={}){
@@ -10,6 +11,9 @@ export function publishedCapturePortraitUrlV1({card,moduleUrl}={}){
 }
 export function publishedCaptureVisualUrlV1({asset,moduleUrl,allowGif=false}={}){
  const file=asset?.file;
+ // A universe's personal image is served from the device library (Blob URL).
+ const personal=personalVisualUrlForFileV1(file);
+ if(personal)return personal;
  if(typeof file!=='string'||
    !/^(?:capture|core)\/[a-zA-Z0-9_.\/-]+\.(?:png|webp|jpg|jpeg|gif)$/i.test(file)||
    (!allowGif && /\.gif$/i.test(file))||

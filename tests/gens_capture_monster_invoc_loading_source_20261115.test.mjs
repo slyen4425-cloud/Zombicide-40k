@@ -32,11 +32,11 @@ test('launch cover and native Explorer transition share the exact same art path'
 
 test('official transport pins exactly one certified victory MP3 and latest Exploration owner',()=>{
  const pins=JSON.parse(read('source-pins-v1.json'));
- assert.equal(pins.combat.sha,'14f037926005d522eede2b60fac5f639a685f70f');
- assert.equal(pins.exploration.sha,'f935f806f0f1ec8a1e98db9265520c8c40e3df6b');
+ assert.equal(pins.combat.sha,'e8b851b2a805bfb40e05913308c26a07dc2ce224');
+ assert.equal(pins.exploration.sha,'9c5283297d405ab71d5345e2a7cfe617870c9836');
  assert.equal(pins.combat.ref,'main');assert.equal(pins.exploration.ref,'main');
- assert.equal(pins.combat.certifiedCiRun,50495991765);
- assert.equal(pins.exploration.certifiedCiRun,50512790839);
+ assert.equal(pins.combat.certifiedCiRun,50537882546);
+ assert.equal(pins.exploration.certifiedCiRun,50537067595);
  assert.equal(pins.legacyCaptureRuntime,false);
  const stage=readFileSync(new URL('../tools/stage_capture_v2_labs.mjs',import.meta.url),'utf8');
  assert.match(stage,/assets\/runtime\/audio\/music-v1\/victory-01-0b52ce2b\.mp3/);

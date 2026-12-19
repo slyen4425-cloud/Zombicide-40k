@@ -507,18 +507,21 @@ async function fetchPublishedBestiary(){
  if(selectedUniverseId!==null){
   // Native Combat database, not the global Monster InvoC showcase. Shared
   // global assets are references only; creature/skill/rules lists are private.
-  const [{readCaptureUniverseEncounterSourceV1},assets,delivery]=await Promise.all([
+  const [{readCaptureUniverseEncounterSourceV1},{combatTurnMsForStyleV1},assets,delivery]=await Promise.all([
    import('../../../vendor/combat-lab/src/adapters/input/capture/capture-universe-encounter-source-v1.js'),
+   import('../../../vendor/combat-lab/src/contracts/combat-style-v1.js'),
    fetchOfficialAdventureJsonV1('../../../vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json',import.meta.url,crypto.randomUUID(),fetch),
    fetchOfficialAdventureJsonV1('./delivery-manifest.json',import.meta.url,crypto.randomUUID(),fetch)
   ]);
-  const {creatureTransfers,skillTransfers,statRegistry}=readCaptureUniverseEncounterSourceV1({
+  const {creatureTransfers,skillTransfers,statRegistry,combatStyle}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
   // Creatures drawn with the creator's personal images are published too.
   const assetCatalog=await withPersonalVisualCatalogV1({assetCatalog:assets,creatureTransfers,
    library:personalVisualIdsInTransfersV1(creatureTransfers).length?await personalVisualLibraryV1():null});
-  const input={creatureTransfers,skillTransfers,assetCatalog,statRegistry,nativeSkills:[]};
+  // « Tour par tour cadencé » universe: skill explanations read in turns.
+  const input={creatureTransfers,skillTransfers,assetCatalog,statRegistry,nativeSkills:[],
+   turnMs:combatTurnMsForStyleV1(combatStyle)};
   return Object.freeze({
    cards:publishedAdventureSpeciesV1(captureBestiaryCardsV1(input)),
    projectOwnedCard:actor=>captureBestiaryCardsV1({...input,ownedActor:actor})[0],

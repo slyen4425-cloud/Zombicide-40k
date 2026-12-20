@@ -810,7 +810,7 @@ export function adventureStartingXpForLevelV1({level,progression,progressionCore
 export function createAdventureSessionV1({
  bestiaryCards,starterId,starterIds=null,rules=DEFAULT_ADVENTURE_RULES_V1,ids,now,
  progressionCore=null,heroDefinitionId=null,heroDisplayName=null,cameraAngle=55,cameraZoomPercent=null,
- heroCombatantId=null
+ heroCombatantId=null,heroAlone=false
 }){
  const cards=publishedAdventureSpeciesV1(bestiaryCards);
  const selected=starterIds===null?[starterId]:starterIds;
@@ -820,7 +820,10 @@ export function createAdventureSessionV1({
  if(hero&&selected[0]!==heroCombatantId)
   throw new RangeError('Le héros jouable mène l’équipe de départ.');
  const allies=hero?selected.length-1:selected.length;
- if(!Array.isArray(selected)||allies<1||allies>6)
+ // « Héros seul » universe: the playable hero may start without allies.
+ if(heroAlone!==false&&!(heroAlone===true&&hero))
+  throw new RangeError('Héros seul : un héros jouable est requis.');
+ if(!Array.isArray(selected)||allies<(heroAlone?0:1)||allies>6)
   throw new RangeError('Équipe de départ : choisir entre 1 et 6 créatures.');
  if(starterId!==selected[0])
   throw new RangeError('La première créature doit être active.');

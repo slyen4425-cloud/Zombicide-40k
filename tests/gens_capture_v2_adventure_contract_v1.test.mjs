@@ -1,4 +1,5 @@
 import './gens_capture_v2_hero_combatant_20261219.test.mjs'; // Héros jouable d'univers perso : équipe de 7.
+import './gens_capture_v2_universe_vocabulary_20261220.test.mjs'; // Vocabulaire et composition d'univers.
 import './gens_capture_v2_adventure_quest_bridge_v1.test.mjs';
 import './gens_capture_v2_item_library_authority_20261122.test.mjs';
 import './gens_capture_v2_item_authoring_unification_20261110.test.mjs'; // One editor/one AdventureRules owner, species-specific drops.

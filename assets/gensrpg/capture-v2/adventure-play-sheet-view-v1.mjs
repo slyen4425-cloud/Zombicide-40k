@@ -1,3 +1,4 @@
+import {adventureWordsV1} from './adventure-vocabulary-v1.mjs';
 // Monster Capture presentation only. Read-only from the canonical sheet projection.
 // All numbers and art URLs arrive from their authoritative owners.
 const elementLabel={fire:'Feu',water:'Eau',earth:'Terre',air:'Air',electric:'Électricité',
@@ -38,13 +39,13 @@ function portraitFrame({url,alt,caption}){
  }
  return frame;
 }
-function profile({kind,name,subtitle,imageUrl,artCaption,vitals=[],elements=[]}){
+function profile({kind,name,subtitle,imageUrl,artCaption,vitals=[],elements=[],overline=null}){
  const card=node('article','sheet-profile');
  card.dataset.sheetProfile=kind;
  const top=node('div','sheet-profile-top');
  top.append(portraitFrame({url:imageUrl,alt:'Portrait de '+name,caption:artCaption}));
  const info=node('div','sheet-profile-info');
- info.append(node('span','sheet-overline',kind==='hero'?'PERSONNAGE':kind==='bestiary'?'FICHE DU BESTIAIRE OFFICIEL':'CRÉATURE DE L’ÉQUIPE'));
+ info.append(node('span','sheet-overline',overline??(kind==='hero'?'PERSONNAGE':kind==='bestiary'?'FICHE DU BESTIAIRE OFFICIEL':'CRÉATURE DE L’ÉQUIPE')));
  info.append(node('h3','sheet-display-name',name));
  if(subtitle)info.append(node('p','sheet-profile-subtitle',subtitle));
  if(elements.length){
@@ -160,7 +161,7 @@ export function renderAdventureSheetViewV1({
  resolveSpeciesPortrait=null,resolveCombatIcon=null,onOpenOwnedCreature=null,onAllocate=null,
  onSelectCreature=null,onMoveCreature=null,onMakeActive=null,
  onSummonFragment=null,onUseFragmentXp=null,onUseItem=null,onUseXpStone=null,
- resolveFragmentIcon=null,resolveItemIcon=null
+ resolveFragmentIcon=null,resolveItemIcon=null,words=adventureWordsV1(null)
 }={}){
  if(!host||!snapshot)throw new TypeError('A valid active Capture sheet and host are required');
  const content=[];
@@ -211,7 +212,8 @@ export function renderAdventureSheetViewV1({
   content.push(selector);
   const c=snapshot.creature;
   const card=profile({kind:'creature',name:c.name,
-   subtitle:c.isActive?'Premier combattant':'Créature de réserve',imageUrl:portraitUrl,
+   overline:(words.One+' de l’équipe').toLocaleUpperCase('fr'),
+   subtitle:c.isActive?'Premier combattant':words.One+' de réserve',imageUrl:portraitUrl,
    artCaption:'Aucun portrait officiel disponible',
    elements:c.elements,
    vitals:[['Niveau',c.level],
@@ -228,8 +230,8 @@ export function renderAdventureSheetViewV1({
   }));
   if(Array.isArray(c.skills)&&Array.isArray(c.resistances))card.append(ownedCombatPanel(c,resolveCombatIcon));
   content.push(card);
-  content.push(hint('Sélectionne une créature pour consulter sa fiche, attribuer ses points ou modifier son ordre. '+
-   'La première créature non KO commencera le prochain combat. Les points sont individuels.'));
+  content.push(hint('Sélectionne '+words.a+' pour consulter sa fiche, attribuer ses points ou modifier son ordre. '+
+   words.agree('La première ','Le premier ')+words.one+' non KO commencera le prochain combat. Les points sont individuels.'));
  }else if(tab==='inventory'){
   const section=node('section','sheet-inventory');
   const heading=node('div','sheet-inventory-heading');
@@ -273,7 +275,7 @@ export function renderAdventureSheetViewV1({
      use.addEventListener('click',()=>onUseItem(item.id,select.value));
      controls.append(use);
      if(!targets.length)controls.append(node('small','',
-       revive?'Aucune créature KO.':'Aucune créature blessée disponible.'));
+       revive?words.agree('Aucune ','Aucun ')+words.one+' KO.':words.agree('Aucune ','Aucun ')+words.one+' '+words.agree('blessée','blessé')+' disponible.'));
      row.append(controls);
     }
     if(item.xpStone&&onUseXpStone){
@@ -340,11 +342,11 @@ export function renderAdventureSheetViewV1({
   content.push(section);
   if(snapshot.storage?.count){
    const reserve=node('section','sheet-storage');
-   reserve.append(node('h3','','Stockage hors combat · '+snapshot.storage.count+' créature(s)'));
+   reserve.append(node('h3','','Stockage hors combat · '+snapshot.storage.count+' '+words.one+'(s)'));
    for(const member of snapshot.storage.members)
     reserve.append(node('p','sheet-storage-member',
      member.name+' · niveau '+member.level+(member.hp===0?' · KO':'')));
-   reserve.append(hint('Ces créatures ne sont pas remplaçantes en combat. Leur transfert vers l’équipe sera configuré séparément.'));
+   reserve.append(hint('Ces '+words.many+' ne sont pas '+words.agree('remplaçantes','remplaçants')+' en combat. Leur transfert vers l’équipe sera configuré séparément.'));
    content.push(reserve);
   }
  }else if(tab==='collection'){
@@ -352,7 +354,7 @@ export function renderAdventureSheetViewV1({
    throw new TypeError('La Collection exige le Bestiaire et la partie officiels');
   const section=node('section','sheet-collection');
   section.append(node('h3','',`Collection · ${collection.ownedCount} / ${collection.totalCount}`),
-   hint('Touche une créature possédée pour ouvrir sa fiche complète du Bestiaire officiel. Les autres restent verrouillées.'));
+   hint('Touche '+words.a+' '+words.agree('possédée','possédé')+' pour ouvrir sa fiche complète du Bestiaire officiel. '+words.agree('Les autres restent verrouillées.','Les autres restent verrouillés.')));
   const grid=node('div','sheet-collection-grid');
   const detailHost=node('section','sheet-collection-detail');
   detailHost.hidden=true;
@@ -365,7 +367,7 @@ export function renderAdventureSheetViewV1({
    tile.dataset.rarity=entry.rarity??'rare';
    tile.setAttribute('aria-label',entry.owned
     ?entry.name+' · '+entry.members.map(m=>'niveau '+m.level).join(', ')
-    :'Créature non possédée : fiche verrouillée');
+    :words.One+' non '+words.agree('possédée','possédé')+' : fiche verrouillée');
    const art=node('span','sheet-collection-art');
    const url=resolveSpeciesPortrait?.(entry.card)??null;
    if(url){

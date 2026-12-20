@@ -36,6 +36,7 @@ import {adventureOwnedCollectionV1} from './adventure-collection-v1.mjs';
 import {publishedCapturePortraitUrlV1,publishedCaptureVisualUrlV1} from './adventure-sheet-visual-v1.mjs';
 import {withPersonalVisualCatalogV1,personalVisualIdsInTransfersV1} from './adventure-personal-visuals-v1.mjs';
 import {createAdventureStarterPickerV1} from './adventure-starter-picker-v1.mjs';
+import {adventureWordsV1,applyAdventureVocabularyV1} from './adventure-vocabulary-v1.mjs';
 import {renderAdventureSheetViewV1} from './adventure-play-sheet-view-v1.mjs';
 import {createAdventureCreatorDraftStoreV1} from './adventure-creator-draft-v1.mjs';
 import {createAdventurePortfolioStoreV1} from './adventure-portfolio-store-v1.mjs';
@@ -513,7 +514,7 @@ async function fetchPublishedBestiary(){
    fetchOfficialAdventureJsonV1('../../../vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json',import.meta.url,crypto.randomUUID(),fetch),
    fetchOfficialAdventureJsonV1('./delivery-manifest.json',import.meta.url,crypto.randomUUID(),fetch)
   ]);
-  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds}=readCaptureUniverseEncounterSourceV1({
+  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds,universeVocabulary}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
   // Creatures drawn with the creator's personal images are published too.
@@ -528,7 +529,9 @@ async function fetchPublishedBestiary(){
    combatSha:delivery.combat.sha,
    statRegistry,creatureTransfers,
    // Creature sheets ticked « Héros jouable » in this universe's editor.
-   heroCreatureIds:heroCreatureIds??[]
+   heroCreatureIds:heroCreatureIds??[],
+   // Composition and words of this universe (editor « Vocabulaire et composition »).
+   universeVocabulary:universeVocabulary??null
   });
  }
  // The preview is an installed PWA: its previous worker may still serve JSON
@@ -685,6 +688,12 @@ function option(value,caption,disabled=false){
 // Playable heroes of the selected own universe: they lead the team and are
 // never offered as starting allies.
 let universeHeroIds=new Set();
+// Words for the universe's companions (« créature » in Monster InvoC).
+let adventureWords=adventureWordsV1(null);
+// « Héros seul » universe with a playable hero: no starting companions.
+function heroAloneActive(){
+ return adventureWords.heroAlone&&published.some(card=>universeHeroIds.has(card.id));
+}
 function eligibleForNewGame(card){
  return !universeHeroIds.has(card.id)&&
   Array.isArray(card.skills)&&card.skills.some(s=>s.state==='ready')&&
@@ -705,6 +714,11 @@ function fillHeroCombatants(){
  if(heroes.some(card=>card.id===previous))picker.value=previous;
  const grid=$('adventure-official-hero-grid');
  if(grid)grid.hidden=selectedUniverseId!==null;
+ // « Héros seul » : the hero fights alone, the companion choice disappears.
+ const alone=heroAloneActive();
+ for(const node of [document.querySelector('label[for="adventure-starter-count"]'),
+  $('adventure-starter-count'),document.querySelector('.adventure-starter-section')])
+  if(node)node.hidden=alone;
  const hint=$('adventure-official-hero-hint');
  if(hint)hint.textContent=selectedUniverseId===null
   ?'Choisis directement parmi les 12 modèles officiels du Labo Exploration, ou utilise un héros personnel déjà enregistré.'
@@ -720,18 +734,18 @@ function selectedHeroCombatantId(){
 function renderStarterReserveSelectors(){
  const count=Number($('adventure-starter-count').value);
  if(!Number.isSafeInteger(count)||count<1||count>6)
-  throw new RangeError('Choisis entre 1 et 6 créatures de départ.');
+  throw new RangeError('Choisis entre 1 et 6 '+adventureWords.many+' de départ.');
  const host=$('adventure-starter-reserve');
  const previous=[...host.querySelectorAll('select')].map(node=>node.value);
  const ready=published.filter(eligibleForNewGame);
  host.replaceChildren();
  for(let i=1;i<count;i++){
   const label=document.createElement('label');
-  label.textContent='Créature '+(i+1)+' (réserve)';
+  label.textContent=adventureWords.One+' '+(i+1)+' (réserve)';
   const choice=document.createElement('select');
   choice.dataset.starterSlot=String(i);
-  choice.setAttribute('aria-label','Créature de départ '+(i+1));
-  choice.append(option('','Choisis une créature publiée…'));
+  choice.setAttribute('aria-label',adventureWords.One+' de départ '+(i+1));
+  choice.append(option('','Choisis '+adventureWords.a+'…'));
   for(const card of published)
    choice.append(option(card.id,card.name,!eligibleForNewGame(card)));
   choice.value=ready.some(card=>card.id===previous[i-1])
@@ -741,12 +755,14 @@ function renderStarterReserveSelectors(){
  starterPicker.renderSlots();
 }
 function getStarterSpeciesIds(heroCombatantId=null){
+ // « Héros seul » : the playable hero is the whole starting team.
+ if(heroCombatantId!==null&&heroAloneActive())return [heroCombatantId];
  const chosen=[$('adventure-starter').value,
   ...[...$('adventure-starter-reserve').querySelectorAll('[data-starter-slot]')]
    .map(select=>select.value)];
  if(chosen.length!==Number($('adventure-starter-count').value)||
     chosen.length<1||chosen.length>6)
-  throw new RangeError('Choix de créatures de départ incomplet.');
+  throw new RangeError('Choix de '+adventureWords.many+' de départ incomplet.');
  for(const id of chosen)
   if(!published.some(card=>card.id===id&&eligibleForNewGame(card)))
    throw new RangeError('Sélectionne une créature publiée et jouable pour chaque emplacement.');
@@ -781,7 +797,7 @@ function fillPublicSpecies(){
  text($('adventure-bestiary-count'),published.length+' créature(s) dans le Bestiaire · '+
   allowed+' avec au moins une capacité utilisable');
  starters.disabled=enemies.disabled=drops.disabled=published.length===0;
- $('adventure-create').disabled=allowed===0;
+ $('adventure-create').disabled=allowed===0&&!heroAloneActive();
  if(allowed)starters.value=published.some(card=>card.id===previousStarter&&eligibleForNewGame(card))
   ?previousStarter:published.find(eligibleForNewGame).id;
  renderStarterReserveSelectors();
@@ -1901,6 +1917,7 @@ function renderPlayingSheet(){
  renderAdventureSheetViewV1({
   host:$('adventure-sheet-content'),snapshot,tab:currentSheetTab,
   portraitUrl,heroVisual:currentHeroVisual,collection,universeId:selectedUniverseId,
+  words:adventureWords,
   resolveSpeciesPortrait:card=>publishedCapturePortraitUrlV1({card,moduleUrl:import.meta.url}),
   resolveCombatIcon:asset=>publishedCaptureVisualUrlV1({asset,moduleUrl:import.meta.url}),
   onOpenOwnedCreature:instanceId=>{
@@ -2388,6 +2405,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  const starterIds=getStarterSpeciesIds(heroCombatantId);
  const state=createAdventureSessionV1({
   bestiaryCards:published,starterId:starterIds[0],starterIds,heroCombatantId,
+  heroAlone:heroCombatantId!==null&&starterIds.length===1,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
@@ -3280,6 +3298,8 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   adventurePerf('boot after official bestiary');
   published=official.cards;officialCombatSha=official.combatSha;
   universeHeroIds=new Set(official.heroCreatureIds??[]);
+  adventureWords=adventureWordsV1(official.universeVocabulary??null);
+  applyAdventureVocabularyV1(document,adventureWords);
   if(isMerchantPreview){
    if(window.parent===window||!/^[a-z0-9][a-z0-9_:.-]{0,129}$/i.test(merchantPreviewId)||
       !/^[a-f0-9-]{36}$/i.test(merchantPreviewNonce??''))

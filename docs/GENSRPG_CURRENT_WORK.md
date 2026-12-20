@@ -137,7 +137,7 @@
 - Capture (candidat fa288242, Combat 03c84ebc #486, Exploration 7a836aa0 #703) : jusqu'à 7 combattants par camp à l'écran. Réglage d'univers « Combattants à l'écran » (défaut 4 en tour par tour, 1 en temps réel) ; l'aventure aligne ce nombre, chaque emplacement garde sa réserve ; Tester de l'éditeur 1 à 6 par camp, combats déséquilibrés (4 contre 1). Empreintes mises à jour par blob Git.
 - Capture (candidat 65c96e5c, Combat 51f6f007 #487) : les bonus et malus de Vitesse en combat (statuts temporaires, ex. Vent arrière) raccourcissent aussi la recharge des compétences (-0,1 % par point), en plus des points de base.
 - Capture (candidat ba29763a, Combat ff5414fd #488) : réparation « Combat indisponible : Native embedded battle requires official Lab BattleFormat ». Le combat intégré accepte 1 à 7 combattants par camp (camps inégaux compris), au lieu de 1c1 ou 2c2 seulement.
-- Capture (candidat c11f8e93, Combat 7c04b6af #490) : vocabulaire et composition par univers. Bloc « Vocabulaire et composition de cet univers » dans l’éditeur (Héros + créatures / Héros + alliés / Héros seul, mots singulier, pluriel, accord) ; la nouvelle partie et la fiche en jeu utilisent ces mots ; « Héros seul » part avec le seul héros jouable. Monster InvoC inchangé.
+- Capture (candidat 77d36403, Combat 8c60248b #490 + #492, avec #491 équipe à droite) : vocabulaire et composition par univers. Bloc « Vocabulaire et composition de cet univers » dans l’éditeur (Héros + créatures / Héros + alliés / Héros seul, mots singulier, pluriel, accord) ; la nouvelle partie et la fiche en jeu utilisent ces mots ; « Héros seul » part avec le seul héros jouable. Monster InvoC inchangé.
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

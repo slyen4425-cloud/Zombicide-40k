@@ -1,3 +1,6 @@
+# 2026-12-20 — PWA : prévisualisation globale des sprites de compétences (NON GREEN)
+- Source Capture #915, candidat 7dc58caf4 sur le pin public 99547c1d ; Combat #494 da4014a3, CI main 50686878698 à certifier. Deux fichiers UI Combat modifiés, transport exact vérifié par empreinte. Exploration, visuels, gameplay et sauvegardes inchangés. Publication uniquement après certification source, CI publisher, budget et preuve HTTPS ; recette visuelle des anciens FX et imports personnels à faire.
+
 # 2026-12-19 — PWA : images personnelles durables dans l'éditeur Capture (NON GREEN)
 - Demande auteur (chantier A, univers n°2) : une image importée dans l'éditeur Créatures / Capacités reste disponible après rechargement, dans tous les univers de l'appareil. Combat #477 + #478 (correctif du smoke « channel mine » rouge sur 8a5758ba) : main cfe39d62 (Laboratory CI 50484165232). Candidat Capture 40c13b717d1bee4db5bce1b0ef342a6b46afb730 sur claude/capture-candidate-xz54zs, empilé sur 77c65a44 (#890) ; inclut aussi le commit « images chargées seulement quand elles s'affichent » du fil vitesse de chargement (index.html, adventure-app-v1.mjs). Exploration 4fa4a9e2 inchangée. Hors périmètre : combat réel lancé depuis l'aventure (raccord Exploration, accord auteur attendu) et fichier « pack d'univers ».
 

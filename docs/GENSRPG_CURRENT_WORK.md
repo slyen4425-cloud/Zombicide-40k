@@ -135,6 +135,7 @@
 - Capture (candidat 91cf2977, Exploration 85d15965 #700) : Monster InvoC ne propose plus les mondes des autres univers (ex. le monde d'un pack importé).
 - Capture (candidat 315ec9ad, Combat 24cd8869 #484 + #485, Exploration d9f42c26 #701 + #702) : Vitesse = -0,25 % de temps de charge et -0,1 % de recharge des compétences par point (champ « Réduction recharge % / point » éditable par univers ; les univers restés sur l'ancien défaut 1 % sont mis à niveau). L'éditeur de carte est bloqué sur téléphone (jouer reste possible). Ressource « Mana » (#485, autre fil). Empreintes mises à jour par blob Git.
 - Capture (candidat fa288242, Combat 03c84ebc #486, Exploration 7a836aa0 #703) : jusqu'à 7 combattants par camp à l'écran. Réglage d'univers « Combattants à l'écran » (défaut 4 en tour par tour, 1 en temps réel) ; l'aventure aligne ce nombre, chaque emplacement garde sa réserve ; Tester de l'éditeur 1 à 6 par camp, combats déséquilibrés (4 contre 1). Empreintes mises à jour par blob Git.
+- Capture (candidat 65c96e5c, Combat 51f6f007 #487) : les bonus et malus de Vitesse en combat (statuts temporaires, ex. Vent arrière) raccourcissent aussi la recharge des compétences (-0,1 % par point), en plus des points de base.
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

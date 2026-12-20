@@ -766,29 +766,16 @@ test('one-origin nested Pages URL renders real Capture/Combat/2.5D and leaves ro
   await page.locator('[data-capture-v2-view="builder"]').tap();
   const frame=page.locator('#gensCaptureV2Root iframe');
   assert.ok((await frame.getAttribute('src')).includes(scope+'vendor/exploration-lab/sculpt-lab.html'));
+  // Author decision 20 December 2026: map creation is too complicated on a
+  // phone. In this phone landscape context (932×430, touch) the map editor
+  // must show its lock instead of the editing tools; Jouer stays available and
+  // its real 2.5D rendering is proven by the play tests of this file.
   const sculpt=page.frameLocator('#gensCaptureV2Root iframe');
-  const canvas=sculpt.locator('#sculpt-canvas');
-  await canvas.waitFor({timeout:25000});
-  await canvas.evaluate(async c=>{
-   for(let i=0;i<75;i++){
-    if(typeof window.__sculptLabProbe==='function'&&c.width>300&&c.height>150)return;
-    await new Promise(resolve=>setTimeout(resolve,300));
-   }
-   throw Error('Official Exploration 2.5D did not initialize');
-  });
-  const img=PNG.sync.read(await canvas.screenshot({animations:'disabled',timeout:30000}));
-  const colors=new Set();
-  for(let y=1;y<=8;y++)for(let x=1;x<=8;x++){
-   const i=(Math.floor(img.height*y/9)*img.width+Math.floor(img.width*x/9))*4;
-   colors.add([img.data[i],img.data[i+1],img.data[i+2]].join(','));
-  }
-  assert.ok(colors.size>=4,'2.5D map must paint varied real terrain, not fake black canvas');
-  const tester=sculpt.locator('#navigation-toggle');
-  await tester.tap();
-  await sculpt.locator('#navigation-stick:visible').waitFor({timeout:8000});
-  assert.equal(await tester.getAttribute('aria-pressed'),'true');
-  await tester.tap();
-  assert.equal(await tester.getAttribute('aria-pressed'),'false');
+  const lock=sculpt.locator('#sculpt-phone-editor-lock');
+  await lock.waitFor({state:'visible',timeout:25000});
+  assert.match(await lock.innerText(),/Éditeur de carte réservé au PC/);
+  assert.match(await lock.innerText(),/restent jouables sur téléphone/);
+  const colors=new Set(['phone-editor-locked']);
   const rootHtml=await page.request.get(base+'/index.html',{maxRetries:2});
   assert.equal(rootHtml.status(),200);
   assert.doesNotMatch(await rootHtml.text(),

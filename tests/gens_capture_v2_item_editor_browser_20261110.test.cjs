@@ -491,8 +491,9 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   await mapLock.waitFor({state:'visible',timeout:15000});
   await page.setViewportSize({width:1280,height:900});
   await mapLock.waitFor({state:'hidden',timeout:15000});
-  await builder.locator('#mode-objects').tap();
-  await builder.locator('#actor-open').tap();
+  const characters=builder.locator('#mode-characters');
+  if(await characters.getAttribute('aria-pressed')!=='true')await characters.tap();
+  assert.equal(await characters.getAttribute('aria-pressed'),'true');
   const chooseNpc=async()=>{
    await builder.locator('#actor-npc-library-open').tap();
    await builder.locator('#actor-npc-gallery button').filter({hasText:'Marchand intégré témoin'}).tap();

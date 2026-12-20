@@ -143,6 +143,10 @@ const target='https://html-preview.github.io/?url=https://github.com/'+repo+'/bl
     await page.locator('#gensCaptureV2Root [data-capture-v2-view="builder"]').click();
     const sculpt=page.frameLocator('#gensCaptureV2Root iframe').locator('#sculpt-canvas');
     await sculpt.waitFor({state:'visible',timeout:30000});
+    const phoneLock=page.frameLocator('#gensCaptureV2Root iframe').locator('#sculpt-phone-editor-lock');
+    await phoneLock.waitFor({state:'visible',timeout:30000});
+    await page.setViewportSize({width:1280,height:900});
+    await phoneLock.waitFor({state:'hidden',timeout:15000});
     // The official sculpt renderer draws real cross-origin art. A legitimately
     // tainted canvas cannot be inspected with getImageData; that is a browser
     // security feature, not a failed terrain draw. Screenshot the actual
@@ -182,13 +186,16 @@ const target='https://html-preview.github.io/?url=https://github.com/'+repo+'/bl
       'REAL sculpt scene screenshot must show painted terrain pixels: '+
       JSON.stringify({paint,pageErrors:pageErrors.slice(-16),
         failedRequests:failedRequests.slice(-12),badResponses:badResponses.slice(-16)}));
-    // Phone portrait/landscape: native UI must occupy the full available viewport.
+    // Phone portrait/landscape: the locked native editor still fills the viewport.
+    await page.setViewportSize({width:932,height:430});
+    await phoneLock.waitFor({state:'visible',timeout:15000});
     assert.equal(await page.locator('#gensCaptureV2Root > nav').isVisible(),false);
     assert.equal(await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').isVisible(),true);
     const landscape=await page.locator('#gensCaptureV2Root iframe').boundingBox();
     assert.ok(landscape.width>=925 && landscape.height>=422,
       'Lab must fill landscape viewport');
     await page.setViewportSize({width:412,height:915});
+    await phoneLock.waitFor({state:'visible',timeout:15000});
     const portrait=await page.locator('#gensCaptureV2Root iframe').boundingBox();
     assert.ok(portrait.width>=407 && portrait.height>=903,
       'Lab must fill portrait viewport without eight hub controls');

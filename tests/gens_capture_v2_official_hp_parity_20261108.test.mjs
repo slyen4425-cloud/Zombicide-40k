@@ -123,14 +123,14 @@ test('spent points update the real sheet, saved wallet, native encounter fighter
   assert.equal(stats.health.baseValue,fighter.maxHp);
   assert.equal(stats.health.gainedGameHp,fighter.maxHp-base.maxHp);
   assert.equal(fighter.maxHp,projectCaptureEncounterMaxHpV1((base.statValuesById.health??0)+points,.25));
-  assert.equal(fighter.damagePctByChannel.earth-(base.damagePctByChannel.earth??0),points);
-  assert.ok(Math.abs(fighter.resistancePctByChannel.earth-(base.resistancePctByChannel.earth??0)-points)<1e-8);
-  assert.ok(Math.abs(fighter.chargeTimeModifierPct-base.chargeTimeModifierPct+points)<1e-8);
+  assert.equal(fighter.damagePctByChannel.earth-(base.damagePctByChannel.earth??0),points*.5);
+  assert.ok(Math.abs(fighter.resistancePctByChannel.earth-(base.resistancePctByChannel.earth??0)-points*.25)<1e-8);
+  assert.ok(Math.abs(fighter.chargeTimeModifierPct-base.chargeTimeModifierPct+points*.25)<1e-8);
   assert.ok(Math.abs(fighter.damageReductionPct-base.damageReductionPct-points*.2)<1e-8);
   assert.equal(damage(result.state,'local-1','opponent-1','earth').damageBonusPct-
-   damage(zero.state,'local-1','opponent-1','earth').damageBonusPct,points);
+   damage(zero.state,'local-1','opponent-1','earth').damageBonusPct,points*.5);
   assert.equal(damage(result.state,'opponent-1','local-1','earth').resistancePct-
-   damage(zero.state,'opponent-1','local-1','earth').resistancePct,points);
+   damage(zero.state,'opponent-1','local-1','earth').resistancePct,points*.25);
   const oldHit=damage(zero.state,'opponent-1','local-1','fire');
   const newHit=damage(result.state,'opponent-1','local-1','fire');
   assert.ok(newHit.damageReductionPct>=oldHit.damageReductionPct);
@@ -170,11 +170,11 @@ test('owned Adventure sheet consumes real Combat skill and resistance projection
  const grown=snapshot(persisted,'gemmor-b').creature;
  assert.equal(grown.skills.length,5);
  assert.equal(grown.skills[0].name,first.skills[0].name);
- assert.match(first.skills[0].explanation.sentences.join(' '),/17,25 dégâts de Nature/);
- assert.match(grown.skills[0].explanation.sentences.join(' '),/23,25 dégâts de Nature/);
+ assert.match(first.skills[0].explanation.sentences.join(' '),/16,13 dégâts de Nature/);
+ assert.match(grown.skills[0].explanation.sentences.join(' '),/19,13 dégâts de Nature/);
  const earth=grown.resistances.find(r=>r.element==='earth');
- assert.equal(earth.baseAmount,35);assert.equal(earth.statBonus,55);assert.equal(earth.amount,90);
- assert.equal(grown.resistances.find(r=>r.element==='nature').amount,55);
+ assert.equal(earth.baseAmount,35);assert.equal(earth.statBonus,13.75);assert.equal(earth.amount,48.75);
+ assert.equal(grown.resistances.find(r=>r.element==='nature').amount,13.75);
  assert.deepEqual(snapshot(persisted,'gemmor-a').creature.skills,first.skills);
  assert.deepEqual(snapshot(persisted,'gemmor-a').creature.resistances,first.resistances);
  assert.equal(JSON.stringify(baseCard),before);

@@ -28,7 +28,7 @@ test('Monster InvoC garde « créature », un univers peut dire « allié »',()
  assert.equal(def.a,'une créature');assert.equal(def.the,'la créature');
  assert.equal(def.agree('active','actif'),'active');
  const ally=adventureWordsV1({composition:'allies',singular:'Allié',plural:'Alliés',feminine:false});
- assert.equal(ally.count(2),'2 alliés');assert.equal(ally.the,'l’allié');assert.equal(ally.Many,'Alliés');
+ assert.equal(ally.count(2),'2 alliés');assert.equal(ally.ofMany,'d’alliés');assert.equal(def.ofMany,'de créatures');assert.equal(ally.the,'l’allié');assert.equal(ally.Many,'Alliés');
  assert.equal(adventureWordsV1({composition:'hero-only',singular:'Héros',plural:'Héros',feminine:false}).heroAlone,true);
 });
 

@@ -762,7 +762,7 @@ function getStarterSpeciesIds(heroCombatantId=null){
    .map(select=>select.value)];
  if(chosen.length!==Number($('adventure-starter-count').value)||
     chosen.length<1||chosen.length>6)
-  throw new RangeError('Choix de '+adventureWords.many+' de départ incomplet.');
+  throw new RangeError('Choix '+adventureWords.ofMany+' de départ incomplet.');
  for(const id of chosen)
   if(!published.some(card=>card.id===id&&eligibleForNewGame(card)))
    throw new RangeError('Sélectionne une créature publiée et jouable pour chaque emplacement.');
@@ -794,7 +794,7 @@ function fillPublicSpecies(){
  if(itemEditorView==='drops'&&drops.value)filter.value=drops.value;
  $('adventure-item-defaults').disabled=!published.length;
  const allowed=published.filter(eligibleForNewGame).length;
- text($('adventure-bestiary-count'),published.length+' créature(s) dans le Bestiaire · '+
+ text($('adventure-bestiary-count'),adventureWords.count(published.length)+' dans le Bestiaire · '+
   allowed+' avec au moins une capacité utilisable');
  starters.disabled=enemies.disabled=drops.disabled=published.length===0;
  $('adventure-create').disabled=allowed===0&&!heroAloneActive();
@@ -1150,7 +1150,7 @@ function renderPortfolioOptions(){
   const note=document.createElement('small');
   const updated=Date.parse(entry.updatedAt);
   note.textContent=(entry.status==='playing'?'En cours':entry.status==='finished'?'Terminée':'Prête')+
-   (entry.partySize?' · '+entry.partySize+' créature(s) · niv. '+entry.level:' · Aucune créature')+
+   (entry.partySize?' · '+adventureWords.count(entry.partySize)+' · niv. '+entry.level:' · '+adventureWords.agree('Aucune ','Aucun ')+adventureWords.one)+
    (Number.isFinite(updated)?' · '+new Date(updated).toLocaleDateString('fr-FR'):'');
   content.append(title,note);row.append(content);
   row.addEventListener('click',()=>{
@@ -1311,7 +1311,7 @@ function renderPartyActiveChoices(){
  const current=store?.load();
  select.replaceChildren();
  if(!current?.party.active){
-  select.append(option('',current?'Aucune créature possédée.':'Crée une partie pour choisir une créature.'));
+  select.append(option('',current?adventureWords.agree('Aucune ','Aucun ')+adventureWords.one+' '+adventureWords.agree('possédée','possédé')+'.':'Crée une partie pour choisir '+adventureWords.a+'.'));
   select.disabled=true;$('adventure-select-active').disabled=true;
   return;
  }
@@ -1384,8 +1384,8 @@ function showSave(){
   const reward=state.lastAward;
   text($('adventure-save-summary'),
    activeSaveTitle(state)+
-   (a?' · '+(card?.name??a.speciesId)+' · niveau '+a.level+' · '+(1+(state.party.reserve?.length??0))+
-    ' créature(s) · '+a.xp+' XP':' · Aucune créature possédée')+' · '+state.inventory.currency+' '+
+   (a?' · '+(card?.name??a.speciesId)+' · niveau '+a.level+' · '+adventureWords.count(1+(state.party.reserve?.length??0))+
+    ' · '+a.xp+' XP':' · '+adventureWords.agree('Aucune ','Aucun ')+adventureWords.one+' '+adventureWords.agree('possédée','possédé'))+' · '+state.inventory.currency+' '+
    (state.rules.economy?.currency.plural??'pièces')+
    (a?.hp===0?' · KO : 0 PV, soins ou réanimation nécessaires':'')+
    (state.rules.heroProgression?.enabled===true
@@ -2092,7 +2092,7 @@ async function performPlayingFragmentAction({kind,speciesId,instanceId=null,quan
   const summary=kind==='summon'
    ?'Créature invoquée au niveau '+receipt.creature.level+
      (receipt.destination==='storage'?' et placée dans le stockage hors combat.':'.')
-   :'+'+receipt.xpGained+' XP enregistrée(s) sur la créature sélectionnée.';
+   :'+'+receipt.xpGained+' XP enregistrée(s) sur '+adventureWords.the+' '+adventureWords.agree('sélectionnée','sélectionné')+'.';
   text($('adventure-sheet-status'),summary+(refreshWarning
    ?' Sauvegarde effectuée, mais synchronisation Exploration à vérifier : '+refreshWarning:''));
   $('adventure-sheet-status').dataset.error=String(Boolean(refreshWarning));
@@ -2873,7 +2873,7 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    document.querySelector('[data-adventure-app]').hidden=false;
    showSave();
    stateMessage(session.party.active===null
-    ?'Partie terminée : tu ne possèdes plus aucune créature.'
+    ?'Partie terminée : tu ne possèdes plus '+adventureWords.agree('aucune ','aucun ')+adventureWords.one+'.'
     :'Défaite : partie terminée selon la règle du créateur. Sélectionne ou crée une autre sauvegarde.');
   }
  });

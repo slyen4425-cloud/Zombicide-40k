@@ -342,7 +342,7 @@ export function renderAdventureSheetViewV1({
   content.push(section);
   if(snapshot.storage?.count){
    const reserve=node('section','sheet-storage');
-   reserve.append(node('h3','','Stockage hors combat · '+snapshot.storage.count+' '+words.one+'(s)'));
+   reserve.append(node('h3','','Stockage hors combat · '+words.count(snapshot.storage.count)));
    for(const member of snapshot.storage.members)
     reserve.append(node('p','sheet-storage-member',
      member.name+' · niveau '+member.level+(member.hp===0?' · KO':'')));

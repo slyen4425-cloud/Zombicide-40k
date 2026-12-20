@@ -8,7 +8,7 @@ const MONSTER_INVOC_VOCABULARY_V1=Object.freeze({
 
 const lowerFirst=text=>text.charAt(0).toLocaleLowerCase('fr')+text.slice(1);
 const upperFirst=text=>text.charAt(0).toLocaleUpperCase('fr')+text.slice(1);
-const startsWithVowel=text=>/^[aeiouyhàâäéèêëîïôöùûü]/i.test(text);
+const startsWithVowel=text=>/^[aeiouyàâäéèêëîïôöùûü]/i.test(text); // « h » left out: « de héros »
 
 export function adventureWordsV1(vocabulary=null){
  const v=vocabulary??MONSTER_INVOC_VOCABULARY_V1;
@@ -23,7 +23,9 @@ export function adventureWordsV1(vocabulary=null){
   the:(startsWithVowel(one)?'l’':f?'la ':'le ')+one,
   // agreement of a following adjective: « active » / « actif »
   agree:(feminine,masculine)=>f?feminine:masculine,
-  count:n=>n+' '+(n>1?many:one)
+  count:n=>n+' '+(n>1?many:one),
+  // « de créatures » / « d’alliés »
+  ofMany:(startsWithVowel(many)?'d’':'de ')+many
  });
 }
 
@@ -33,10 +35,10 @@ export function applyAdventureVocabularyV1(document,words){
  const $=id=>document.getElementById(id);
  const set=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text;};
  const w=words;
- set(document.querySelector('label[for="adventure-starter-count"]'),'Nombre de '+w.many+' de départ');
+ set(document.querySelector('label[for="adventure-starter-count"]'),'Nombre '+w.ofMany+' de départ');
  const count=$('adventure-starter-count');
  if(count){
-  count.setAttribute('aria-label','Nombre de '+w.many+' au début de l\'aventure');
+  count.setAttribute('aria-label','Nombre '+w.ofMany+' au début de l\'aventure');
   for(const option of count.options)set(option,w.count(Number(option.value)));
  }
  set(document.querySelector('#adventure-team-heading+.hint'),

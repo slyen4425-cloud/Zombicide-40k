@@ -132,6 +132,7 @@
 - Capture (candidat 6957c55d, Combat e8b851b2 #480, Exploration 9c528329 #698) : combat « tour par tour cadencé » (style ATB) : une décision par tour (1 tour = 2 s de combat), « Passer le tour », recharges et durées d'effets affichées en tours (combat, Bestiaire, aide de l'éditeur), camps plus écartés et visibles sur téléphone. Inclut le préchargement de toutes les zones voisines (Exploration #698).
 - Capture (candidat 96d0a221, Combat ac913fd7 #481 + #482, Exploration a44decc5 #699) : héros jouable dans les univers perso. Une créature cochée « Héros jouable (mène l'équipe) » dans l'éditeur est proposée à la nouvelle partie à la place des héros Monster Capture ; elle mène l'équipe (héros + 6 alliés, 7 au plus).
 - Capture (candidat c7b7f893, Combat 42d2621e #483) : indicateur d'équilibrage en temps réel dans l'éditeur de créature (bloc « Équilibrage », badge flottant). La base est la moyenne des créatures déjà créées dans l'univers ouvert. Empreintes `src/ui/capture-editor-human-v2.js` 26f33c07 → 0b55c291 et `src/ui/combat-2v2-test-ui.js` 62c59a1d → 3db62bc9 (jeton de cache).
+- Capture (candidat 91cf2977, Exploration 85d15965 #700) : Monster InvoC ne propose plus les mondes des autres univers (ex. le monde d'un pack importé).
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

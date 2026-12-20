@@ -1,0 +1,70 @@
+name: New sprite — inventaire sans publication
+on:
+  push:
+    branches: [work/new-sprite-intake-20261220]
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - name: Inspect archive contents, licenses and duplicates
+        shell: bash
+        run: |
+          python - <<'PY'
+          import collections, hashlib, io, json, os, pathlib, stat, urllib.request, zipfile
+          from PIL import Image
+          assets = [["BattleFXFree.zip",1009313,"ab59a829ff06e2e71935975d563d009d3999beddde27a6b2dcf08800e54c9b84"],["DarkMagicFXFree.zip",1004974,"1678751904004828b7e8dc5ea46aa9237872699cecc5b8b8ca8bf76aebb1390f"],["ElementalMagicFXFree.zip",938922,"8c1c8f33b89b8b9333024af796a6dfecdb2dbdcf0f7352df89da0e24081b69f3"],["Elemental_Magic_VFX_LITE.zip",3928993,"670e3bb7a2b0d1ff04b32d46632f03d8c6e26d06d36d7bfa6d6f49231366e7b1"],["Fantasy.Props.MegaKit.Standard.zip",150213360,"8b6f7e806d222e585478f0e1bdc6b271bbc7bc6f84dd6af8ca703a7c64f0cb1e"],["new_sprite.zip",22999077,"6f864588ad54c281188ecb543bbe283f404855c25881ec9b4231cf34c915fe4e"],["Spell_VFX_Free_2.zip",863541,"b5b9dbdcd74808cb01494779a1af3854d05bb16a8d9b88e8a8e29a27cb85319d"]]
+          root = 'https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/New_sprite/'
+          Image.MAX_IMAGE_PIXELS = 100_000_000
+          seen = collections.defaultdict(list)
+          reports=[]
+          for name, size, digest in assets:
+              with urllib.request.urlopen(root+name, timeout=180) as response:
+                  data=response.read(size+1)
+              assert len(data)==size and hashlib.sha256(data).hexdigest()==digest, name
+              report={'archive': name, 'sha256':digest, 'files':[], 'licenses':[]}
+              with zipfile.ZipFile(io.BytesIO(data)) as z:
+                  entries=z.infolist()
+                  assert len(entries)<50000 and sum(e.file_size for e in entries)<4*1024**3, name
+                  for e in entries:
+                      p=pathlib.PurePosixPath(e.filename)
+                      assert not p.is_absolute() and '..' not in p.parts and not stat.S_ISLNK(e.external_attr>>16), e.filename
+                      if e.is_dir(): continue
+                      assert e.file_size<512*1024**2
+                      d=z.read(e)
+                      h=hashlib.sha256(d).hexdigest()
+                      f={'path':e.filename,'bytes':len(d),'sha256':h}
+                      if len(d): seen[h].append(name+'/'+e.filename)
+                      if p.suffix.lower() in ('.png','.webp','.gif','.jpg','.jpeg','.bmp','.tga'):
+                          try:
+                              with Image.open(io.BytesIO(d)) as im:
+                                  f.update(width=im.width,height=im.height,frames=getattr(im,'n_frames',1),alpha=im.convert('RGBA').getchannel('A').getextrema()[0]<255)
+                          except Exception as exc: f['image_error']=str(exc)
+                      low=p.name.lower()
+                      if any(k in low for k in ('license','licence','readme','copyright','terms','credits','attribution')) and len(d)<128000:
+                          entry={'path':e.filename,'text':d.decode('utf-8',errors='replace')[:24000]}
+                          report['licenses'].append(entry)
+                      report['files'].append(f)
+              counts=collections.Counter(pathlib.PurePosixPath(f['path']).suffix.lower() for f in report['files'])
+              print('ARCHIVE',name,'FILES',len(report['files']),'TYPES',json.dumps(counts),flush=True)
+              for l in report['licenses']: print('LICENSE',json.dumps(l,ensure_ascii=False),flush=True)
+              for f in report['files']:
+                  if len(report['files'])<300 or name=='new_sprite.zip': print('MEMBER',json.dumps(f,ensure_ascii=False),flush=True)
+              reports.append(report)
+          dupes=[paths for paths in seen.values() if len(paths)>1]
+          print('DUPLICATE_GROUPS',len(dupes),flush=True)
+          for paths in dupes[:30]: print('DUPLICATES',json.dumps(paths,ensure_ascii=False),flush=True)
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'new-sprite-inventory.json'
+          out.write_text(json.dumps({'archives':reports,'duplicates':dupes},ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: new-sprite-inventory
+          path: ${{ runner.temp }}/new-sprite-inventory.json
+          retention-days: 7

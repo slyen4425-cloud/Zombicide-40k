@@ -705,6 +705,10 @@ function fillHeroCombatants(){
  if(heroes.some(card=>card.id===previous))picker.value=previous;
  const grid=$('adventure-official-hero-grid');
  if(grid)grid.hidden=selectedUniverseId!==null;
+ const hint=$('adventure-official-hero-hint');
+ if(hint)hint.textContent=selectedUniverseId===null
+  ?'Choisis directement parmi les 12 modèles officiels du Labo Exploration, ou utilise un héros personnel déjà enregistré.'
+  :'Apparence sur la carte : un héros personnel enregistré, sinon l’apparence par défaut.';
 }
 function selectedHeroCombatantId(){
  const field=$('adventure-hero-combatant-field');
@@ -759,7 +763,9 @@ function fillPublicSpecies(){
  enemies.replaceChildren();drops.replaceChildren();fragmentSpecies.replaceChildren();
  for(const card of published){
   const playable=eligibleForNewGame(card);
-  starters.append(option(card.id,card.name+(playable?'':' · capacité non prête'),!playable));
+  // A playable hero leads the team from its own picker, never as an ally.
+  if(!universeHeroIds.has(card.id))
+   starters.append(option(card.id,card.name+(playable?'':' · capacité non prête'),!playable));
   enemies.append(option(card.id,card.name));
   drops.append(option(card.id,card.name));
   fragmentSpecies.append(option(card.id,card.name));

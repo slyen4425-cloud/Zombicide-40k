@@ -1,0 +1,29 @@
+name: Publish verified Vinish FX sheets
+on:
+  push:
+    branches: [work/new-sprite-intake-20261220]
+    paths: [.github/workflows/release-vinish-fx-v1.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          curl -fsSL https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/New_sprite/new_sprite.zip -o fx.zip
+          echo "6f864588ad54c281188ecb543bbe283f404855c25881ec9b4231cf34c915fe4e  fx.zip" | sha256sum -c -
+          mkdir sheets
+          python - <<'PY'
+          import zipfile,pathlib,re
+          with zipfile.ZipFile('fx.zip') as z:
+              for p in z.namelist():
+                  if p.endswith('/'): continue
+                  assert re.fullmatch(r'new_sprite/[a-z0-9_]+_sheet_1024[.]png',p)
+                  pathlib.Path('sheets',p.split('/')[-1]).write_bytes(z.read(p))
+          assert len(list(pathlib.Path('sheets').glob('*.png')))==51
+          PY
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create vinish-fx-grid-v1 sheets/*.png --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest=false --title "GensRPG · 51 effets animés 8×8" --notes "VFX by vinish.dev (https://vinish.dev/free-vfx), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). 51 PNG originaux inchangés, extraits de New_sprite."

@@ -39,7 +39,7 @@ test('the published preparation offers 1–6 real starter creatures without rest
  assert.match(html,/id="adventure-starter-reserve"/);
  assert.match(html,/id="adventure-active-creature"/);
  assert.match(html,/id="adventure-select-active"/);
- assert.match(app,/getStarterSpeciesIds\(\)/);
+ assert.match(app,/getStarterSpeciesIds\((?:heroCombatantId)?\)/);
  assert.match(app,/chooseAdventureActiveCreatureV1\(/);
  assert.match(contract,/reserveInstanceIds/);
  assert.match(contract,/new Set\(instanceIds\)\.size!==instanceIds\.length/);

@@ -45,10 +45,14 @@
   let selectedUniverse=null,universePanel=null,universeUi=null,universeLoadEpoch=0;
   let creatorPanel=null,creatorOwner=null,creatorPromise=null;
   let nativeLoading=null,detachNativeEditorAudio=null;
+  const NATIVE_LOADING_PATIENCE_MS=15000;
+  const loadingTimer=(callback,ms)=>typeof root.setTimeout==='function'?root.setTimeout(callback,ms):0;
+  const clearLoadingTimer=id=>{if(id&&typeof root.clearTimeout==='function')root.clearTimeout(id);};
   const officialLoadingArt=new URL('vendor/combat-lab/assets/library/capture/file_0000000089ec81f4a7bdfd03220f487c.png',base).href;
   function dismissNativeLoading(){
     if(!nativeLoading)return;
     const previous=nativeLoading;nativeLoading=null;
+    clearLoadingTimer(previous.watchdog);
     previous.crossfade?.dispose();
     for(const url of previous.urls)root.URL.revokeObjectURL(url);
     previous.overlay.remove();
@@ -105,10 +109,44 @@
     message.textContent='Chargement · '+label;
     overlay.append(message);
     stage.append(overlay);
-    const state={overlay,urls:[],crossfade:null};
+    const state={overlay,urls:[],crossfade:null,watchdog:0};
     nativeLoading=state;
     host.dataset.nativeLoading='true';
     void decorateNativeLoading(state);
+    // Filet de chargement (20 décembre 2026) : une page native qui ne finit
+    // jamais de se charger (connexion figée, fichier perdu) ne bloque plus
+    // l'écran. Après NATIVE_LOADING_PATIENCE_MS, ou après une erreur, le
+    // masque propose « Réessayer » (recharge la même page) et « Retour ».
+    // Aucune sauvegarde n'est touchée : seule la page native est rechargée.
+    let recovery=null;
+    const armWatchdog=()=>{
+      clearLoadingTimer(state.watchdog);
+      state.watchdog=loadingTimer(()=>offerRecovery(
+        'Le chargement de « '+label+' » prend plus de temps que prévu.'),NATIVE_LOADING_PATIENCE_MS);
+    };
+    const offerRecovery=text=>{
+      if(nativeLoading!==state)return;
+      message.textContent=text;
+      if(recovery){recovery.hidden=false;return;}
+      recovery=root.document.createElement('div');
+      recovery.className='gensCaptureV2LoadingRecovery';
+      const retry=root.document.createElement('button');
+      retry.type='button';retry.textContent='↻ Réessayer';
+      retry.addEventListener('click',()=>{
+        if(nativeLoading!==state)return;
+        recovery.hidden=true;
+        message.textContent='Chargement · '+label;
+        armWatchdog();
+        // Re-setting src always navigates again, even to the same URL.
+        nativeFrame.src=nativeFrame.src;
+      });
+      const back=root.document.createElement('button');
+      back.type='button';back.textContent='← Retour';
+      back.addEventListener('click',()=>{if(nativeLoading===state)home();});
+      recovery.append(retry,back);
+      overlay.append(recovery);
+    };
+    armWatchdog();
     // Lab documents are not reconstructed by Capture: their own iframe load
     // completes the Shell transition after the browser has painted twice.
     nativeFrame.addEventListener('load',()=>{
@@ -122,8 +160,8 @@
     },{once:true});
     nativeFrame.addEventListener('error',()=>{
       if(nativeLoading===state){
-        message.textContent='Chargement indisponible · '+label;
         state.crossfade?.dispose();state.crossfade=null;
+        offerRecovery('Chargement indisponible · '+label);
       }
     },{once:true});
   }

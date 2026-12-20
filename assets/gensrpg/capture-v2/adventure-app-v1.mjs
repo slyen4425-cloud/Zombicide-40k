@@ -275,6 +275,12 @@ function syncItemUseEffectFields(){
 // assets or cache contract to hide slow transitions.
 const adventurePerfEnabled=new URLSearchParams(window.location.search).has('gensPerf');
 const adventurePerfBootStart=performance.now();
+// Boot watchdog seam (adventure.html): the page is ready, hide « Réessayer ».
+function markAdventureBootReadyV1(){
+ document.body.dataset.adventureBoot='ready';
+ const retry=document.getElementById('adventure-boot-retry');
+ if(retry)retry.hidden=true;
+}
 function adventurePerf(label,since=adventurePerfBootStart){
  if(adventurePerfEnabled)console.info('[GenSRPG Capture performance]',label,
   Math.round(performance.now()-since)+'ms');
@@ -3320,6 +3326,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
    // Explicitly fictional test money; only the in-memory snapshot is mutated.
    merchantPreviewSession={...temporary,status:'playing',inventory:{currency:1000,items:{}}};
    merchantPlay.openPreview(merchantPreviewId);
+   markAdventureBootReadyV1();
    return;
   }
   await loadOfficialItemTemplates();
@@ -3369,6 +3376,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
    installOfficialWorldLibrary()
   ]);
   adventurePerf('boot ready (world library + hero gallery)');
+  markAdventureBootReadyV1();
   stateMessage('Prêt pour l’aventure : choisis Nouvelle partie ou Charger partie.');
   if(isEmbeddedNpcMerchant){
    const exists=economyEditor?.focusMerchant(embeddedMerchantScope.id);
@@ -3383,6 +3391,10 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   if(isMerchantPreview){merchantPlay.openPreview(merchantPreviewId,error.message);return;}
   stateMessage('Aventure indisponible : '+error.message,true);
   $('adventure-create').disabled=true;
+  // Same page reload as the boot watchdog in adventure.html: never a second
+  // loader, and no save or draft is touched.
+  document.body.dataset.adventureBoot='failed';
+  window.gensAdventureBootRetryV1?.('Aventure indisponible : '+error.message);
   console.error('Adventure boot: official publication/session owner failed',error);
  }
 })();

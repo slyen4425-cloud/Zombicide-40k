@@ -178,6 +178,11 @@
  padding:10px 18px;font-size:clamp(12px,2vw,17px);
  text-align:center;pointer-events:none
 }
+/* Filet de chargement : « Réessayer » / « Retour » après un délai. */
+#gensCaptureV2Root .gensCaptureV2Loading{flex-direction:column;align-items:center;justify-content:flex-end;gap:10px}
+#gensCaptureV2Root .gensCaptureV2LoadingRecovery{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#gensCaptureV2Root .gensCaptureV2LoadingRecovery[hidden]{display:none}
+#gensCaptureV2Root .gensCaptureV2LoadingRecovery button{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #70b9a7;background:#236e5e;color:#fff;font-weight:700;cursor:pointer}
 /* A slow external editor load must remain cancellable. Live Adventure
    retains its existing uninterrupted transition and combat HUD rules. */
 #gensCaptureV2Root[data-view="adventure"][data-native-loading="true"] > .gensCaptureV2NativeBar{

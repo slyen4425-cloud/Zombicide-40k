@@ -573,6 +573,41 @@
 </dialog>
 <script src="../core/storage-v1.js"></script>
 <script src="../core/progression-v1.js"></script>
+<script>
+// Filet de chargement (20 décembre 2026) : script classique, actif même si
+// un module du jeu ne se télécharge jamais. Sans « prêt » au bout de 25 s,
+// ou après une erreur, l'écran propose « Réessayer » au lieu de rester figé
+// sur « Chargement du bestiaire officiel… ». Réessayer recharge seulement
+// cette page : aucune sauvegarde ni brouillon n'est touché.
+(()=>{
+ const WAIT_MS=25000;
+ const show=message=>{
+  const status=document.getElementById('adventure-status');
+  if(!status||document.body.dataset.adventureBoot==='ready')return;
+  status.textContent=message;status.dataset.error='true';
+  let box=document.getElementById('adventure-boot-retry');
+  if(!box){
+   box=document.createElement('div');box.id='adventure-boot-retry';box.className='adventure-boot-retry';
+   const retry=document.createElement('button');retry.type='button';retry.id='adventure-boot-retry-button';
+   retry.textContent='↻ Réessayer';
+   retry.addEventListener('click',()=>{retry.disabled=true;retry.textContent='Rechargement…';window.location.reload();});
+   box.append(retry);status.after(box);
+  }
+  box.hidden=false;
+ };
+ window.gensAdventureBootRetryV1=show;
+ setTimeout(()=>{
+  if(!document.body.dataset.adventureBoot)
+   show('Le chargement prend plus de temps que prévu (réseau lent ou coupé). Touche « Réessayer ».');
+ },WAIT_MS);
+ // A module or classic script that fails to download never runs its code.
+ window.addEventListener('error',event=>{
+  const target=event.target;
+  if(target&&target!==window&&target.tagName==='SCRIPT')
+   show('Un fichier du jeu n’a pas pu être chargé. Touche « Réessayer ».');
+ },true);
+})();
+</script>
 <script type="module" src="./adventure-app-v1.mjs"></script>
 </body>
 </html>

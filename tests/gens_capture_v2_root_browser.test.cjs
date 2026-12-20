@@ -1099,6 +1099,11 @@ test('real four-mode root enters the NEW Capture Shell and opens original pinned
   const builderFrame=page.locator('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]');
   await builderFrame.waitFor({state:'visible'});
   await page.frameLocator('#gensCaptureV2Root iframe').locator('#sculpt-canvas').waitFor({timeout:25000});
+  // The certified native editor deliberately locks phone-sized touch screens.
+  const mapLock=page.frameLocator('#gensCaptureV2Root iframe').locator('#sculpt-phone-editor-lock');
+  await mapLock.waitFor({state:'visible',timeout:15000});
+  await page.setViewportSize({width:1280,height:900});
+  await mapLock.waitFor({state:'hidden',timeout:15000});
   // Browser-gate: the real build serves Combat+Exploration at one origin.
   // A present canvas DOM element is insufficient: original 2.5D MUST paint
   // terrain. Canvas readback is forbidden when the native art is CORS-tainted,

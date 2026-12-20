@@ -3225,7 +3225,7 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'7a836aa06616992dbde8850e1bc605b378fd706d');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'f45fbd183c60806705b19dc0325a6371ef1da5bc',
+  'src/ui/capture-editor-human-v2.js':'acb6d00f4fcb406289b92755b7837ee7ba0ea82f',
   'src/ui/demo-app.js':'b96a11e4c3eafd15ecbfc0d1ebc2faac93a9e179',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
   'src/adapters/renderer/dom-creature-movement-visual-v1.js':'68635d6866e373051f13004f4734943618dc2298',

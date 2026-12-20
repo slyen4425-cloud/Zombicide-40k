@@ -487,6 +487,10 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   const nativeFrame=page.locator('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]');
   await page.waitForFunction(id=>document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]')
    ?.contentWindow?.__sculptActorsProbe?.()?.definitions?.includes(id),npcId,{timeout:45000});
+  const mapLock=builder.locator('#sculpt-phone-editor-lock');
+  await mapLock.waitFor({state:'visible',timeout:15000});
+  await page.setViewportSize({width:1280,height:900});
+  await mapLock.waitFor({state:'hidden',timeout:15000});
   await builder.locator('#mode-objects').tap();
   await builder.locator('#actor-open').tap();
   const chooseNpc=async()=>{
@@ -574,6 +578,7 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   assert.equal(placed[0].npc,undefined,'placed actor must not duplicate the canonical NPC definition');
   await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
   await page.locator('#gensCaptureV2Root [data-capture-v2-view="adventure"]').tap();
+  await page.setViewportSize({width:932,height:430});
   const adventure=page.frameLocator('#gensCaptureV2Root iframe[data-capture-v2-native="capture"]');
   await adventure.locator('#adventure-start-new').tap();
   await adventure.locator('#adventure-create:not([disabled])').waitFor({timeout:25000});

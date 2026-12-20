@@ -2,6 +2,7 @@
 // The preview source stays immutable; the installed preview RELEASE is the
 // current Pages commit SHA, not the older, separately pinned Capture author SHA.
 import {stampShellForCommit} from './version_pwa_release_worker.mjs';
+import {hardenServiceWorkerLoadingV1} from './pwa_loading_resilience_v1.mjs';
 
 export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   if(typeof releaseSha!=='string'||!/^[a-f0-9]{40}$/.test(releaseSha))
@@ -55,7 +56,10 @@ export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   const navigationUpdate='event.waitUntil(self.registration.update().catch(()=>{}));';
   if(existingWorker.split(navigationUpdate).length!==2)
     throw Error('Unknown preview navigation update owner');
-  const worker=existingWorker.replace(navigationUpdate,'');
+  // Chargement robuste (20 décembre 2026) : une écriture de cache ne fait
+  // plus échouer une réponse, les URL `_gens_*` ne remplissent plus le
+  // cache et un réseau figé laisse place à la copie existante.
+  const worker=hardenServiceWorkerLoadingV1(existingWorker.replace(navigationUpdate,''));
   // The already-existing update checker compares these two source markers.
   // Stamp both in the published preview HTML, not in the immutable source.
   const html=stampShellForCommit(sourceHtml,releaseSha);

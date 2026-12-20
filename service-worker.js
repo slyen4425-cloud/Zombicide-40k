@@ -85,7 +85,7 @@ async function releaseCacheFirst(request){
   }catch(error){}
   return networkFirst(request);
 }
-async function networkFirst(request){try{const fresh=await fetch(request,{cache:"no-store"});if(fresh&&fresh.ok){const cache=await caches.open(CACHE_NAME);await cache.put(request,fresh.clone())}return fresh}catch(error){return (await caches.match(request))||Response.error()}}
+async function networkFirst(request){let fresh;try{fresh=await gensPatientNetwork(fetch(request,{cache:"no-store"}),request)}catch(error){return (await caches.match(request))||Response.error()}if(fresh&&fresh.ok)await gensRemember(request,fresh);return fresh}
 // The resolver is the only authority for choosing creature assets and their
 // immutable SHA. The PWA only caches a requested official image; it never
 // chooses/fallbacks to another sprite, requests a mutable branch or installs a
@@ -112,9 +112,37 @@ async function officialCaptureImageNetworkFirst(request){
     return (await caches.match(request))||Response.error();
   }
 }
+// gensrpg-pwa-loading-resilience-v1
+// Chargement robuste (20 décembre 2026) : voir tools/pwa_loading_resilience_v1.mjs.
+// Une écriture de cache n'annule jamais une réponse réseau valide ; les URL à
+// usage unique (_gens_*) ne sont pas gardées ; un réseau figé laisse place à
+// la copie en cache après GENS_NETWORK_PATIENCE_MS.
+const GENS_NETWORK_PATIENCE_MS=10000;
+// true : n'écrit que si le cache de CE worker existe encore (jamais recréer
+// un espace retiré par un worker plus récent) ; false : comportement d'origine.
+const GENS_CACHE_ONLY_EXISTING=false;
+const gensServedFromCache=new WeakSet();
+function gensOneShotUrl(url){for(const key of url.searchParams.keys())if(key.startsWith("_gens_"))return true;return false}
+async function gensRemember(request,response){
+  if(!response||!response.ok||gensServedFromCache.has(response))return;
+  try{
+    if(gensOneShotUrl(new URL(request.url)))return;
+    if(GENS_CACHE_ONLY_EXISTING&&!(await caches.keys()).includes(CACHE_NAME))return;
+    const cache=await caches.open(CACHE_NAME);
+    await cache.put(request,response.clone());
+  }catch(error){console.warn("Cache PWA ignoré :",error&&error.name||error)}
+}
+function gensPatientNetwork(pending,request){
+  if(typeof setTimeout!=="function")return pending;
+  return new Promise((resolve,reject)=>{
+    let settled=false;
+    const timer=setTimeout(()=>{caches.match(request).then(cached=>{if(cached&&!settled){settled=true;gensServedFromCache.add(cached);resolve(cached)}},()=>{})},GENS_NETWORK_PATIENCE_MS);
+    pending.then(response=>{clearTimeout(timer);if(!settled){settled=true;resolve(response)}},error=>{clearTimeout(timer);if(!settled){settled=true;reject(error)}});
+  });
+}
 self.addEventListener("install",event=>{self.skipWaiting();event.waitUntil(caches.open(CACHE_NAME).then(async cache=>{for(const file of CORE_FILES)await cacheFresh(cache,file)}))});
 self.addEventListener("activate",event=>{event.waitUntil((async()=>{const cacheNames=await caches.keys();await Promise.all(cacheNames.filter(name=>name.startsWith("gensrpg-cache-")&&name!==CACHE_NAME).map(name=>caches.delete(name)));await self.clients.claim()})())});
 self.addEventListener("message",event=>{if(event.data&&event.data.type==="SKIP_WAITING")self.skipWaiting()});
 // A standalone PWA must check for a newer worker when launched from its icon.
 // This is independent of the browser tab and never clears user storage.
-self.addEventListener("fetch",event=>{const request=event.request;if(request.method!=="GET")return;const url=new URL(request.url);if(isPinnedCaptureLabImage(request,url)){event.respondWith(officialCaptureImageNetworkFirst(request));return}if(url.origin!==self.location.origin)return;if(request.mode==="navigate"||request.destination==="document"){event.waitUntil(self.registration.update().catch(()=>{}));event.respondWith((async()=>{try{const url=new URL(request.url);url.searchParams.set("_gens_pwa_refresh",String(Date.now()));const fresh=await fetch(url.href,{cache:"no-store",credentials:"same-origin",redirect:"follow"});if(fresh&&fresh.ok){const cache=await caches.open(CACHE_NAME);await cache.put(request,fresh.clone())}if(fresh&&fresh.ok&&request.destination==="document")await gensNoteShellRelease(fresh.clone());return fresh}catch(error){return (await caches.match(request))||(await caches.match("./index.html"))||Response.error()}})());return}if(request.destination==="script"||request.destination==="style"||/\.(?:js|mjs|css)$/i.test(url.pathname)){event.respondWith(releaseCacheFirst(request));return}if(request.destination==="manifest"||request.destination==="audio"||/\.(mp3|wav|ogg|m4a)$/i.test(url.pathname)){event.respondWith(networkFirst(request));return}if(url.pathname.includes("/assets/dungeon/")||url.pathname.includes("/assets/gensrpg/")){event.respondWith(releaseCacheFirst(request));return}if(gensOtherReleaseSeen){event.respondWith(networkFirst(request));return}event.respondWith((async()=>{const cached=await caches.match(request);if(cached)return cached;try{const fresh=await fetch(request);if(fresh&&fresh.ok){const cache=await caches.open(CACHE_NAME);await cache.put(request,fresh.clone())}return fresh}catch(error){return Response.error()}})())});
+self.addEventListener("fetch",event=>{const request=event.request;if(request.method!=="GET")return;const url=new URL(request.url);if(isPinnedCaptureLabImage(request,url)){event.respondWith(officialCaptureImageNetworkFirst(request));return}if(url.origin!==self.location.origin)return;if(request.mode!=="navigate"&&gensOneShotUrl(url))return;if(request.mode==="navigate"||request.destination==="document"){event.waitUntil(self.registration.update().catch(()=>{}));event.respondWith((async()=>{try{const url=new URL(request.url);url.searchParams.set("_gens_pwa_refresh",String(Date.now()));const fresh=await fetch(url.href,{cache:"no-store",credentials:"same-origin",redirect:"follow"});if(fresh&&fresh.ok)await gensRemember(request,fresh);if(fresh&&fresh.ok&&request.destination==="document")await gensNoteShellRelease(fresh.clone());return fresh}catch(error){return (await caches.match(request))||(await caches.match("./index.html"))||Response.error()}})());return}if(request.destination==="script"||request.destination==="style"||/\.(?:js|mjs|css)$/i.test(url.pathname)){event.respondWith(releaseCacheFirst(request));return}if(request.destination==="manifest"||request.destination==="audio"||/\.(mp3|wav|ogg|m4a)$/i.test(url.pathname)){event.respondWith(networkFirst(request));return}if(url.pathname.includes("/assets/dungeon/")||url.pathname.includes("/assets/gensrpg/")){event.respondWith(releaseCacheFirst(request));return}if(gensOtherReleaseSeen){event.respondWith(networkFirst(request));return}event.respondWith((async()=>{const cached=await caches.match(request);if(cached)return cached;let fresh;try{fresh=await gensPatientNetwork(fetch(request),request)}catch(error){return Response.error()}if(fresh&&fresh.ok)await gensRemember(request,fresh);return fresh})())});

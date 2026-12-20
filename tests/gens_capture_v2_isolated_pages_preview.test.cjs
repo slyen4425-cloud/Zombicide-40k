@@ -1378,8 +1378,8 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','b09fd4ee6b136078a0681f83ee1c39ba5fa93d3e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','9ce633882a5313e1e19618e0da253fbaa63c15d4'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','ec7957d23538e04db1a46bf50bb2b34567b594b0'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','e3c4cca255cc96ae522e2feb98d76c14cc7be10d'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','1b57d5358d930b365952483155b2e3df0b61b6e2'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','8327487799e431fe16052fd4d467afea145ef53e'],
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','e5fec1476ff2e2e18d96cf70ec78914ca722dc8a'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){
   const b=read(trial,file);
@@ -1407,7 +1407,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
  for(const [file,expected] of [
   ['vendor/exploration-lab/src/render/sculpt-camera-projection.js','fc0bc5d07c6be2d472310c6dcc52279caf3f946b'],
   ['vendor/exploration-lab/src/play/exploration-creator-camera-v1.js','f35584815ca2d28a36780db8d0cafdae96c154f4'],
-  ['assets/gensrpg/capture-v2/adventure.html','6c99e3932275afebe585a6240a7ba80466cbd40a']
+  ['assets/gensrpg/capture-v2/adventure.html','ffc2bb8ae9d12576b4b189209d0df907e0f2baef']
  ]){
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -1479,7 +1479,7 @@ test('PWA ships the certified owned-stat projection, sheet and view from #727',(
  for(const [file,expected] of [
   ['adventure-hp-projection-v1.mjs','9f246cebfe90a45fc29a6ad54e6261ebe4139b17'],
   ['adventure-play-sheet-v1.mjs','7f9b2d805101dd8d866c80b5a0c7884d833a5385'],
-  ['adventure-play-sheet-view-v1.mjs','1f9da3213af296b1ef2729a0aea0bb82a153561a']
+  ['adventure-play-sheet-view-v1.mjs','275007b0db0105d89b60ddf75126a1fa4cf9d416']
  ]){
   const b=read(trial,'assets/gensrpg/capture-v2/'+file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);
@@ -1513,7 +1513,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','35b83da668b61bd3eb621f54bd0b2b5eaed27923'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','a1c8b7a72bdf6a35a51590b2c37ff7ddc37a0063'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','1ffdc2e9d4ab86b73bee583feb7244c20fe77a7d'],
-  ['assets/gensrpg/capture-v2/adventure-style-v1.css','4a1a5fef3e0ec574ff74d649a6002d4b9e7218ff'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','e436a8e25ffc626f8baa5200e67f6bd1e9d74ae9'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','3946b44ae9d064bcd688805b95be446c8362d35e']
  ]){
   const b=read(trial,file);
@@ -1613,7 +1613,7 @@ test('PWA ships the certified immediate Encourager decision and irreversible los
   ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','b41657e1e034521515933146c48c04f116d3f0de'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','f953cbedbb50b010d72f291021f9aef0efc881b4'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
-  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','1b57d5358d930b365952483155b2e3df0b61b6e2']
+  ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','e5fec1476ff2e2e18d96cf70ec78914ca722dc8a']
  ]){
   const b=read(trial,rel);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,rel);
@@ -1676,7 +1676,7 @@ test('PWA delivers exact certified creator theme modules and styles',()=>{
  ['capture-ui-theme-v1.mjs','faff01c5d263a129474723f6533a079fdab7f1b9'],
  ['capture-ui-theme-editor-v1.mjs','96917e604b5be4f4cadb4fef48698b42246ebbbb'],
  ['shell-creator-presentation-v1.mjs','31f2fc5ee9c067770f0b60645f5d8e45c3537a24'],
- ['shell-style-v1.css','b974fb9f9cae8188ed212aa8cbd2cd66aa04c55e']
+ ['shell-style-v1.css','54a9b82749849255f116fc8dfb39e86990707bf9']
  ]){
   const b=read(trial,rel+name);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,name);
@@ -2089,7 +2089,7 @@ test('PWA ships exact native rounded immersion, PNJ positioning and game-window 
  // than treating the deliberate relocation as an integrity regression.
  const rel='assets/gensrpg/capture-v2/shell-entry-v1.js';
  const original=read(path.join(root,'capture-v2-source'),rel);
- assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'2fc0aeac6a1673bac04e9f59448943f89c88ec9d');
+ assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'ee98aee097023d56fa9d58fc3288db45fba6ebc5');
  const source=original.toString('utf8'),from='path:"vendor/combat-lab/examples/dom-demo/',to='path:"vendor/exploration-lab/combat-preview/examples/dom-demo/';
  assert.equal(source.split(from).length,7);
  assert.ok(!source.includes(to));

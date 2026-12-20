@@ -125,6 +125,12 @@
 - Candidat Capture 9bd8a0cb : Exploration f935f806 / CI 50512790839 (release canonique 50512790788), Combat inchangé.
 - Empreintes `sculpt-lab.html` 0b286a0f → 4dd80275 et `src/sculpt-lab-main.js` f321d5a0 → 88b06e1c.
 
+## 2026-12-20 — PWA : pages qui restaient bloquées au chargement
+
+- Retour de test : « parfois le jeu ne charge pas la page suivante » (Jouer bloqué sur « Chargement du bestiaire officiel… », Nouvelle partie / Charger partie grisés ; éditeurs et jeu aussi), corrigé par un retour arrière puis relancer. Reproduit en figeant une seule requête : la page attendait sans fin.
+- Capture (candidat 6d0e36ac) : bestiaire avec délai de 20 s par fichier et un réessai automatique ; écran de chargement du Shell (Jouer, éditeurs, Bestiaire) avec « ↻ Réessayer » / « ← Retour » après 15 s ; page Jouer avec « ↻ Réessayer » après 25 s ou après une erreur, même si un module ne se télécharge pas. Combat et Exploration inchangés.
+- Workers publiés (PWA principale et PWA Capture, `tools/pwa_loading_resilience_v1.mjs`) : une écriture de cache qui échoue ne fait plus échouer la réponse ; les URL à usage unique `_gens_*` ne sont plus gardées (≈ 1 Mo de plus à chaque « Jouer ») ; un réseau figé sert la copie en cache après 10 s.
+
 ## 2026-12-19 — PWA : images perso publiées dans le Bestiaire de l'univers
 
 - Capture (candidat 9c017ee1) : un personnage dont les images face/dos/icône sont des images perso (`user-visual:…`) est publié dans le Bestiaire de l'aventure de son univers ; l'image est servie depuis la bibliothèque de l'appareil (URL Blob), rien n'est copié dans la sauvegarde. Trouvé en testant l'univers « Arcanes Manga ». Combat et Exploration inchangés.
@@ -137,7 +143,7 @@
 - Capture (candidat fa288242, Combat 03c84ebc #486, Exploration 7a836aa0 #703) : jusqu'à 7 combattants par camp à l'écran. Réglage d'univers « Combattants à l'écran » (défaut 4 en tour par tour, 1 en temps réel) ; l'aventure aligne ce nombre, chaque emplacement garde sa réserve ; Tester de l'éditeur 1 à 6 par camp, combats déséquilibrés (4 contre 1). Empreintes mises à jour par blob Git.
 - Capture (candidat 65c96e5c, Combat 51f6f007 #487) : les bonus et malus de Vitesse en combat (statuts temporaires, ex. Vent arrière) raccourcissent aussi la recharge des compétences (-0,1 % par point), en plus des points de base.
 - Capture (candidat ba29763a, Combat ff5414fd #488) : réparation « Combat indisponible : Native embedded battle requires official Lab BattleFormat ». Le combat intégré accepte 1 à 7 combattants par camp (camps inégaux compris), au lieu de 1c1 ou 2c2 seulement.
-- Capture (candidat 77d36403, Combat 8c60248b #490 + #492, avec #491 équipe à droite) : vocabulaire et composition par univers. Bloc « Vocabulaire et composition de cet univers » dans l’éditeur (Héros + créatures / Héros + alliés / Héros seul, mots singulier, pluriel, accord) ; la nouvelle partie et la fiche en jeu utilisent ces mots ; « Héros seul » part avec le seul héros jouable. Monster InvoC inchangé.
+- Capture (candidat e4eda614, empilé sur 6d0e36ac, Combat 8c60248b #490 + #492, avec #491 équipe à droite) : vocabulaire et composition par univers. Bloc « Vocabulaire et composition de cet univers » dans l’éditeur (Héros + créatures / Héros + alliés / Héros seul, mots singulier, pluriel, accord) ; la nouvelle partie et la fiche en jeu utilisent ces mots ; « Héros seul » part avec le seul héros jouable. Monster InvoC inchangé.
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

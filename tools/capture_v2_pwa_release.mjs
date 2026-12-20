@@ -2,7 +2,7 @@
 // The preview source stays immutable; the installed preview RELEASE is the
 // current Pages commit SHA, not the older, separately pinned Capture author SHA.
 import {stampShellForCommit} from './version_pwa_release_worker.mjs';
-import {hardenServiceWorkerLoadingV1} from './pwa_loading_resilience_v1.mjs';
+import {hardenServiceWorkerLoadingV1,GENS_PWA_LOADING_RESILIENCE_MARKER_V1} from './pwa_loading_resilience_v1.mjs';
 
 export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   if(typeof releaseSha!=='string'||!/^[a-f0-9]{40}$/.test(releaseSha))
@@ -36,7 +36,11 @@ export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   // Cache only when this worker's namespace still exists. Install pre-cache
   // still creates the current namespace; unrelated root caches are untouched.
   const rawWrite='const cache=await caches.open(CACHE_NAME);await cache.put(request,fresh.clone())';
-  if(lifecycleWorker.split(rawWrite).length!==4)
+  // A source worker already carrying the loading resilience (the root
+  // GenSRPG worker) routes every fetch write through gensRemember(), which
+  // has the same "namespace still exists" guard: nothing left to wrap.
+  const resilientSource=lifecycleWorker.includes(GENS_PWA_LOADING_RESILIENCE_MARKER_V1);
+  if(lifecycleWorker.split(rawWrite).length!==(resilientSource?1:4))
     throw Error('Unknown service worker fetch cache ownership; refuse blind patch');
   const safeWrite='if((await caches.keys()).includes(CACHE_NAME)){'+rawWrite+'}';
   // Do not bind skipWaiting() to an ExtendableMessage event lifetime:
@@ -47,7 +51,11 @@ export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   // the shell additionally notifies already installed waiting candidates.
   // Keep this native message handler non-blocking (same SW, no extra owner).
   const oldMessage='self.addEventListener("message",event=>{if(event.data&&event.data.type==="SKIP_WAITING")self.skipWaiting()});';
-  const existingWorker=lifecycleWorker.replaceAll(rawWrite,safeWrite);
+  const existingWorker=resilientSource
+    ?lifecycleWorker.replace('const GENS_CACHE_ONLY_EXISTING=false;','const GENS_CACHE_ONLY_EXISTING=true;')
+    :lifecycleWorker.replaceAll(rawWrite,safeWrite);
+  if(resilientSource&&!existingWorker.includes('const GENS_CACHE_ONLY_EXISTING=true;'))
+    throw Error('Preview cache namespace guard missing');
   if(existingWorker.split(oldMessage).length!==2)
     throw Error('Preview worker activation message contract changed');
   // The shell checks for an update at launch. Keeping a navigation event in

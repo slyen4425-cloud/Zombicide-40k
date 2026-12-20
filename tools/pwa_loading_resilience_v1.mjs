@@ -19,19 +19,22 @@
 // immuable). Elle échoue fermée si le worker ne correspond plus.
 export const GENS_PWA_LOADING_RESILIENCE_MARKER_V1='// gensrpg-pwa-loading-resilience-v1';
 
-const HELPERS=`${GENS_PWA_LOADING_RESILIENCE_MARKER_V1}
+const helpers=onlyExistingCache=>`${GENS_PWA_LOADING_RESILIENCE_MARKER_V1}
 // Chargement robuste (20 décembre 2026) : voir tools/pwa_loading_resilience_v1.mjs.
 // Une écriture de cache n'annule jamais une réponse réseau valide ; les URL à
 // usage unique (_gens_*) ne sont pas gardées ; un réseau figé laisse place à
 // la copie en cache après GENS_NETWORK_PATIENCE_MS.
 const GENS_NETWORK_PATIENCE_MS=10000;
+// true : n'écrit que si le cache de CE worker existe encore (jamais recréer
+// un espace retiré par un worker plus récent) ; false : comportement d'origine.
+const GENS_CACHE_ONLY_EXISTING=${onlyExistingCache?'true':'false'};
 const gensServedFromCache=new WeakSet();
 function gensOneShotUrl(url){for(const key of url.searchParams.keys())if(key.startsWith("_gens_"))return true;return false}
 async function gensRemember(request,response){
   if(!response||!response.ok||gensServedFromCache.has(response))return;
   try{
     if(gensOneShotUrl(new URL(request.url)))return;
-    if(!(await caches.keys()).includes(CACHE_NAME))return;
+    if(GENS_CACHE_ONLY_EXISTING&&!(await caches.keys()).includes(CACHE_NAME))return;
     const cache=await caches.open(CACHE_NAME);
     await cache.put(request,response.clone());
   }catch(error){console.warn("Cache PWA ignoré :",error&&error.name||error)}
@@ -57,6 +60,8 @@ function replaceOnce(source,pattern,replacement,label){
 export function hardenServiceWorkerLoadingV1(source){
   if(typeof source!=='string')throw TypeError('Invalid service worker source');
   if(source.includes(GENS_PWA_LOADING_RESILIENCE_MARKER_V1))return source;
+  // Keep each worker's own cache-write ownership rule.
+  const onlyExistingCache=source.includes('if((await caches.keys()).includes(CACHE_NAME)){const cache=await caches.open(CACHE_NAME);await cache.put(request,fresh.clone())}');
   let worker=source;
   worker=replaceOnce(worker,/^async function networkFirst\(request\)\{try\{const fresh=await fetch\(request,\{cache:"no-store"\}\);if\(fresh&&fresh\.ok\)\{(?:if\(\(await caches\.keys\(\)\)\.includes\(CACHE_NAME\)\)\{)?const cache=await caches\.open\(CACHE_NAME\);await cache\.put\(request,fresh\.clone\(\)\)\}?\}return fresh\}catch\(error\)\{return \(await caches\.match\(request\)\)\|\|Response\.error\(\)\}\}$/m,
     'async function networkFirst(request){let fresh;try{fresh=await gensPatientNetwork(fetch(request,{cache:"no-store"}),request)}catch(error){return (await caches.match(request))||Response.error()}if(fresh&&fresh.ok)await gensRemember(request,fresh);return fresh}',
@@ -71,7 +76,7 @@ export function hardenServiceWorkerLoadingV1(source){
     'if(url.origin!==self.location.origin)return;if(request.mode!=="navigate"&&gensOneShotUrl(url))return;',
     'same-origin guard');
   worker=replaceOnce(worker,/^self\.addEventListener\("install",/m,
-    HELPERS+'self.addEventListener("install",','install owner');
+    helpers(onlyExistingCache)+'self.addEventListener("install",','install owner');
   if(/await cache\.put\(request,fresh\.clone\(\)\)\}/.test(worker))
     throw Error('PWA loading resilience: an unguarded fetch cache write remains');
   return worker;

@@ -3,7 +3,6 @@
 // service-worker file, gameplay modules and user IndexedDB stay untouched.
 import fs from 'node:fs';
 import {pathToFileURL} from 'node:url';
-import {hardenServiceWorkerLoadingV1} from './pwa_loading_resilience_v1.mjs';
 
 export function stampWorkerForCommit(source,sha){
   if(typeof sha!=='string'||!/^[a-f0-9]{40}$/.test(sha))
@@ -16,8 +15,7 @@ export function stampWorkerForCommit(source,sha){
   if(!source.includes('name.startsWith("gensrpg-cache-")&&name!==CACHE_NAME'))
     throw Error('Unsafe PWA cache cleanup: release would delete preview caches');
   const name='gensrpg-cache-release-'+sha.slice(0,12);
-  // Published worker only: same loading resilience as the Capture PWA.
-  return hardenServiceWorkerLoadingV1(source.replace(versions[0][0],'const CACHE_NAME = "'+name+'";'));
+  return source.replace(versions[0][0],'const CACHE_NAME = "'+name+'";');
 }
 
 /**

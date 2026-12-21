@@ -2225,7 +2225,7 @@ test('PWA ships the certified quest authoring, owner and atomic reward integrati
   ],
   [
     "vendor/exploration-lab/src/builder/world-quick-quest-ui-v1.js",
-    "bb67591df2806002aa42c704d7ef1dd43fe582ba"
+    "123235b2f2eb4e28604defdcde90049668907d53"
   ],
   [
     "vendor/exploration-lab/src/builder/world-quick-quest-v1.js",

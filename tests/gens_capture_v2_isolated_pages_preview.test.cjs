@@ -1372,7 +1372,7 @@ test('PWA transports exact native object interaction owners and transaction rece
  assert.equal(provenance.exploration.sha,certifiedEncouragerExplorationSha);
  assert.equal(provenance.explorationSouthRenderer.officialBlobSha,'2b81ff6276c8185cb1a45c3f3dac39025ada6d14');
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
  for(const [file,expected] of [
   ['vendor/exploration-lab/sculpt-lab.html','e423d50420c6c8254ff393cc40c7cc362c4075f6'],
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','b09fd4ee6b136078a0681f83ee1c39ba5fa93d3e'],
@@ -1575,7 +1575,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  for(const id of ['nav-zone-block','nav-zone-allow','nav-zone-occlusion','nav-zone-occlusion-erase'])assert.ok(panel.includes('id="'+id+'"'),id);
  const source=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(source.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(source.exploration.certifiedCiRun,50687525946);
+ assert.equal(source.exploration.certifiedCiRun,50831948201);
  assert.equal(source.combat.sha,'9f23bcd1696e0421ed07385fa9f2ee3926d4274d');
 });
 
@@ -3162,7 +3162,7 @@ test('PWA transports exact official hero refresh owner with twelve official mode
  const root='vendor/exploration-lab/';
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
  const gitBlob=bytes=>crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex');
  for(const [rel,expected] of Object.entries({
   'src/actors/hero-editor-v1.js':'c58ddb77c24181016f249e1fa18734a3c065a0ea',
@@ -3214,7 +3214,7 @@ test('PWA ships exact native swept decor contact and hero alpha owners without c
  }
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
 });
 
 
@@ -3244,7 +3244,7 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
 test('PWA ships native automatic decor shadow anchor with opt-in lighting and original manual profiles',()=>{
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
  assert.equal(pins.combat.sha,'9f23bcd1696e0421ed07385fa9f2ee3926d4274d');
  const dir='vendor/exploration-lab/';
  for(const [rel,expected] of Object.entries({
@@ -3279,7 +3279,7 @@ test('PWA ships exact native solid contact depth renderer without replacing coll
  }
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
  assert.equal(pins.combat.sha,'9f23bcd1696e0421ed07385fa9f2ee3926d4274d');
 });
 
@@ -3287,7 +3287,7 @@ test('PWA ships exact certified portable world and PNJ dependency owners',()=>{
  const root='vendor/exploration-lab/';
  const pins=json(trial,'assets/gensrpg/capture-v2/source-pins-v1.json');
  assert.equal(pins.exploration.sha,'1dbe05c127bb302ad91ad3a4d19f5b5cb346244f');
- assert.equal(pins.exploration.certifiedCiRun,50687525946);
+ assert.equal(pins.exploration.certifiedCiRun,50831948201);
  for(const [rel,expected] of Object.entries({
   'src/builder/world-assembler-main.js':'957acbdfc8e4aaca0daed51d82f182eb8f640a5f',
   'src/storage/user-npc-store-v1.js':'21047e9d7b85d57e2bebc016752492fe06cc8175',

@@ -205,12 +205,49 @@ main[hidden],#adventure-play-frame[hidden]{display:none!important}
 .sheet-currency{font-size:15px;font-weight:800;color:#ffe8a4;
  padding:8px 12px;border-radius:10px;background:#463c24;
  border:1px solid #776d42}
-.sheet-items{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.sheet-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 12px;
- padding:12px;border-radius:10px;border:1px solid #3c626f;background:#183542}
-.sheet-item-name{font-size:13px;font-weight:700;color:#e4fff7}
-.sheet-item-quantity{font-size:16px;color:#fff}
-.sheet-item-value{grid-column:1/-1;color:#b6ced0;font-size:11px}
+/* Sac : tuiles illustrées, filtres et actions lisibles au doigt. */
+.sheet-inventory-title{display:flex;align-items:baseline;gap:8px}
+.sheet-inventory-count{color:#9fc4c6;font-size:12px}
+.sheet-inventory-empty{display:flex;flex-direction:column;align-items:center;padding:18px 0}
+.sheet-item-filters{display:flex;gap:6px;overflow-x:auto;padding:0 0 10px}
+.sheet-item-filter{flex:0 0 auto;min-height:40px;padding:6px 14px;border-radius:999px;
+ background:#15343f;color:#b9d1d7;border:1px solid #3c626f;font-size:13px}
+.sheet-item-filter[aria-pressed="true"]{background:#276755;color:#fff;border-color:#8de3bd}
+.sheet-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px}
+.sheet-item{--item-accent:#8fb3c4;display:grid;grid-template-columns:76px minmax(0,1fr);
+ align-content:start;gap:8px 12px;padding:11px;border-radius:14px;
+ border:1px solid #3c626f;border-top:3px solid var(--item-accent);
+ background:linear-gradient(165deg,#1d4050,#14303c);box-shadow:0 3px 10px #0006}
+.sheet-item[hidden]{display:none}
+.sheet-item[data-item-category="heal"]{--item-accent:#6fe0a0}
+.sheet-item[data-item-category="xp"]{--item-accent:#b79bff}
+.sheet-item[data-item-category="fragment"]{--item-accent:#6fd3ff}
+.sheet-item[data-item-category="treasure"]{--item-accent:#f3c969}
+.sheet-item-art{position:relative;width:76px;height:76px;border-radius:12px;
+ display:grid;place-items:center;border:1px solid var(--item-accent);
+ background:radial-gradient(circle at 50% 38%,#35617466,#08161d 75%)}
+.sheet-item-glyph{grid-area:1/1;font-size:38px;line-height:1;color:var(--item-accent);
+ text-shadow:0 0 14px var(--item-accent)}
+.sheet-item-glyph[hidden]{display:none}
+.sheet-item-art .sheet-item-icon{grid-area:1/1;width:68px;height:68px;max-width:68px;
+ max-height:68px;object-fit:contain}
+.sheet-item-quantity{position:absolute;right:-6px;bottom:-6px;min-width:28px;padding:2px 7px;
+ border-radius:999px;background:#071319;border:1px solid var(--item-accent);
+ font-size:13px;color:#fff;text-align:center}
+.sheet-item-info{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
+.sheet-item-kind{font-size:10px;text-transform:uppercase;letter-spacing:.14em;color:var(--item-accent)}
+.sheet-item-name{font-size:15px;font-weight:800;color:#f3fff8}
+.sheet-item-description{margin:0;font-size:12px;line-height:1.35;color:#d3e9e6}
+.sheet-item-value,.sheet-item-progress{color:#b6ced0;font-size:11px}
+.sheet-item-progressbar{height:6px;border-radius:999px;background:#08161d;overflow:hidden;margin-top:3px}
+.sheet-item-progressfill{display:block;height:100%;background:var(--item-accent)}
+.sheet-item>.sheet-item-use,.sheet-item>.sheet-fragment-summon,.sheet-item>.sheet-item-drawer{grid-column:1/-1}
+.sheet-item-use,.sheet-fragment-xp{display:flex;flex-direction:column;gap:6px}
+.sheet-item-use label,.sheet-fragment-xp label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.sheet-item-use select,.sheet-fragment-xp select,.sheet-fragment-xp input{min-height:40px;width:100%;max-width:100%}
+.sheet-item button{min-height:44px}
+.sheet-item-drawer summary{cursor:pointer;min-height:40px;display:flex;align-items:center;font-size:13px;color:#acedd5}
+.sheet-item-blocked{color:#a9c9cf;font-size:12px}
 @media (orientation:landscape) and (max-height:550px){
  #adventure-play-sheet{max-height:calc(100dvh - 6px);border-radius:10px;padding:7px}
  #adventure-sheet-content{max-height:calc(100dvh - 120px)}
@@ -348,23 +385,13 @@ main[hidden],#adventure-play-frame[hidden]{display:none!important}
 #adventure-fragments-panel h3{font-size:13px;margin:12px 0 4px}
 #adventure-fragments-panel .fields{gap:4px 10px}
 #adventure-fragments-panel .hint{font-size:11px;line-height:1.4}
-.sheet-item:has(.sheet-item-icon){grid-template-columns:36px minmax(0,1fr) auto}
-.sheet-item-icon{width:36px;height:36px;object-fit:contain;grid-row:1/span 2}
-.sheet-item-progress{grid-column:1/-1;font-size:11px;line-height:1.35;color:#c2e6d8}
-.sheet-fragment-summon{grid-column:1/-1;min-height:35px}
-.sheet-fragment-xp{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(86px,.55fr);gap:5px 8px}
-.sheet-fragment-xp label{font-size:11px;margin:0;min-width:0}
-.sheet-fragment-xp select,.sheet-fragment-xp input{width:100%;max-width:100%;min-width:0;padding:7px}
-.sheet-fragment-xp button{grid-column:1/-1;min-height:35px}
-.sheet-fragment-xp small{grid-column:1/-1;color:#b6d5cf;font-size:11px}
 .sheet-storage{border:1px solid #335965;background:#112a35;padding:10px;margin-top:10px;border-radius:10px}
 .sheet-storage h3{font-size:14px;margin:0 0 6px}
 .sheet-storage-member{font-size:12px;margin:4px 0;color:#d5ece7}
 @media(orientation:landscape) and (max-height:550px){
  #adventure-fragments-panel{padding:6px}
- .sheet-items{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:6px}
+ .sheet-items{gap:6px}
  .sheet-item{padding:8px}
- .sheet-fragment-xp select,.sheet-fragment-xp input{height:35px}
 }
 
 /* One official Adventure authoring owner. Editor-only layout, no second item
@@ -502,6 +529,24 @@ body[data-adventure-item-editor="true"] #adventure-loot-preparation-summary{disp
  .adventure-starter-card{min-height:75px}
 }
 
+
+/* Passage de niveau (pierre d’XP ou éclats) : fenêtre de félicitations. */
+#adventure-level-up{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 16px);overflow-y:auto;
+ padding:18px;border-radius:20px;border:2px solid #f3d27a;text-align:center;color:#fff8e6;
+ background:linear-gradient(160deg,#3b2466,#12344a 70%);box-shadow:0 12px 44px #000b,0 0 34px #f3d27a55}
+#adventure-level-up::backdrop{background:#050f18d9}
+#adventure-level-up h2{margin:2px 0 4px;font-size:clamp(23px,6vw,30px);color:#ffe39a}
+#adventure-level-up p{margin:4px 0}
+.level-up-portrait{width:min(150px,38vw,26dvh);aspect-ratio:1;object-fit:contain;margin:4px auto;display:block}
+.level-up-levels{display:flex;justify-content:center;align-items:center;gap:14px;font-size:30px;font-weight:900}
+.level-up-levels strong{font-size:44px;color:#ffe39a;text-shadow:0 0 18px #f3d27a}
+.level-up-gains{list-style:none;margin:10px 0;padding:0;display:grid;gap:5px;font-size:14px}
+.level-up-gains li{background:#ffffff14;border-radius:10px;padding:7px 10px}
+#adventure-level-up button{min-height:48px;width:100%;font-weight:800;font-size:16px}
+@media (prefers-reduced-motion:no-preference){
+ #adventure-level-up[open]{animation:level-up-pop .35s cubic-bezier(.2,1.5,.4,1)}
+ @keyframes level-up-pop{from{transform:scale(.7);opacity:0}}
+}
 
 /* Desktop-only Adventure HUD: the phone landscape layout remains the
    reference for input and in-world placement. These rules enlarge reading

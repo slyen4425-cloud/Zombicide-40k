@@ -690,10 +690,11 @@ async function installOfficialHeroRecord(hero,installOfficialHeroPresetV1){
   '../../../vendor/exploration-lab/src/storage/exploration-universe-hero-projects-v1.js');
  const owner=createExplorationUniverseHeroProjectsV1({storage:window.localStorage,heroStore:store});
  const copied=(await owner.list(selectedUniverseId)).find(x=>x.name===officialRecord.name);
- return copied??await owner.copy({
+ const record=copied??await owner.copy({
   sourceHeroId:officialRecord.id,toProjectId:selectedUniverseId,
   confirmed:true,makeId:()=>crypto.randomUUID(),now:new Date().toISOString()
  });
+ return record;
 }
 // Look authored on the hero sheet, used when the player picked none. A missing
 // model or catalog never blocks the new game: the default look remains.

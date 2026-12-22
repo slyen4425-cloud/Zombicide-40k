@@ -1378,7 +1378,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','f9c35578602436f7e35e0ac8c5cdf773e202123e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','9ce633882a5313e1e19618e0da253fbaa63c15d4'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','ec7957d23538e04db1a46bf50bb2b34567b594b0'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','8e43c482514aa4ef133bfc76d01ad48456f7d2c7'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','8fa566d51f71598db7d70bdca75413b4ec271da0'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){

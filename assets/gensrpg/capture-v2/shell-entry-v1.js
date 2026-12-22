@@ -16,7 +16,7 @@
     // Never click tabs from the consumer or implement a parallel editor.
     creature:{label:"Créatures",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=creature",family:"combat"},
     skills:{label:"Capacités",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=skills",family:"combat"},
-    combat:{label:"Règles de combat",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=combat",family:"combat"},
+    combat:{label:"Réglages de l’univers",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=universe",family:"combat"},
     music:{label:"Musiques",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=music",family:"combat"},
     bestiary:{label:"Bestiaire",path:"vendor/combat-lab/examples/dom-demo/bestiary.html",family:"combat"},
     arenas:{label:"Bibliothèque d’arènes",path:"vendor/combat-lab/examples/dom-demo/arena-library-v1.html",family:"combat"},

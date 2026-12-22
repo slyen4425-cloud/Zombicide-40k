@@ -112,7 +112,7 @@ const target='https://html-preview.github.io/?url=https://github.com/'+repo+'/bl
     for(const [key,family,rel,selector] of [
       ['creature','combat','examples/dom-demo/capture-editor-v2.html?tab=creature','[data-capture-editor-human]'],
       ['skills','combat','examples/dom-demo/capture-editor-v2.html?tab=skills','[data-editor-panel="skills"]'],
-      ['combat','combat','examples/dom-demo/capture-editor-v2.html?tab=combat','[data-editor-panel="combat"]'],
+      ['combat','combat','examples/dom-demo/capture-editor-v2.html?tab=universe','[data-editor-panel="universe"]'],
       ['music','combat','examples/dom-demo/capture-editor-v2.html?tab=music','[data-editor-panel="music"]'],
       ['bestiary','combat','examples/dom-demo/bestiary.html','[data-bestiary]'],
       ['builder','exploration','sculpt-lab.html','#sculpt-canvas'],

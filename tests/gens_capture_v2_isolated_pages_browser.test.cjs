@@ -163,7 +163,9 @@ test('Adventure applies the saved World Builder arena and commits a native encou
    if((await access.readDraft())?.id!==world.id)throw Error('World fixture not durably committed');
   },scope+'vendor/exploration-lab/');
   const editor=await context.newPage();
-  await editor.goto(base+scope+'vendor/exploration-lab/world-assembler.html');
+  // Fixture authoring only: the world editor is locked on phones since
+  // 22 December 2026, the developer escape hatch keeps this 932×430 setup.
+  await editor.goto(base+scope+'vendor/exploration-lab/world-assembler.html?phoneEditorLock=off');
   async function openCombatArenaSettings(){
     await editor.locator('#open-selected-area:not([disabled])').waitFor({state:'visible'});
    await editor.locator('#open-selected-area').tap();
@@ -775,6 +777,16 @@ test('one-origin nested Pages URL renders real Capture/Combat/2.5D and leaves ro
   await lock.waitFor({state:'visible',timeout:25000});
   assert.match(await lock.innerText(),/Éditeur de carte réservé au PC/);
   assert.match(await lock.innerText(),/restent jouables sur téléphone/);
+  // Same author decision for the world editor (« Carte du monde »).
+  await page.locator('#gensCaptureV2Root .gensCaptureV2NativeBack').tap();
+  await page.locator('#gensCaptureV2Root [data-capture-v2-menu="editors"]').tap();
+  if(!(await worldGroup.evaluate(node=>node.open)))await worldGroup.locator('summary').tap();
+  await page.locator('[data-capture-v2-view="world"]').tap();
+  await page.waitForFunction(()=>document.querySelector('#gensCaptureV2Root iframe')?.getAttribute('src')?.includes('vendor/exploration-lab/world-assembler.html'));
+  assert.ok((await frame.getAttribute('src')).includes(scope+'vendor/exploration-lab/world-assembler.html'));
+  const worldLock=sculpt.locator('#world-phone-editor-lock');
+  await worldLock.waitFor({state:'visible',timeout:25000});
+  assert.match(await worldLock.innerText(),/Éditeur de monde réservé au PC/);
   const colors=new Set(['phone-editor-locked']);
   const rootHtml=await page.request.get(base+'/index.html',{maxRetries:2});
   assert.equal(rootHtml.status(),200);

@@ -1675,8 +1675,8 @@ test('PWA delivers exact certified creator theme modules and styles',()=>{
  for(const [name,expected] of [
  ['capture-ui-theme-v1.mjs','faff01c5d263a129474723f6533a079fdab7f1b9'],
  ['capture-ui-theme-editor-v1.mjs','96917e604b5be4f4cadb4fef48698b42246ebbbb'],
- ['shell-creator-presentation-v1.mjs','31f2fc5ee9c067770f0b60645f5d8e45c3537a24'],
- ['shell-style-v1.css','54a9b82749849255f116fc8dfb39e86990707bf9']
+ ['shell-creator-presentation-v1.mjs','b2270b5ddd32f806b50a4c26ce305edeb2520923'],
+ ['shell-style-v1.css','8b94901d5632b7cca5d2eadbc9568fcf32920533']
  ]){
   const b=read(trial,rel+name);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,name);

@@ -520,7 +520,7 @@ async function fetchPublishedBestiary(){
    fetchOfficialAdventureJsonV1('../../../vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json',import.meta.url,crypto.randomUUID(),fetch),
    fetchOfficialAdventureJsonV1('./delivery-manifest.json',import.meta.url,crypto.randomUUID(),fetch)
   ]);
-  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds,universeVocabulary}=readCaptureUniverseEncounterSourceV1({
+  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds,universeVocabulary,teamMaxMembers}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
   // Creatures drawn with the creator's personal images are published too.
@@ -537,7 +537,9 @@ async function fetchPublishedBestiary(){
    // Creature sheets ticked « Héros jouable » in this universe's editor.
    heroCreatureIds:heroCreatureIds??[],
    // Composition and words of this universe (editor « Vocabulaire et composition »).
-   universeVocabulary:universeVocabulary??null
+   universeVocabulary:universeVocabulary??null,
+   // Largest team of this universe, hero included (null = historical rule).
+   teamMaxMembers:teamMaxMembers??null
   });
  }
  // The preview is an installed PWA: its previous worker may still serve JSON
@@ -698,7 +700,21 @@ let universeHeroIds=new Set();
 let adventureWords=adventureWordsV1(null);
 // « Héros seul » universe with a playable hero: no starting companions.
 function heroAloneActive(){
- return adventureWords.heroAlone&&published.some(card=>universeHeroIds.has(card.id));
+ return (adventureWords.heroAlone||universeTeamMax===1)&&
+  published.some(card=>universeHeroIds.has(card.id));
+}
+// Largest team of the universe, hero included; null keeps 6 (+ the hero).
+let universeTeamMax=null;
+// The starting companions never exceed it (the hero takes one place).
+function limitStarterCount(){
+ const select=$('adventure-starter-count');
+ const hero=published.some(card=>universeHeroIds.has(card.id));
+ const max=universeTeamMax===null?6:Math.max(1,Math.min(6,universeTeamMax-(hero?1:0)));
+ for(const option of select.options)option.disabled=option.hidden=Number(option.value)>max;
+ if(Number(select.value)>max){
+  select.value=String(max);
+  renderStarterReserveSelectors();
+ }
 }
 function eligibleForNewGame(card){
  return !universeHeroIds.has(card.id)&&
@@ -726,6 +742,7 @@ function fillHeroCombatants(){
   $('adventure-starter-count'),document.querySelector('.adventure-starter-section')])
   if(node)node.hidden=alone;
  const hint=$('adventure-official-hero-hint');
+ limitStarterCount();
  if(hint)hint.textContent=selectedUniverseId===null
   ?'Choisis directement parmi les 12 modèles officiels du Labo Exploration, ou utilise un héros personnel déjà enregistré.'
   :'Apparence sur la carte : un héros personnel enregistré, sinon l’apparence par défaut.';
@@ -2412,6 +2429,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  const state=createAdventureSessionV1({
   bestiaryCards:published,starterId:starterIds[0],starterIds,heroCombatantId,
   heroAlone:heroCombatantId!==null&&starterIds.length===1,
+  teamMaxMembers:guest?null:universeTeamMax,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
   heroDefinitionId:$('adventure-hero-choice').value||null,
@@ -3304,6 +3322,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   adventurePerf('boot after official bestiary');
   published=official.cards;officialCombatSha=official.combatSha;
   universeHeroIds=new Set(official.heroCreatureIds??[]);
+  universeTeamMax=official.teamMaxMembers??null;
   adventureWords=adventureWordsV1(official.universeVocabulary??null);
   applyAdventureVocabularyV1(document,adventureWords);
   if(isMerchantPreview){

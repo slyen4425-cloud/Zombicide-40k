@@ -520,7 +520,7 @@ async function fetchPublishedBestiary(){
    fetchOfficialAdventureJsonV1('../../../vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json',import.meta.url,crypto.randomUUID(),fetch),
    fetchOfficialAdventureJsonV1('./delivery-manifest.json',import.meta.url,crypto.randomUUID(),fetch)
   ]);
-  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds,universeVocabulary,teamMaxMembers}=readCaptureUniverseEncounterSourceV1({
+  const {creatureTransfers,skillTransfers,statRegistry,combatStyle,heroCreatureIds,universeVocabulary,teamMaxMembers,nonRecruitableCreatureIds,heroAppearances}=readCaptureUniverseEncounterSourceV1({
    storage:window.localStorage,universeId:selectedUniverseId
   });
   // Creatures drawn with the creator's personal images are published too.
@@ -539,7 +539,10 @@ async function fetchPublishedBestiary(){
    // Composition and words of this universe (editor « Vocabulaire et composition »).
    universeVocabulary:universeVocabulary??null,
    // Largest team of this universe, hero included (null = historical rule).
-   teamMaxMembers:teamMaxMembers??null
+   teamMaxMembers:teamMaxMembers??null,
+   // Character roles and map looks authored on the sheets of this universe.
+   nonRecruitableCreatureIds:nonRecruitableCreatureIds??[],
+   heroAppearances:heroAppearances??{}
   });
  }
  // The preview is an installed PWA: its previous worker may still serve JSON
@@ -650,21 +653,7 @@ async function loadOfficialHeroGallery(){
      if(selectedUniverseId!==null&&!window.confirm(
       'Importer une copie indépendante de '+hero.name+' dans cet univers ? '+
       'Un nouveau HeroDefinition sera enregistré avec son propre identifiant.'))return;
-     const store=await officialHeroStore();
-     const officialRecord=await installOfficialHeroPresetV1({
-      hero,store,baseUrl:OFFICIAL_EXPLORATION_HERO_ROOT
-     });
-     let record=officialRecord;
-     if(selectedUniverseId!==null){
-      const {createExplorationUniverseHeroProjectsV1}=await import(
-       '../../../vendor/exploration-lab/src/storage/exploration-universe-hero-projects-v1.js');
-      const owner=createExplorationUniverseHeroProjectsV1({storage:window.localStorage,heroStore:store});
-      const copied=(await owner.list(selectedUniverseId)).find(x=>x.name===officialRecord.name);
-      record=copied??await owner.copy({
-       sourceHeroId:officialRecord.id,toProjectId:selectedUniverseId,
-       confirmed:true,makeId:()=>crypto.randomUUID(),now:new Date().toISOString()
-      });
-     }
+     const record=await installOfficialHeroRecord(hero,installOfficialHeroPresetV1);
      await fillHeroChoices(record.id);
      selectedOfficialHero=hero.id;highlight();
      text(notice,hero.name+' sélectionné · héros enregistré dans '+
@@ -689,6 +678,38 @@ async function loadOfficialHeroGallery(){
  }
 }
 
+// Exploration installs the preset; an own universe keeps its independent copy.
+async function installOfficialHeroRecord(hero,installOfficialHeroPresetV1){
+ const store=await officialHeroStore();
+ const officialRecord=await installOfficialHeroPresetV1({
+  hero,store,baseUrl:OFFICIAL_EXPLORATION_HERO_ROOT
+ });
+ if(selectedUniverseId===null)return officialRecord;
+ const {createExplorationUniverseHeroProjectsV1}=await import(
+  '../../../vendor/exploration-lab/src/storage/exploration-universe-hero-projects-v1.js');
+ const owner=createExplorationUniverseHeroProjectsV1({storage:window.localStorage,heroStore:store});
+ const copied=(await owner.list(selectedUniverseId)).find(x=>x.name===officialRecord.name);
+ return copied??await owner.copy({
+  sourceHeroId:officialRecord.id,toProjectId:selectedUniverseId,
+  confirmed:true,makeId:()=>crypto.randomUUID(),now:new Date().toISOString()
+ });
+}
+// Look authored on the hero sheet, used when the player picked none. A missing
+// model or catalog never blocks the new game: the default look remains.
+async function heroSheetLookId(heroCombatantId){
+ const modelId=heroCombatantId===null?undefined:universeHeroLooks[heroCombatantId];
+ if(!modelId)return null;
+ try{
+  const {loadOfficialHeroCatalogV1,installOfficialHeroPresetV1}=await import(
+   '../../../vendor/exploration-lab/src/actors/official-hero-presets-v1.js');
+  const catalog=officialHeroCatalog??await loadOfficialHeroCatalogV1({baseUrl:OFFICIAL_EXPLORATION_HERO_ROOT});
+  const hero=catalog.heroes.find(entry=>entry.id===modelId);
+  return hero?(await installOfficialHeroRecord(hero,installOfficialHeroPresetV1)).id:null;
+ }catch(error){
+  console.error('Hero sheet appearance',error);
+  return null;
+ }
+}
 function option(value,caption,disabled=false){
  const o=document.createElement('option');
  o.value=value;o.textContent=caption;o.disabled=disabled;return o;
@@ -716,8 +737,10 @@ function limitStarterCount(){
   renderStarterReserveSelectors();
  }
 }
+// Sheets without the « Allié recrutable » role, and the hero sheets' map looks.
+let universeNonRecruitableIds=new Set(),universeHeroLooks={};
 function eligibleForNewGame(card){
- return !universeHeroIds.has(card.id)&&
+ return !universeHeroIds.has(card.id)&&!universeNonRecruitableIds.has(card.id)&&
   Array.isArray(card.skills)&&card.skills.some(s=>s.state==='ready')&&
   ($('adventure-starter-all-rarities').checked||(card.rarity??'rare')==='rare');
 }
@@ -803,7 +826,8 @@ function fillPublicSpecies(){
  for(const card of published){
   const playable=eligibleForNewGame(card);
   // A playable hero leads the team from its own picker, never as an ally.
-  if(!universeHeroIds.has(card.id))
+  // Non-recruitable sheets are never offered as allies either.
+  if(!universeHeroIds.has(card.id)&&!universeNonRecruitableIds.has(card.id))
    starters.append(option(card.id,card.name+(playable?'':' · capacité non prête'),!playable));
   enemies.append(option(card.id,card.name));
   drops.append(option(card.id,card.name));
@@ -2422,6 +2446,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
  rules=guest?setup.rules:normalizeAdventureRulesV1({
   ...authored,loot:prepared.loot
  });
+ if(!guest)rules=withoutUnrecruitableFragmentsV1(rules,universeNonRecruitableIds);
  const id=()=>crypto.randomUUID();
  const now=new Date().toISOString();
  const heroCombatantId=guest?null:selectedHeroCombatantId();
@@ -2432,7 +2457,7 @@ $('adventure-create').addEventListener('click',guardedAsync(async()=>{
   teamMaxMembers:guest?null:universeTeamMax,
   rules,progressionCore:window.GensProgressionV1,ids:{sessionId:id(),instanceId:id(),
    reserveInstanceIds:starterIds.slice(1).map(()=>id()),creatorId:id()},now,
-  heroDefinitionId:$('adventure-hero-choice').value||null,
+  heroDefinitionId:$('adventure-hero-choice').value||await heroSheetLookId(heroCombatantId),
   heroDisplayName:$('adventure-player-alias').value.trim()||null,
   cameraAngle:guest?setup.cameraPolicy.angleDeg:Number($('adventure-creator-camera-angle').value),
   cameraZoomPercent:guest?(setup.cameraPolicy.zoomPercent??175):Number($('adventure-creator-camera-zoom').value)
@@ -3323,6 +3348,8 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   published=official.cards;officialCombatSha=official.combatSha;
   universeHeroIds=new Set(official.heroCreatureIds??[]);
   universeTeamMax=official.teamMaxMembers??null;
+  universeNonRecruitableIds=new Set(official.nonRecruitableCreatureIds??[]);
+  universeHeroLooks=official.heroAppearances??{};
   adventureWords=adventureWordsV1(official.universeVocabulary??null);
   applyAdventureVocabularyV1(document,adventureWords);
   if(isMerchantPreview){

@@ -1938,3 +1938,7 @@ START d8702e32f7f78f1f88a04cfcc36f5c5667689f4c ; checkpoint `checkpoint/gensrpg-
 
 ## 02/12 — Monde Alpha et brouillard (NON GREEN)
 START publisher fe6338f6e2938a2fa895332076d3b1abefb44217, checkpoint checkpoint/gensrpg-before-alpha-fog-publisher-20261202 ; source Capture 6534cb39098aa09524babda49693c8099c797bbc. Branches dédiées work/capture-alpha-fog-source-20261202 et work/capture-alpha-fog-publisher-20261202. Exploration main 0ae096c45f41505bd5af3c947909d4fb3a15e9a8 (#612/#596), certification main requise avant pin. Capture transmet opt-in officiel seulement à Monster InvoC historique (universeId null), présélectionne la révision pour nouvelle partie si aucun choix utilisateur, n'écrase aucun monde ni brouillon ni sauvegarde et ne touche aucun univers personnalisé. En cas d'échec réseau la bibliothèque locale reste utilisable. Transport de l'export auteur original, aucun doublon moteur. Combat/visuels et réglages #724 inchangés. Tests propriétaire, sélection, vrai navigateur, byte-identité et HTTPS. Pas de fusion publisher avant validation exacte.
+
+## 22 décembre 2026 — candidat Capture commun (PR source #930)
+
+Empilé sur 16e4d9dc (#926). Combat d33a3b29 (#499, #501, #502, #503, #504), Exploration de07a96b (#709, #710, #711), taille maximale d’équipe et Sac avec passage de niveau. Non publié tant que la PR de publication n’est pas fusionnée et vérifiée en HTTPS.

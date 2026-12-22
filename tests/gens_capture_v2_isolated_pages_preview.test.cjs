@@ -203,7 +203,7 @@ test('exact official Lab main files and derived Showcase have one owner and veri
 test('Capture editor combat previews reuse the ONE signed Lab transport with music and SFX',()=>{
  const shell=read(trial,'assets/gensrpg/capture-v2/shell-entry-v1.js').toString('utf8');
  const canonical='vendor/exploration-lab/combat-preview/';
- for(const item of ['creature','skills','universe','music','bestiary','arenas']){
+ for(const item of ['creature','skills','combat','music','bestiary','arenas']){
   const target=item==='arenas'?'arena-library-v1.html':item==='bestiary'?'bestiary.html':'capture-editor-v2.html?tab='+item;
   assert.ok(shell.includes('path:"'+canonical+'examples/dom-demo/'+target+'"'),
    'Capture '+item+' must use the already shipped Combat+audio owner');
@@ -1378,7 +1378,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','f9c35578602436f7e35e0ac8c5cdf773e202123e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','9ce633882a5313e1e19618e0da253fbaa63c15d4'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','ec7957d23538e04db1a46bf50bb2b34567b594b0'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','8fa566d51f71598db7d70bdca75413b4ec271da0'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','9364b167e78e790e42f62de6c2c318cf6adc1ccc'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){
@@ -2089,7 +2089,7 @@ test('PWA ships exact native rounded immersion, PNJ positioning and game-window 
  // than treating the deliberate relocation as an integrity regression.
  const rel='assets/gensrpg/capture-v2/shell-entry-v1.js';
  const original=read(path.join(root,'capture-v2-source'),rel);
- assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'9b93367b10af7e3ecfbe13c76fd42fb1cc7bdd9b');
+ assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'da072f5e82386201a46b715ddd9d9dbaa6be3e86');
  const source=original.toString('utf8'),from='path:"vendor/combat-lab/examples/dom-demo/',to='path:"vendor/exploration-lab/combat-preview/examples/dom-demo/';
  assert.equal(source.split(from).length,7);
  assert.ok(!source.includes(to));

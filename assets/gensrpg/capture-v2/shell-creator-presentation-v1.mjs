@@ -25,6 +25,25 @@ const MIME_SOUND=new Set(['audio/mpeg','audio/mp3','audio/wav',
  'audio/x-wav','audio/ogg','audio/mp4','audio/aac']);
 const IMAGE_MAX=8*1024*1024,SOUND_MAX=12*1024*1024;
 const AUTO_WALLPAPER_CHOICE_V1='gensrpg:wallpaper:auto';
+// A creator may keep one imported image fixed, or let all of them rotate.
+const OWN_WALLPAPER_PREFIX_V1='gensrpg:wallpaper:own:';
+const FIRST_IMPORT_ID='first';
+export const CAPTURE_SHELL_MAX_BACKGROUNDS_V1=12;
+// Official Monster InvoC art belongs to that universe only.
+export function captureOfficialArtForUniverseV1(universe){
+ return universe==='monster-invoc'?CAPTURE_OFFICIAL_BACKGROUND_ART_V1:Object.freeze([]);
+}
+// Which wallpapers this universe shows: one fixed image, or a rotation.
+export function captureWallpaperPlanV1({universe,choice=null,own=[]}){
+ const official=captureOfficialArtForUniverseV1(universe).map(art=>({id:art.assetId,official:art}));
+ const imports=own.map(item=>({id:OWN_WALLPAPER_PREFIX_V1+item.id,own:item}));
+ const fixed=[...official,...imports].find(entry=>entry.id===choice);
+ if(fixed)return Object.freeze({rotate:false,pool:Object.freeze([fixed])});
+ const pool=choice===AUTO_WALLPAPER_CHOICE_V1?[...official,...imports]
+  :imports.length?imports:official;
+ return Object.freeze({rotate:pool.length>0&&(pool.length>1||Boolean(pool[0].official)),
+  pool:Object.freeze(pool)});
+}
 const DEFAULT=Object.freeze({
  menuVolume:35,interfaceVolume:55,ambienceEnabled:false,backgroundShade:55
 });
@@ -83,6 +102,21 @@ export async function createCaptureShellMediaLibraryV1({
    throw new RangeError('Emplacement média inconnu');
   return captureArtUniverseIdV1(universeId)+'/'+slot;
  };
+ // The historical single wallpaper keeps its key; further ones sit beside it.
+ const listBackgrounds=async universeId=>{
+  const first=key(universeId,'background');
+  const all=await requestDone(db.transaction(STORE,'readonly').objectStore(STORE).getAll());
+  return all.filter(r=>r.blob&&(r.key===first||r.key.startsWith(first+'/')))
+   .map(r=>Object.freeze({id:r.key===first?FIRST_IMPORT_ID:r.key.slice(first.length+1),
+    name:r.name,blob:r.blob,updatedAt:r.updatedAt??''}))
+   .sort((a,b)=>(a.id===FIRST_IMPORT_ID?-1:b.id===FIRST_IMPORT_ID?1:
+    a.updatedAt.localeCompare(b.updatedAt)||a.id.localeCompare(b.id)));
+ };
+ const backgroundKey=(universeId,id)=>{
+  if(typeof id!=='string'||!/^[a-z0-9-]{1,64}$/i.test(id))
+   throw new RangeError('Fond importé inconnu');
+  return key(universeId,'background')+(id===FIRST_IMPORT_ID?'':'/'+id);
+ };
  return Object.freeze({
   async getThemeMedia(universeId,id){
    return (await requestDone(db.transaction(STORE,'readonly').objectStore(STORE).get(captureThemeMediaKeyV1(universeId,id))))??null;
@@ -105,6 +139,27 @@ export async function createCaptureShellMediaLibraryV1({
    await requestDone(db.transaction(STORE,'readwrite')
     .objectStore(STORE).put(record));
    return Object.freeze(record);
+  },
+  listBackgrounds,
+  // All files are checked before the first write: no half-imported selection.
+  async addBackgrounds(universeId,files){
+   const selected=Array.from(files??[]);
+   for(const file of selected)validateCaptureShellMediaV1('background',file);
+   if((await listBackgrounds(universeId)).length+selected.length>CAPTURE_SHELL_MAX_BACKGROUNDS_V1)
+    throw new RangeError('Maximum de '+CAPTURE_SHELL_MAX_BACKGROUNDS_V1+' fonds importés par univers');
+   const added=[],stamp=Date.now();
+   for(const [index,file] of selected.entries()){
+    const id=globalThis.crypto.randomUUID();
+    await requestDone(db.transaction(STORE,'readwrite').objectStore(STORE).put({
+     key:backgroundKey(universeId,id),name:String(file.name??'fond').slice(0,100),
+     blob:file,type:file.type,updatedAt:new Date(stamp+index).toISOString()}));
+    added.push(id);
+   }
+   return Object.freeze(added);
+  },
+  async removeBackground(universeId,id){
+   await requestDone(db.transaction(STORE,'readwrite')
+    .objectStore(STORE).delete(backgroundKey(universeId,id)));
   },
   async putCatalog(universeId,slot,assetId,name){
    if(slot==='background'||!CAPTURE_SHELL_MEDIA_SLOTS_V1.includes(slot)||
@@ -134,8 +189,12 @@ export async function createCaptureShellMediaLibraryV1({
     .objectStore(STORE).get(visualKey)))??null;
   },
   async putVisualChoice(universeId,assetId){
-   if(assetId!==AUTO_WALLPAPER_CHOICE_V1&&!captureOfficialArtByIdV1(assetId))
-    throw new RangeError('Fond officiel inconnu');
+   const own=typeof assetId==='string'&&assetId.startsWith(OWN_WALLPAPER_PREFIX_V1);
+   if(own)backgroundKey(universeId,assetId.slice(OWN_WALLPAPER_PREFIX_V1.length));
+   else if(assetId!==AUTO_WALLPAPER_CHOICE_V1&&
+    !captureOfficialArtForUniverseV1(captureArtUniverseIdV1(universeId))
+     .some(art=>art.assetId===assetId))
+    throw new RangeError('Fond officiel inconnu pour cet univers');
    const visualKey=captureArtUniverseIdV1(universeId)+'/official-background-choice';
    await requestDone(db.transaction(STORE,'readwrite')
     .objectStore(STORE).put({key:visualKey,assetId}));
@@ -180,8 +239,9 @@ export function createCaptureShellCreatorV1({
  };
  const previews=new Set();
  const effectSlots=['click','confirm','back','error'];
- let statusLine=null,backgroundUrl=null,selectedOfficialArt=null;
+ let statusLine=null,backgroundUrl=null,wallpaperChoice=null;
  let automaticWallpaper=false,automaticWallpaperIndex=0;
+ let wallpaperUrls=[],ownWallpapers=[];
  const report=(value,error=false)=>{
   if(statusLine){statusLine.textContent=value;statusLine.dataset.error=String(error);}
   if(error&&notice){notice.textContent=value;notice.dataset.error='true';}
@@ -206,15 +266,15 @@ export function createCaptureShellCreatorV1({
   for(const value of soundPlayers.values()){value.pause?.();value.src='';}
   soundPlayers.clear();
   for(const url of mediaUrls.values())root.URL.revokeObjectURL(url);
-  mediaUrls.clear();backgroundUrl=null;selectedOfficialArt=null;
-  automaticWallpaper=false;
+  mediaUrls.clear();backgroundUrl=null;wallpaperChoice=null;
+  automaticWallpaper=false;wallpaperUrls=[];ownWallpapers=[];
  }
- // The showcase rotates only without an explicit personal/preset selection.
+ // Wallpapers rotate only without an explicit fixed selection.
  // Each universe keeps its own index for the current browser session.
  function rotateDefaultWallpaper(){
-  if(!automaticWallpaper||disposed)return false;
-  automaticWallpaperIndex=(automaticWallpaperIndex+1)%CAPTURE_OFFICIAL_BACKGROUND_ART_V1.length;
-  backgroundUrl=captureOfficialArtUrlV1(CAPTURE_OFFICIAL_BACKGROUND_ART_V1[automaticWallpaperIndex]);
+  if(!automaticWallpaper||disposed||!wallpaperUrls.length)return false;
+  automaticWallpaperIndex=(automaticWallpaperIndex+1)%wallpaperUrls.length;
+  backgroundUrl=wallpaperUrls[automaticWallpaperIndex];
   applyBackground();
   return true;
  }
@@ -298,16 +358,16 @@ export function createCaptureShellCreatorV1({
    if(!media)media=await createCaptureShellMediaLibraryV1({indexedDB:root.indexedDB});
    if(current!==epoch||disposed)return;
    void themeView.apply(projectCaptureUiThemeV1(readCaptureUiThemeV1(root.localStorage,universe),'menu'));
-   const [results,visualChoice]=await Promise.all([
+   const [results,visualChoice,backgrounds]=await Promise.all([
     Promise.all(CAPTURE_SHELL_MEDIA_SLOTS_V1.map(slot=>media.get(universe,slot))),
-    media.getVisualChoice(universe)
+    media.getVisualChoice(universe),
+    media.listBackgrounds(universe)
    ]);
    if(current!==epoch||disposed)return;
    for(let i=0;i<results.length;i++){
     const slot=CAPTURE_SHELL_MEDIA_SLOTS_V1[i],record=captureShowcaseAudioRecordV1(universe,slot,results[i]);
-    if(!record)continue;
+    if(!record||slot==='background')continue;
     if(record.assetId){
-     if(slot==='background')continue;
      try{
       const choice=(await officialCatalog()).get(record.assetId);
       if(current!==epoch||disposed)return;
@@ -321,22 +381,23 @@ export function createCaptureShellCreatorV1({
     if(!record.blob)continue;
     const url=root.URL.createObjectURL(record.blob);
     mediaUrls.set(slot,url);
-    if(slot==='background')backgroundUrl=url;
-    else{
-     const player=audioFor(url,slot==='ambience');
-     if(player)soundPlayers.set(slot,player);
-    }
+    const player=audioFor(url,slot==='ambience');
+    if(player)soundPlayers.set(slot,player);
    }
-   const selected=captureOfficialArtByIdV1(visualChoice?.assetId);
-   if(selected){
-    selectedOfficialArt=selected.assetId;
-    backgroundUrl=captureOfficialArtUrlV1(selected);
-   }else if(visualChoice?.assetId===AUTO_WALLPAPER_CHOICE_V1||
-    (!results[0]?.blob&&universe==='monster-invoc')){
-    // Monster InvoC shows its official art by default; another universe keeps
-    // the app's default background until its creator picks an image.
-    automaticWallpaper=true;
-    backgroundUrl=captureOfficialArtUrlV1(CAPTURE_OFFICIAL_BACKGROUND_ART_V1[automaticWallpaperIndex]);
+   wallpaperChoice=visualChoice?.assetId??null;
+   ownWallpapers=backgrounds.map(item=>{
+    const url=root.URL.createObjectURL(item.blob);
+    mediaUrls.set('background:'+item.id,url);
+    return {id:item.id,name:item.name,url};
+   });
+   // Monster InvoC shows its official art by default; another universe only
+   // ever shows its creator's images, else the app's default background.
+   const plan=captureWallpaperPlanV1({universe,choice:wallpaperChoice,own:ownWallpapers});
+   wallpaperUrls=plan.pool.map(entry=>entry.own?entry.own.url:captureOfficialArtUrlV1(entry.official));
+   automaticWallpaper=plan.rotate;
+   if(wallpaperUrls.length){
+    automaticWallpaperIndex%=wallpaperUrls.length;
+    backgroundUrl=wallpaperUrls[plan.rotate?automaticWallpaperIndex:0];
    }
    applyBackground();
    if(active&&settings.ambienceEnabled)enterHome();
@@ -381,10 +442,10 @@ export function createCaptureShellCreatorV1({
   themePreviewDispose=themeEditor.dispose;container.append(themeEditor.element);
 
   const bg=make(doc,'details',undefined,'captureCreatorGroup');
-  bg.append(make(doc,'summary','🖼 Fond de l’application et lisibilité'));
+  bg.append(make(doc,'summary','🖼 Fonds de l’application et lisibilité'));
   const preview=make(doc,'div',undefined,'captureCreatorBgPreview');
   preview.style.backgroundImage=backgroundUrl?'url("'+backgroundUrl+'")':'';
-  preview.textContent=backgroundUrl?'Aperçu du fond actuel':'Fond standard de Monster InvoC';
+  preview.textContent=backgroundUrl?'Aperçu du fond actuel':'Fond standard';
   const shadeLabel=make(doc,'label','Contraste du fond · '+settings.backgroundShade+' %');
   const shade=make(doc,'input');shade.type='range';shade.min='0';shade.max='85';
   shade.step='5';shade.value=String(settings.backgroundShade);
@@ -395,59 +456,65 @@ export function createCaptureShellCreatorV1({
    persist();applyBackground();
   });
   shadeLabel.append(shade);
-  const officialChoices=make(doc,'div',undefined,'captureCreatorOfficialBackgrounds');
-  officialChoices.append(make(doc,'p','Vitrine : les fonds changent à certaines ouvertures de menus. Les choix personnels restent fixes.'));
-  const automatic=make(doc,'button','↻ Rotation automatique (vitrine)','captureCreatorOfficialArtChoice');
-  automatic.type='button';automatic.setAttribute('aria-pressed',String(automaticWallpaper));
-  automatic.addEventListener('click',async()=>{
+  const officialArt=captureOfficialArtForUniverseV1(universe);
+  const choices=make(doc,'div',undefined,'captureCreatorOfficialBackgrounds');
+  choices.append(make(doc,'p','Les fonds changent à certaines ouvertures de menus. Tu peux aussi en garder un fixe.'));
+  async function chooseWallpaper(assetId,message){
    try{
     if(!media)throw Error('Médiathèque indisponible');
-    await media.putVisualChoice(universe,AUTO_WALLPAPER_CHOICE_V1);
+    await media.putVisualChoice(universe,assetId);
     await loadUniverse(universe,name);
-    report('Rotation automatique des fonds activée pour cet univers.');
+    report(message);
    }catch(error){report(error.message,true);}
-  });
-  officialChoices.append(automatic);
-  for(const art of CAPTURE_OFFICIAL_BACKGROUND_ART_V1){
+  }
+  const automatic=make(doc,'button',officialArt.length?'↻ Rotation automatique (vitrine)':'↻ Faire tourner mes fonds','captureCreatorOfficialArtChoice');
+  automatic.type='button';automatic.setAttribute('aria-pressed',String(automaticWallpaper));
+  automatic.disabled=!officialArt.length&&!ownWallpapers.length;
+  automatic.addEventListener('click',()=>chooseWallpaper(AUTO_WALLPAPER_CHOICE_V1,
+   'Rotation des fonds activée pour cet univers.'));
+  choices.append(automatic);
+  function wallpaperButton(assetId,url,label){
    const button=make(doc,'button',undefined,'captureCreatorOfficialArtChoice');
-   button.type='button';button.setAttribute('aria-pressed',String(selectedOfficialArt===art.assetId));
-   const picture=make(doc,'img');picture.src=captureOfficialArtUrlV1(art);
-   picture.alt=art.label;picture.loading='lazy';
-   button.append(picture,make(doc,'span',art.label));
-   button.addEventListener('click',async()=>{
+   button.type='button';button.setAttribute('aria-pressed',String(wallpaperChoice===assetId));
+   const picture=make(doc,'img');picture.src=url;picture.alt=label;picture.loading='lazy';
+   button.append(picture,make(doc,'span',label));
+   button.addEventListener('click',()=>chooseWallpaper(assetId,'Fond fixe sélectionné : '+label+'.'));
+   return button;
+  }
+  for(const art of officialArt)
+   choices.append(wallpaperButton(art.assetId,captureOfficialArtUrlV1(art),art.label));
+  for(const item of ownWallpapers){
+   const entry=make(doc,'div',undefined,'captureCreatorOwnBackground');
+   const remove=make(doc,'button','Retirer');remove.type='button';
+   remove.setAttribute('aria-label','Retirer le fond '+item.name);
+   remove.addEventListener('click',async()=>{
+    if(root.confirm?.('Retirer le fond « '+item.name+' » de cet univers ?')===false)return;
     try{
-     if(!media)throw Error('Médiathèque indisponible');
-     await media.putVisualChoice(universe,art.assetId);
+     await media.removeBackground(universe,item.id);
+     if(wallpaperChoice===OWN_WALLPAPER_PREFIX_V1+item.id)await media.clearVisualChoice(universe);
      await loadUniverse(universe,name);
-     report('Fond officiel sélectionné : '+art.label+'.');
+     report('Fond retiré : '+item.name);
     }catch(error){report(error.message,true);}
    });
-   officialChoices.append(button);
+   entry.append(wallpaperButton(OWN_WALLPAPER_PREFIX_V1+item.id,item.url,item.name),remove);
+   choices.append(entry);
   }
-  const bgInput=make(doc,'input');bgInput.type='file';
+  const bgLabel=make(doc,'label','Importer un ou plusieurs fonds (PNG, JPEG ou WebP)');
+  const bgInput=make(doc,'input');bgInput.type='file';bgInput.multiple=true;
   bgInput.accept='image/png,image/jpeg,image/webp';
-  bgInput.setAttribute('aria-label','Importer le fond d’accueil');
+  bgInput.setAttribute('aria-label','Importer des fonds d’accueil');
   bgInput.addEventListener('change',async()=>{
-   if(!bgInput.files?.[0])return;
+   if(!bgInput.files?.length)return;
    try{
     if(!media)throw Error('Médiathèque indisponible');
-    await media.put(universe,'background',bgInput.files[0]);
+    await media.addBackgrounds(universe,bgInput.files);
     await media.clearVisualChoice(universe);
     await loadUniverse(universe,name);
-    report('Fond de cet univers enregistré.');
+    report('Fonds de cet univers enregistrés.');
    }catch(error){report(error.message,true);}
   });
-  const bgRemove=make(doc,'button','Réinitialiser le fond');bgRemove.type='button';
-  bgRemove.addEventListener('click',async()=>{
-   try{
-    // Resetting a preset only removes the choice, not the author-uploaded Blob.
-    if(selectedOfficialArt||automaticWallpaper)await media.clearVisualChoice(universe);
-    else await media.remove(universe,'background');
-    await loadUniverse(universe,name);
-    report('Fond standard restauré pour cet univers.');}
-   catch(error){report(error.message,true);}
-  });
-  bg.append(preview,shadeLabel,officialChoices,bgInput,bgRemove);container.append(bg);
+  bgLabel.append(bgInput);
+  bg.append(preview,shadeLabel,choices,bgLabel);container.append(bg);
 
   const sound=make(doc,'details',undefined,'captureCreatorGroup');
   sound.append(make(doc,'summary','🔊 Sons d’interface et musique du menu'));
@@ -602,7 +669,7 @@ export function createCaptureShellCreatorV1({
   const art=make(doc,'details',undefined,'captureCreatorGroup');
   art.append(make(doc,'summary','🌄 Illustrations de chargement (fondu et rotation)'));
   art.append(make(doc,'p',
-   'Une seule galerie pour tous les chargements de Monster InvoC : les images défilent toutes les 10 secondes avec un fondu. Maximum de 12 images par univers ; aucune image de Donjon n’est modifiée.'));
+   'Une seule galerie pour tous les chargements de cet univers : les images défilent toutes les 10 secondes avec un fondu. Maximum de 12 images par univers ; aucune image de Donjon n’est modifiée.'));
   const artInput=make(doc,'input');artInput.type='file';artInput.multiple=true;
   artInput.accept='image/png,image/jpeg,image/webp,image/gif';
   artInput.setAttribute('aria-label','Ajouter plusieurs illustrations de chargement');
@@ -619,7 +686,7 @@ export function createCaptureShellCreatorV1({
    const officialLabels=['Illustration originale · conservée',
     ...CAPTURE_OFFICIAL_BACKGROUND_ART_V1.map(art=>art.label)];
    const officialUrls=captureOfficialLoadingArtUrlsV1();
-   for(let index=0;index<officialUrls.length;index++){
+   for(let index=0;universe==='monster-invoc'&&index<officialUrls.length;index++){
     const row=make(doc,'div',undefined,'captureCreatorArtItem');
     const picture=make(doc,'img');picture.src=officialUrls[index];
     picture.alt=officialLabels[index];picture.loading='lazy';

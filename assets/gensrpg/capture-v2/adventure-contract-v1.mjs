@@ -630,9 +630,11 @@ function assertSession(session){
  if(Object.hasOwn(v,'cameraPolicy'))normalizeAdventureCameraPolicyV1(v.cameraPolicy);
  const party=object(v.party,'party');
  const reserve=party.reserve??[],stored=v.storedCreatures??[];
+ if(v.teamMaxMembers!==undefined)integer(v.teamMaxMembers,'teamMaxMembers',1,7);
  const capacity=adventurePartyCapacityV1(v);
  if(!Array.isArray(reserve)||reserve.length>capacity-1)
-  throw new RangeError(capacity===7?'Une équipe Aventure compte le héros et 6 alliés au maximum.':'Une équipe Aventure doit compter de 1 à 6 créatures.');
+  throw new RangeError(v.teamMaxMembers!==undefined?'Cette partie limite l’équipe à '+capacity+' membre(s).':
+   capacity===7?'Une équipe Aventure compte le héros et 6 alliés au maximum.':'Une équipe Aventure doit compter de 1 à 6 créatures.');
  if(!Array.isArray(stored)||stored.length>100000)
   throw new TypeError('Invalid Adventure creature storage');
  const empty=party.active===null;
@@ -810,7 +812,7 @@ export function adventureStartingXpForLevelV1({level,progression,progressionCore
 export function createAdventureSessionV1({
  bestiaryCards,starterId,starterIds=null,rules=DEFAULT_ADVENTURE_RULES_V1,ids,now,
  progressionCore=null,heroDefinitionId=null,heroDisplayName=null,cameraAngle=55,cameraZoomPercent=null,
- heroCombatantId=null,heroAlone=false
+ heroCombatantId=null,heroAlone=false,teamMaxMembers=null
 }){
  const cards=publishedAdventureSpeciesV1(bestiaryCards);
  const selected=starterIds===null?[starterId]:starterIds;
@@ -823,8 +825,14 @@ export function createAdventureSessionV1({
  // « Héros seul » universe: the playable hero may start without allies.
  if(heroAlone!==false&&!(heroAlone===true&&hero))
   throw new RangeError('Héros seul : un héros jouable est requis.');
- if(!Array.isArray(selected)||allies<(heroAlone?0:1)||allies>6)
+ // A universe whose team holds the hero alone leaves no room for an ally.
+ if(teamMaxMembers!==null&&(!Number.isInteger(teamMaxMembers)||teamMaxMembers<1||teamMaxMembers>7))
+  throw new RangeError('Taille maximale de l’équipe : entier de 1 à 7.');
+ const soloHero=hero&&(heroAlone||teamMaxMembers===1);
+ if(!Array.isArray(selected)||allies<(soloHero?0:1)||allies>6)
   throw new RangeError('Équipe de départ : choisir entre 1 et 6 créatures.');
+ if(teamMaxMembers!==null&&selected.length>teamMaxMembers)
+  throw new RangeError('Cet univers limite l’équipe à '+teamMaxMembers+' membre(s).');
  if(starterId!==selected[0])
   throw new RangeError('La première créature doit être active.');
  const settings=normalizeAdventureRulesV1(rules);
@@ -856,6 +864,7 @@ export function createAdventureSessionV1({
   cameraPolicy:normalizeAdventureCameraPolicyV1({angleDeg:cameraAngle,
    ...(cameraZoomPercent===null?{}:{zoomPercent:cameraZoomPercent})}),
   party:{active:members[0],reserve:members.slice(1)},
+  ...(teamMaxMembers===null?{}:{teamMaxMembers}),
   sessionControl:{
    creatorId:identity(ids?.creatorId??'owner-'+sessionId,'creatorId'),
    hostIsGameMaster:false,joinEnabled:false,

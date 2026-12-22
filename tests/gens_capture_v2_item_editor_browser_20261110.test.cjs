@@ -478,6 +478,12 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   // assembler owner attaches handlers. Wait for the real authored draft.
   await page.waitForFunction(()=>document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]')
     ?.contentWindow?.__worldAssemblerProbe?.()?.worldId==='merchant-ci-world',null,{timeout:45000});
+  // The world editor is locked on phones (author decision, 22 December 2026):
+  // prove the lock, then author on a PC-sized viewport.
+  const worldLock=builder.locator('#world-phone-editor-lock');
+  await worldLock.waitFor({state:'visible',timeout:25000});
+  await page.setViewportSize({width:1280,height:900});
+  await worldLock.waitFor({state:'hidden',timeout:15000});
   await builder.locator('#world-workspace-map').tap();
   try{await builder.locator('#sculpt-canvas').waitFor({state:'visible',timeout:45000});}
   catch(error){
@@ -488,6 +494,7 @@ test('merchant edits inside the saved NPC; official Capture commits the inventor
   await page.waitForFunction(id=>document.querySelector('#gensCaptureV2Root iframe[data-capture-v2-native="exploration"]')
    ?.contentWindow?.__sculptActorsProbe?.()?.definitions?.includes(id),npcId,{timeout:45000});
   const mapLock=builder.locator('#sculpt-phone-editor-lock');
+  await page.setViewportSize({width:932,height:430});
   await mapLock.waitFor({state:'visible',timeout:15000});
   await page.setViewportSize({width:1280,height:900});
   await mapLock.waitFor({state:'hidden',timeout:15000});

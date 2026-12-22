@@ -54,7 +54,9 @@ test('staged creator and launch screens use one official catalogue without repla
  assert.ok(game.includes('captureOfficialLoadingArtUrlsV1().map(async source=>'));
  assert.ok(game.includes('URL.createObjectURL(file)'));
  assert.ok(game.includes('[...officialBlobs.filter(Boolean),...sequence].slice(0,12)'));
- assert.ok(creator.includes('automaticWallpaper=true'));
+ assert.ok(creator.includes('automaticWallpaper=plan.rotate'));
+ // Official art is offered to Monster InvoC only.
+ assert.ok(creator.includes('captureOfficialArtForUniverseV1(universe)'));
  // The official artwork belongs to a selected universe, never the picker.
  assert.doesNotMatch(shell,/showShowcaseWallpaper\(/);
  assert.match(shell,/if\(selectedUniverse\)\{[\s\S]*?creatorOwner\?\.enterHome\(\);\s*\}else creatorOwner\?\.leaveHome\(\);/);

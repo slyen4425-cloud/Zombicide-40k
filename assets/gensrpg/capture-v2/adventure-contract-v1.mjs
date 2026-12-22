@@ -809,6 +809,17 @@ export function adventureStartingXpForLevelV1({level,progression,progressionCore
   throw new RangeError('La progression officielle ne permet pas ce niveau de départ');
  return high;
 }
+// A sheet without the « Allié recrutable » role drops no fragment in this game.
+export function withoutUnrecruitableFragmentsV1(rules,speciesIds){
+ const fragments=rules.fragmentRecruitment,ids=[...speciesIds];
+ if(!fragments||!ids.length)return rules;
+ const perSpecies={...fragments.perSpecies};
+ for(const id of ids){
+  const {autoRecruit,...own}=perSpecies[id]??{};
+  perSpecies[id]={...own,dropChancePercent:0};
+ }
+ return normalizeAdventureRulesV1({...rules,fragmentRecruitment:{...fragments,perSpecies}});
+}
 export function createAdventureSessionV1({
  bestiaryCards,starterId,starterIds=null,rules=DEFAULT_ADVENTURE_RULES_V1,ids,now,
  progressionCore=null,heroDefinitionId=null,heroDisplayName=null,cameraAngle=55,cameraZoomPercent=null,

@@ -154,6 +154,7 @@
 - Capture (candidat 99547c1d, empilé sur e4eda614, Exploration 5c360ff3 #705) : un PNJ personnage (dialogue, quête, dresseur) qui porte le nom d'un membre de l'équipe disparaît de la carte dans la partie (Yoru, Ren). Combat vu de côté : l'équipe de 3 à 7 membres se place à droite (Combat #491, déjà dans 8c60248b), jeton demo.css du combat d'aventure.
 - Capture (candidat 70eec99c, empilé sur 91c02e74, Exploration d83f9555 #704) : l'éditeur de monde (« Carte du monde ») est bloqué sur téléphone comme l'éditeur de carte (écran tactile dont le petit côté < 600 px) ; PC et tablettes inchangés, jouer reste possible. Empreintes mises à jour par blob Git.
 - Capture (candidat commun 5922ebaa, empilé sur 16e4d9dc, Combat d33a3b29 #499/#501/#502/#503/#504, Exploration de07a96b #709/#710/#711) : combat test (énergie ennemie visible, cartes à droite en vue de côté), profils droit/gauche avec miroir au choix, taille maximale d'équipe, compétences d'origine par univers, créatures non publiées masquées, Sac illustré et passage de niveau, quêtes et taille de la végétation.
+- Capture (candidat 75e1e935 empilé sur 5922ebaa, Combat 92ef453c #502/#505/#506/#507, Exploration 0976716b #712/#713) : « Réglages de l’univers » dans le menu, fiche « Personnage » avec « Allié recrutable », apparence du héros sur la carte, PNJ en « personnage » dans les univers perso.
 
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 

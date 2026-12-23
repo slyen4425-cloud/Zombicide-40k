@@ -1649,3 +1649,5 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 - **06/12 — correctif publisher #766 :** CI Exploration main 47651273740 et Pages 47651273730 verts. Le run PWA 47651581446 a échoué uniquement à la sentinelle #74 : archive auteur des six marchands incluse par le filtre (1 124 439 octets). Corriger le transport en excluant explicitement ce ZIP et vérifier les six PNG et le catalogue par leurs blobs Git natifs ; source et contrôles historiques inchangés. Nouvelle CI exact SHA obligatoire avant fusion.
 
 - 2026-12-23 : publication Capture V2 — menu unique « Personnages » (bloc Rôle, allié dirigé par l’IA, apparence depuis la fiche), obstacles destructibles. Source 1170da23, Combat 41316665, Exploration e4083d84.
+
+2026-12-23 — Publication Capture : positions de combat réglables par arène (Combat 447ad5c3 #514, Exploration 87d04bed #721, source efa8c257).

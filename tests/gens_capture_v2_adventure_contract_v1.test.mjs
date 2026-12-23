@@ -1,3 +1,4 @@
+import {DEFAULT_ADVENTURE_FRAGMENTS_V1} from '../assets/gensrpg/capture-v2/adventure-fragments-v1.mjs';
 import './gens_capture_v2_hero_combatant_20261219.test.mjs'; // Héros jouable d'univers perso : équipe de 7.
 import './gens_capture_v2_universe_vocabulary_20261220.test.mjs'; // Vocabulaire et composition d'univers.
 import './gens_capture_v2_adventure_quest_bridge_v1.test.mjs';
@@ -14,7 +15,7 @@ import fs from 'node:fs';
 import vm from 'node:vm';
 import {
  ADVENTURE_RULES_SCHEMA_V1, ADVENTURE_SAVE_SCHEMA_V1, DEFAULT_ADVENTURE_RULES_V1,
- normalizeAdventureRulesV1, calculateAdventureXpV1, publishedAdventureSpeciesV1,
+ normalizeAdventureRulesV1, withoutUnrecruitableFragmentsV1, calculateAdventureXpV1, publishedAdventureSpeciesV1,
  createAdventureSessionV1, applyAdventureCombatResultV1, createAdventureStoreV1,useAdventureXpStoneV1
 } from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
 
@@ -234,4 +235,13 @@ test('quest and creature-loss XP stones share the existing bag, store and consum
  assert.throws(()=>useAdventureXpStoneV1({...input,session:used.session,actionId:'new-action'}),/indisponible/);
  const mixed={...session,inventory:{...session.inventory,xpStones:[{...stone,sourceSpeciesId:'crea_nat_1'}]}};
  assert.throws(()=>useAdventureXpStoneV1({...input,session:mixed}),/fields|Pierre/);
+});
+
+test('a sheet without the recruit role drops no fragment in a new game', () => {
+ const r=normalizeAdventureRulesV1({...DEFAULT_ADVENTURE_RULES_V1,
+  fragmentRecruitment:DEFAULT_ADVENTURE_FRAGMENTS_V1});
+ assert.equal(withoutUnrecruitableFragmentsV1(r,[]),r);
+ const out=withoutUnrecruitableFragmentsV1(r,['boss']);
+ assert.equal(out.fragmentRecruitment.perSpecies.boss.dropChancePercent,0);
+ assert.equal(out.fragmentRecruitment.perSpecies.boss.autoRecruit,undefined);
 });

@@ -4,6 +4,16 @@
 import {stampShellForCommit} from './version_pwa_release_worker.mjs';
 import {hardenServiceWorkerLoadingV1,GENS_PWA_LOADING_RESILIENCE_MARKER_V1} from './pwa_loading_resilience_v1.mjs';
 
+// Lighter first visit (23 December 2026): same precache rule as the root
+// worker. A pinned Capture source may still carry the former "reload" line.
+const FORMER_CACHE_FRESH='async function cacheFresh(cache,file){try{const url=new URL(file,self.registration.scope);const request=new Request(url.href,{cache:"reload"});';
+const LIGHTER_CACHE_FRESH='const GENS_DEFERRED_PRECACHE=/assets\\/dungeon\\/creatures\\/dng_[a-z0-9_]+\\.(?:png|jpg)$/;\nasync function cacheFresh(cache,file){try{if(GENS_DEFERRED_PRECACHE.test(file))return;const url=new URL(file,self.registration.scope);const request=new Request(url.href,{cache:"no-cache"});';
+function lighterPrecache(worker){
+  if(worker.split(LIGHTER_CACHE_FRESH).length===2)return worker;
+  if(worker.split(FORMER_CACHE_FRESH).length!==2)throw Error('Unknown preview precache owner; fail closed');
+  return worker.replace(FORMER_CACHE_FRESH,()=>LIGHTER_CACHE_FRESH);
+}
+
 export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   if(typeof releaseSha!=='string'||!/^[a-f0-9]{40}$/.test(releaseSha))
     throw Error('Invalid immutable Pages release commit SHA');
@@ -29,7 +39,7 @@ export function releasePreviewPwaForCommit(sourceWorker,sourceHtml,releaseSha){
   const activatedInstall='self.addEventListener("install",event=>{self.skipWaiting();event.waitUntil((async()=>{const cache=await caches.open(CACHE_NAME);for(const file of CORE_FILES)await cacheFresh(cache,file);self.skipWaiting()})())});';
   if(scoped.split(oldInstall).length!==2)
     throw Error('Unknown preview install lifecycle; fail closed');
-  const lifecycleWorker=scoped.replace(oldInstall,activatedInstall);
+  const lifecycleWorker=lighterPrecache(scoped.replace(oldInstall,activatedInstall));
   // Stale worker fetches can complete AFTER a fresh worker has activated and
   // deleted their old cache. An unconditional caches.open(CACHE_NAME) would
   // resurrect the retired namespace, even while the new client is current.

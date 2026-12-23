@@ -1671,3 +1671,5 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 2026-12-23 — Publication Capture : créatures qui ne deviennent plus énormes entre deux animations (Combat 9d20426c #518, source fae87224).
 
 2026-12-23 — Publication Capture : guide du créateur pas à pas, à la demande (source 2851e84a ; Combat et Exploration inchangés).
+
+2026-12-23 — Publication Capture : sons des créatures et des capacités, dans l’éditeur et les combats d’aventure (Combat dd60c947 #520, Exploration c3f42b7b #728, source 1b2f7c1e).

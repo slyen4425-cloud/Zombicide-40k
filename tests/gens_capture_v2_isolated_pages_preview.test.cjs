@@ -1612,7 +1612,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','9dd8cb442bf0693064b15b2d6d95a4842a976b0b'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','c20976909c0d143a47749bb675cc8d2b75ac9745'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','94c6a1ca7a73675a3cf5c2ad0bf89226fa388a06'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','16b13b91f2c7d301d983d3c2a498b26618990d91'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b']
@@ -2291,7 +2291,7 @@ test('certified arena pack preserves the five original backgrounds and ships all
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
  const rawCatalog=read(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'37fab2af6e505ccf7a0bff1768f9e0b02611559b','exact certified catalog preserves prior arena assets, Veldra, reviewed Dracendre/Moussados and Polocendre V8 media');
+ assert.equal(crypto.createHash('sha1').update('blob '+rawCatalog.length+String.fromCharCode(0)).update(rawCatalog).digest('hex'),'3040616f46bd05f6169f1a4efd8e868b1f2c3dae','exact certified catalog preserves prior arena assets, Veldra, reviewed Dracendre/Moussados and Polocendre V8 media');
  const backgrounds=catalog.assets.filter(a=>a.resource?.file?.startsWith('core/arenas/'));
  assert.equal(backgrounds.length,30);
  assert.equal(catalog.counts.backgrounds,30);
@@ -3227,8 +3227,8 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'c3f42b7bf395857c55e50b00422b694e6336d790');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'bd4445aa16a8a01a1084f8141ffe1a8f2ab59319',
-  'src/ui/demo-app.js':'4df4b8ed07fc85811709de7cca806a1684703ed6',
+  'src/ui/capture-editor-human-v2.js':'3cfb4ffe2d7bc8435da5fe5e8a23979e5fcd8af6',
+  'src/ui/demo-app.js':'a944c3e0265235aacaa31c744ff7b94eb3d8a719',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
   'src/adapters/renderer/dom-creature-movement-visual-v1.js':'b3a5bb862c34c9805686130819d6c8f5d0951eaa',
   'src/assets/creature-idle-preview-v1.js':'192db3c052d3841395d55e8fb8852efa9f91be86'

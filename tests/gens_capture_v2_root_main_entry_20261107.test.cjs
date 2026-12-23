@@ -68,7 +68,7 @@ test('published Capture V2 enters the native menu and offers a return to the SAM
  onload();
  assert.equal(clicked,1,'enter Capture V2 exactly once through its own native Shell');
  assert.equal(appended.length,1);
- assert.equal(appended[0].href,'https://slyen4425-cloud.github.io/Zombicide-40k/');
+ assert.equal(appended[0].href,'https://slyen4425-cloud.github.io/Zombicide-40k/?accueil=1');
  const publisher=read('tools/stage_capture_v2_pages_preview.mjs');
  assert.match(publisher,/capture-v2-from-main-entry-v1\.js/,'publisher must attach the root handoff to the existing V2 release');
  assert.doesNotMatch(publisher,/new.*capture.*engine|duplicate.*combat.*runtime/i);

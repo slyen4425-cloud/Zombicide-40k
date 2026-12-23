@@ -15,11 +15,17 @@ function maskPublicMenu(source){
  assert.equal(result.split('class="gensRootModeCard capture" onclick=').length,2,'one unchanged Capture entry');
  return result;
 }
-module.exports={maskPublicMenu,maskedModes};
+const arrivalTag='<script src="assets/gensrpg/shell/root-arrival-universes-v1.js"></script>';
+function addUniverseArrival(source){
+ assert.equal(source.includes(arrivalTag),false,'one arrival owner');
+ assert.equal((source.match(/<head\b[^>]*>/gi)||[]).length,1,'unique document head');
+ return source.replace(/<head\b[^>]*>/i,tag=>tag+'\n'+arrivalTag);
+}
+module.exports={maskPublicMenu,maskedModes,addUniverseArrival,arrivalTag};
 if(require.main===module){
  const target=path.resolve(process.argv[2]||'');
  assert.equal(target,path.resolve('_site/index.html'),'only existing publisher output may be edited');
  const source=fs.readFileSync(target,'utf8');
- fs.writeFileSync(target,maskPublicMenu(source),'utf8');
- console.log('Public menu: Capture only; three original cards preserved, hidden.');
+ fs.writeFileSync(target,addUniverseArrival(maskPublicMenu(source)),'utf8');
+ console.log('Public menu: Capture only, opening on the universes; three original cards preserved, hidden.');
 }

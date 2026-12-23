@@ -38,7 +38,7 @@ import {withPersonalVisualCatalogV1,personalVisualIdsInTransfersV1} from './adve
 import {createAdventureStarterPickerV1} from './adventure-starter-picker-v1.mjs';
 import {adventureWordsV1,applyAdventureVocabularyV1} from './adventure-vocabulary-v1.mjs';
 import {renderAdventureSheetViewV1} from './adventure-play-sheet-view-v1.mjs';
-import {adventureLevelUpV1,showAdventureLevelUpV1} from './adventure-level-up-v1.mjs';
+import {adventureLevelUpV1,adventureCombatLevelUpsV1,showAdventureLevelUpV1} from './adventure-level-up-v1.mjs';
 import {createAdventureCreatorDraftStoreV1} from './adventure-creator-draft-v1.mjs';
 import {createAdventurePortfolioStoreV1} from './adventure-portfolio-store-v1.mjs';
 import {createCaptureUniverseProjectStoreV1} from './universe-project-store-v1.mjs';
@@ -1843,7 +1843,12 @@ window.addEventListener('message',event=>{
   resetAdventureCombatHud();
  }
 });
-function showAdventureCombatResult({session,award}){
+// Levels gained in the last fresh combat, announced once its result is closed.
+let pendingCombatLevelUps=[];
+function showAdventureCombatResult({session,award,before=null}){
+ if(before)pendingCombatLevelUps=adventureCombatLevelUpsV1({before,after:session,
+  bestiaryCards:published,projectCombatVitals:officialCombatVitalsProjector,
+  projectOwnedCard:officialOwnedCardProjector,heroName:currentHeroVisual?.name??null});
  const view=projectAdventureCombatAwardV1({session,award,bestiaryCards:published});
  text($('adventure-result-title'),view.title);
  const losses=$('adventure-result-losses');
@@ -1891,6 +1896,8 @@ $('adventure-result-dialog').addEventListener('close',()=>{
  $('adventure-play-frame').contentWindow?.postMessage({
   schema:'gensrpg.capture.combat.result-dismissed.v1',sessionId
  },window.location.origin);
+ const levelUps=pendingCombatLevelUps;pendingCombatLevelUps=[];
+ showLevelUps(levelUps);
 });
 let currentSheetTab='hero',currentSheetCreatureId=null;
 let currentHeroVisual=null;
@@ -2012,8 +2019,11 @@ function announceLevelUp({before,after,instanceId}){
  const levelUp=adventureLevelUpV1({before,after,instanceId,bestiaryCards:published,
   projectCombatVitals:officialCombatVitalsProjector,
   projectOwnedCard:officialOwnedCardProjector});
- if(levelUp)showAdventureLevelUpV1({levelUp,
-  portraitUrl:publishedCapturePortraitUrlV1({card:levelUp.card,moduleUrl:import.meta.url})});
+ if(levelUp)showLevelUps([levelUp]);
+}
+function showLevelUps(levelUps){
+ showAdventureLevelUpV1({levelUps,
+  resolvePortrait:card=>publishedCapturePortraitUrlV1({card,moduleUrl:import.meta.url})});
 }
 function sheetActionError(error){
  text($('adventure-sheet-status'),error.message);

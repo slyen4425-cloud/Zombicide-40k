@@ -1,10 +1,11 @@
 // Level-up announcement after an XP stone, and the categorised Sac view.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {
  SHOWCASE_ADVENTURE_RULES_V1,createAdventureSessionV1
 } from '../assets/gensrpg/capture-v2/adventure-contract-v1.mjs';
-import {adventureLevelUpV1} from '../assets/gensrpg/capture-v2/adventure-level-up-v1.mjs';
+import {adventureLevelUpV1,adventureCombatLevelUpsV1} from '../assets/gensrpg/capture-v2/adventure-level-up-v1.mjs';
 import {renderAdventureSheetViewV1} from '../assets/gensrpg/capture-v2/adventure-play-sheet-view-v1.mjs';
 
 const cards=[{id:'gorice',name:'Gorice',skills:[{state:'ready'}]}];
@@ -64,4 +65,22 @@ test('the Sac stacks identical XP stones, filters by category and spends one sto
   filters[2].listeners.click();
   assert.deepEqual(tiles.map(t=>t.hidden),[true,false]);
  }finally{globalThis.document=old;}
+});
+
+test('after a combat, every creature and the hero that levelled are grouped',()=>{
+ const rules={...before.rules,heroProgression:{...before.rules.heroProgression,enabled:true}};
+ const reserve={...before.party.active,instanceId:'second'};
+ const start={...before,rules,party:{...before.party,reserve:[reserve]},
+  hero:{progression:{level:1,talentPoints:0}}};
+ const end={...start,party:{active:{...start.party.active,level:2},reserve:[{...reserve,level:4}]},
+  hero:{progression:{level:2,talentPoints:1}}};
+ const list=adventureCombatLevelUpsV1({before:start,after:end,bestiaryCards:cards});
+ assert.deepEqual(list.map(x=>[x.instanceId,x.levelBefore,x.levelAfter]),
+  [['owned',1,2],['second',1,4],[null,1,2]]);
+ assert.equal(list[2].talentPoints,1);
+ assert.deepEqual(adventureCombatLevelUpsV1({before:start,after:start,bestiaryCards:cards}),[]);
+});
+test('the combat host hands the previous save to the announcement',()=>{
+ const host=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-combat-host-v1.mjs',import.meta.url),'utf8');
+ assert.match(host,/const before=store\.load\(\)[\s\S]*commitAdventureCombatResultV1[\s\S]*\{session,award,before\}/);
 });

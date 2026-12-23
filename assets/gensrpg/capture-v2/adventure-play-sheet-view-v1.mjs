@@ -156,6 +156,50 @@ function ownedCombatPanel(creature,resolveCombatIcon){
  panel.append(grid,hint('Une résistance négative correspond à une faiblesse. La défense générale est indiquée dans les caractéristiques.'));
  return panel;
 }
+// Presentation categories only: no inventory rule or second item model.
+const CATEGORY_LABELS={heal:['Soin','Soins'],xp:['Expérience','Pierres d’XP'],
+ fragment:['Éclat','Éclats'],treasure:['Trésor','Trésors'],misc:['Objet','Objets']};
+function itemCategory(item){
+ if(item.fragment)return 'fragment';
+ if(item.xpStone)return 'xp';
+ if(item.useEffect)return 'heal';
+ return item.saleValue>0?'treasure':'misc';
+}
+function itemDescription(item,words){
+ if(item.xpStone)return 'Donne '+item.xpStone.xp+' XP à '+words.a+' de ton choix.';
+ if(item.useEffect?.type==='heal')return 'Rend '+item.useEffect.amount+' PV.';
+ if(item.useEffect?.type==='revive')return 'Réanime avec '+item.useEffect.percent+' % des PV.';
+ return '';
+}
+// Identical XP stones share one tile; using it spends exactly one of them.
+function groupedItems(items){
+ const stacks=new Map(),list=[];
+ for(const item of items){
+  if(!item.xpStone){list.push(item);continue;}
+  const key=item.name+'\u0000'+item.xpStone.xp;
+  const stack=stacks.get(key);
+  if(stack)stack.quantity+=item.quantity;
+  else{const copy={...item};stacks.set(key,copy);list.push(copy);}
+ }
+ return list;
+}
+// Drawn fallback (CSS/glyph, no binary media) stays visible without an official icon.
+const CATEGORY_GLYPHS={heal:'✚',xp:'◆',fragment:'✦',treasure:'❖',misc:'▣'};
+function itemArt(category,url=null,alt=''){
+ const art=node('div','sheet-item-art');
+ art.setAttribute('data-item-category',category);
+ const glyph=node('span','sheet-item-glyph',CATEGORY_GLYPHS[category]);
+ glyph.setAttribute('aria-hidden','true');
+ art.append(glyph);
+ if(url){
+  const image=node('img','sheet-item-icon');
+  image.alt=alt;image.loading='lazy';
+  image.addEventListener('load',()=>{glyph.hidden=true;});
+  image.addEventListener('error',()=>{image.remove?.();glyph.hidden=false;});
+  image.src=url;art.append(image);
+ }
+ return art;
+}
 export function renderAdventureSheetViewV1({
  host,snapshot,tab,portraitUrl=null,heroVisual=null,collection=null,universeId=null,
  resolveSpeciesPortrait=null,resolveCombatIcon=null,onOpenOwnedCreature=null,onAllocate=null,
@@ -235,27 +279,41 @@ export function renderAdventureSheetViewV1({
  }else if(tab==='inventory'){
   const section=node('section','sheet-inventory');
   const heading=node('div','sheet-inventory-heading');
-  heading.append(node('h3','','Mon sac'),node('span','sheet-currency',
+  const title=node('div','sheet-inventory-title');
+  title.append(node('h3','','Mon sac'));
+  const total=snapshot.inventory.items.reduce((sum,item)=>sum+item.quantity,0);
+  if(total)title.append(node('small','sheet-inventory-count',
+   total+' objet'+(total>1?'s':'')));
+  heading.append(title,node('span','sheet-currency',
    '◈ '+snapshot.inventory.currency+' '+(snapshot.inventory.currencyLabel??'pièces')));
   section.append(heading);
   if(!snapshot.inventory.items.length){
-   section.append(hint('Ton inventaire est vide pour le moment.'));
+   const empty=node('div','sheet-inventory-empty');
+   empty.append(itemArt('misc'),hint('Ton inventaire est vide pour le moment.'));
+   section.append(empty);
   }else{
    const grid=node('div','sheet-items');
-   for(const item of snapshot.inventory.items){
-    const row=node('div','sheet-item');
-    row.append(node('span','sheet-item-name',item.name),
-     node('strong','sheet-item-quantity','× '+item.quantity));
-    if(item.saleValue!==null)row.append(node('small','sheet-item-value',
-     item.saleValue+' '+(snapshot.inventory.currencyLabel??'pièces')+' / unité'));
-    if(!item.fragment&&(item.iconKey||item.questIconUrl)){
-     const imageUrl=item.iconKey?resolveItemIcon?.(item.iconKey):item.questIconUrl;
-     if(imageUrl){
-      const image=node('img','sheet-item-icon');
-      image.alt='Icône de '+item.name;image.src=imageUrl;image.loading='lazy';
-      row.prepend(image);
-     }
-    }
+   const tiles=[];
+   for(const item of groupedItems(snapshot.inventory.items)){
+    const category=itemCategory(item);
+    const row=node('article','sheet-item');
+    row.setAttribute('data-item-category',category);
+    let imageUrl=null,alt='Icône de '+item.name;
+    if(item.fragment){
+     imageUrl=resolveFragmentIcon?.(item.fragment.speciesId);
+     alt='Icône officielle de '+item.name;
+    }else if(item.iconKey||item.questIconUrl)
+     imageUrl=item.iconKey?resolveItemIcon?.(item.iconKey):item.questIconUrl;
+    const art=itemArt(category,imageUrl,alt);
+    art.append(node('strong','sheet-item-quantity','× '+item.quantity));
+    const info=node('div','sheet-item-info');
+    info.append(node('span','sheet-item-kind',CATEGORY_LABELS[category][0]),
+     node('span','sheet-item-name',item.name));
+    const description=itemDescription(item,words);
+    if(description)info.append(node('p','sheet-item-description',description));
+    if(item.saleValue!==null)info.append(node('small','sheet-item-value',
+     'Valeur : '+item.saleValue+' '+(snapshot.inventory.currencyLabel??'pièces')+' / unité'));
+    row.append(art,info);
     if(item.useEffect&&onUseItem){
      const revive=item.useEffect.type==='revive';
      const targets=snapshot.team.filter(member=>revive?member.hp===0:
@@ -269,12 +327,12 @@ export function renderAdventureSheetViewV1({
         ' / '+target.maxHp+' PV');
       option.value=target.instanceId;select.append(option);
      }
-     targetLabel.append(select);controls.append(targetLabel);
+     targetLabel.append(select);
      const use=node('button','sheet-item-apply','Utiliser');
      use.type='button';use.disabled=!targets.length;
      use.addEventListener('click',()=>onUseItem(item.id,select.value));
-     controls.append(use);
-     if(!targets.length)controls.append(node('small','',
+     if(targets.length)controls.append(targetLabel,use);
+     else controls.append(node('small','sheet-item-blocked',
        revive?words.agree('Aucune ','Aucun ')+words.one+' KO.':words.agree('Aucune ','Aucun ')+words.one+' '+words.agree('blessée','blessé')+' disponible.'));
      row.append(controls);
     }
@@ -296,13 +354,13 @@ export function renderAdventureSheetViewV1({
     }
     if(item.fragment){
      const fragment=item.fragment;
-     const imageUrl=resolveFragmentIcon?.(fragment.speciesId);
-     if(imageUrl){
-      const image=node('img','sheet-item-icon');
-      image.alt='Icône officielle de '+item.name;image.src=imageUrl;
-      image.loading='lazy';row.prepend(image);
-     }
-     row.append(node('small','sheet-item-progress',
+     const progress=node('div','sheet-item-progressbar');
+     progress.setAttribute('aria-hidden','true');
+     const fill=node('span','sheet-item-progressfill');
+     if(fill.style)fill.style.width=
+      Math.min(100,Math.round(item.quantity*100/Math.max(1,fragment.required)))+'%';
+     progress.append(fill);
+     info.append(progress,node('small','sheet-item-progress',
       fragment.message+' · Invocation niv. '+fragment.summonLevel));
      if(onSummonFragment){
       const summon=node('button','sheet-fragment-summon','Invoquer');
@@ -312,6 +370,8 @@ export function renderAdventureSheetViewV1({
       row.append(summon);
      }
      if(onUseFragmentXp&&fragment.targets.length){
+      const drawer=node('details','sheet-item-drawer');
+      drawer.append(node('summary','','Convertir en XP…'));
       const controls=node('div','sheet-fragment-xp');
       const targetLabel=node('label','', 'Donner de l’XP à');
       const selector=node('select','sheet-fragment-target');
@@ -332,10 +392,31 @@ export function renderAdventureSheetViewV1({
        fragment.speciesId,selector.value,Number(amount.value)));
       controls.append(targetLabel,quantityLabel,convert);
       controls.append(node('small','',fragment.xpPerFragment+' XP par éclat'));
-      row.append(controls);
+      drawer.append(controls);row.append(drawer);
      }
     }
+    tiles.push({category,row});
     grid.append(row);
+   }
+   const present=Object.keys(CATEGORY_LABELS).filter(key=>tiles.some(t=>t.category===key));
+   if(present.length>1){
+    const filters=node('div','sheet-item-filters');
+    filters.setAttribute('aria-label','Filtrer le sac');
+    const buttons=[];
+    for(const key of ['all',...present]){
+     const button=node('button','sheet-item-filter',
+      key==='all'?'Tout':CATEGORY_LABELS[key][1]);
+     button.type='button';
+     button.setAttribute('data-item-filter',key);
+     button.setAttribute('aria-pressed',String(key==='all'));
+     button.addEventListener('click',()=>{
+      for(const entry of buttons)
+       entry.button.setAttribute('aria-pressed',String(entry.key===key));
+      for(const tile of tiles)tile.row.hidden=key!=='all'&&tile.category!==key;
+     });
+     buttons.push({key,button});filters.append(button);
+    }
+    section.append(filters);
    }
    section.append(grid);
   }

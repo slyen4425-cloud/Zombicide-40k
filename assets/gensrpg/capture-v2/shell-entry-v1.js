@@ -16,7 +16,7 @@
     // Never click tabs from the consumer or implement a parallel editor.
     creature:{label:"Créatures",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=creature",family:"combat"},
     skills:{label:"Capacités",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=skills",family:"combat"},
-    combat:{label:"Règles de combat",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=combat",family:"combat"},
+    combat:{label:"Combat de test",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=combat",family:"combat"},
     music:{label:"Musiques",path:"vendor/combat-lab/examples/dom-demo/capture-editor-v2.html?tab=music",family:"combat"},
     bestiary:{label:"Bestiaire",path:"vendor/combat-lab/examples/dom-demo/bestiary.html",family:"combat"},
     arenas:{label:"Bibliothèque d’arènes",path:"vendor/combat-lab/examples/dom-demo/arena-library-v1.html",family:"combat"},
@@ -45,6 +45,7 @@
   let selectedUniverse=null,universePanel=null,universeUi=null,universeLoadEpoch=0;
   let creatorPanel=null,creatorOwner=null,creatorPromise=null;
   let nativeLoading=null,detachNativeEditorAudio=null;
+  let guide=null,guidePromise=null;
   const NATIVE_LOADING_PATIENCE_MS=15000;
   const loadingTimer=(callback,ms)=>typeof root.setTimeout==='function'?root.setTimeout(callback,ms):0;
   const clearLoadingTimer=id=>{if(id&&typeof root.clearTimeout==='function')root.clearTimeout(id);};
@@ -379,6 +380,7 @@
     nativeTitle.textContent=info.label;
     notice.textContent=info.label;
     host.dataset.view=kind;
+    guide?.render();
     host.dataset.adventureCombatActive='false';
     host.dataset.adventureLoadingActive='false';
     // Presentation-only placement of the shared return control: Combat's
@@ -468,6 +470,21 @@
     host.dataset.adventureCombatActive=String(visible);
     return true;
   }
+  // Lazy presentation module; it stays hidden until the creator asks for it.
+  function creatorGuide(){
+    if(guide)return Promise.resolve(guide);
+    const expected=host;
+    const load=root.GensCaptureV2CreatorGuideLoaderV1??(
+      ()=>import(new URL('assets/gensrpg/capture-v2/shell-creator-guide-v1.mjs',base).href)
+    );
+    return guidePromise??=Promise.resolve().then(load).then(module=>{
+      if(host!==expected||!stage)return null;
+      return guide=module.createCaptureCreatorGuideV1({
+        document:root.document,root,host,before:stage,
+        open,universe:()=>selectedUniverse,current:()=>current
+      });
+    }).catch(error=>{guidePromise=null;console.warn('Guide du créateur non chargé',error);return null;});
+  }
   function home(){
     if(!host)return false;
     unbindNativeEditorAudio();
@@ -488,6 +505,8 @@
     delete host.dataset.adventureCombatActive;
     delete host.dataset.adventureLoadingActive;
     nativeTitle.textContent="";
+    guide?.render();
+    if(!guide&&selectedUniverse)void creatorGuide();
     delete notice.dataset.error;
     notice.textContent=selectedUniverse
       ?'Univers '+selectedUniverse.name+' · choisis Jouer, Éditeurs ou Créateur.'
@@ -498,12 +517,27 @@
     if(!host)return false;
     selectedUniverse=null;
     home();
+    creatorOwner?.releaseUniverse?.();
     universeUi?.showList();
     return true;
+  }
+  // An own universe has one place for heroes, allies and enemies: the
+  // « Personnages » sheet, which opens the map appearance editor itself.
+  function syncEditorMenu(){
+    const own=Boolean(selectedUniverse&&!selectedUniverse.legacy);
+    const find=selector=>host?.querySelector?.(selector)??null;
+    const heroes=find('[data-editor-group="heroes"]');
+    if(heroes)heroes.hidden=own;
+    const title=find('[data-editor-group="combat"] > summary');
+    if(title)title.textContent=own?'Personnages et combat':
+      EDITOR_GROUPS.find(group=>group.id==='combat').title;
+    const creature=find('[data-capture-v2-view="creature"]');
+    if(creature)creature.textContent=own?'Personnages':VIEWS.creature.label;
   }
   function selectUniverse(project){
     if(!host)return false;
     selectedUniverse=project;
+    syncEditorMenu();
     const ready=home();
     // Non-blocking Shell presentation; no Combat/Exploration authority.
     void createShellCreator().then(async owner=>{
@@ -658,6 +692,13 @@
       }
       section.append(title,entries);editorPanel.append(section);
     }
+    const guideButton=doc.createElement("button");guideButton.type="button";
+    guideButton.className="gensCaptureV2GuideStart";
+    guideButton.textContent="🎓 Guide du créateur";
+    guideButton.addEventListener("click",()=>{
+      creatorOwner?.play('click');void creatorGuide().then(owner=>owner?.start());
+    });
+    editorPanel.append(guideButton);
     creatorPanel=doc.createElement("section");
     creatorPanel.className="gensCaptureV2CreatorPanel";
     creatorPanel.dataset.active='false';
@@ -669,7 +710,7 @@
     const nativeBack=doc.createElement("button");
     nativeBack.type="button";
     nativeBack.className="gensCaptureV2NativeBack";
-    nativeBack.textContent="← Monster Capture";
+    nativeBack.textContent="← Accueil";
     nativeBack.addEventListener("click",()=>{creatorOwner?.play('back');home();});
     nativeTitle=doc.createElement("span");
     nativeTitle.className="gensCaptureV2NativeTitle";
@@ -692,6 +733,7 @@
     ++universeLoadEpoch;
     universeUi?.stop();universeUi=null;universePanel=null;selectedUniverse=null;
     creatorOwner?.stop();creatorOwner=null;creatorPromise=null;creatorPanel=null;
+    guide?.remove();guide=null;guidePromise=null;
     host.remove();host=null;
     // Only the already-established Shell returns to the four-mode home.
     root.showGensRootHome?.();

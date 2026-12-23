@@ -26,6 +26,10 @@
 # 2026-12-08 — Quêtes : candidat de publication sur la source arènes certifiée (NON GREEN)
 - Autorisation PWA explicite 16:09 UTC. Source publique initiale 5bd06bfc, candidat arènes #794 5495d096 (certifié) préservé comme parent. Portage strict des seuls changements #789 14621fc1 (4/4 SUCCESS), composition quêtes + arènes dans la même sauvegarde. Exploration main 3c3aab85 (#655), CI 48097836325 et Pages 48097836421 SUCCESS. Combat et médias inchangés. Nouvelle preuve source intégrée nécessaire, aucun changement de pin public à ce stade. Ne pas écraser la publication concurrente #795. Solo et PNJ statiques uniquement, test réel auteur encore nécessaire.
 
+## Escorte : défaite en combat (23/12)
+
+Source Capture : Exploration 6d29038d (#722 ; CI 51246177817, publication canonique 51246177847).
+
 ## 8 décembre 2026 — Arènes solo IA, publication PWA autorisée (C2, NON GREEN)
 
 - Source publique exacte `5bd06bfc1bea4b963c634e4ca46d52a4cbd79027`, main publisher observé `9aa368a1d97d47dbb44b2656ee400f797aaefeb1`. Branche `work/gensrpg-capture-clean-replacement-arenes-solo-20261208`, checkpoint start-capture-arenes-solo-pwa. Demande explicite : intégrer d'abord le mode IA PWA ; joueur contre joueur reporté.
@@ -45,6 +49,8 @@
 - Base source 1fd57e11fc8743999765854994fcba3808eaeceb, pin actuel du publisher main 1865d6735916a36cd9e4aa1d17ec9c918ed5f999. Branche work/capture-v2-ui-typography-source-20261204, checkpoint source et publisher. 
 - Contrat additif gameTypography : ancienne apparence partagée préservée, nouvelle édition indépendante (couleur, police standard/personnelle, taille 12–40 px, accent et effets statiques feu/lueur/ombre). Menu titre et Nouvelle/Charger partie séparés des dialogues Capture. Fonds/bordures restent communs ; ni HUD natif ni dialogues Exploration/Combat modifiés.
 - Aperçus séparés et tests de séparation. Ne pas publier avant CI source et publisher vertes, réconciliation des autres chantiers, vérification HTTPS.
+- Capture (candidat empilé sur 5922ebaa, Combat 92ef453c #502/#505/#506/#507, Exploration 0976716b #712/#713) : onglet « Univers » (« Réglages de l’univers » dans le menu), fiche « Personnage » avec « Allié recrutable », apparence du héros sur la carte, éditeur de PNJ en « personnage » dans les univers perso.
+- Capture (candidat empilé sur 2899f799, Combat 0c7d57af #508) : l'éditeur de créatures réessaie tout seul quand un fichier publié est momentanément indisponible et ne reste plus sans créatures. Exploration inchangée.
 
 ## Médias V1.1 — 2026-12-04 — NON GREEN
 - CI du premier lot c738cb95 : run 47299145571, trois jobs SUCCESS. Ajout des références UUID et Blobs image/police dans la médiathèque existante IndexedDB, aperçu et lecture Adventure. Aucun stockage base64, aucun média publié en double. JSON = réglages et références locales ; bundle portable médias et réglages par fenêtre restent à réaliser. Tests navigateur réels nécessaires pour imports et reprise.
@@ -1938,3 +1944,11 @@ START d8702e32f7f78f1f88a04cfcc36f5c5667689f4c ; checkpoint `checkpoint/gensrpg-
 
 ## 02/12 — Monde Alpha et brouillard (NON GREEN)
 START publisher fe6338f6e2938a2fa895332076d3b1abefb44217, checkpoint checkpoint/gensrpg-before-alpha-fog-publisher-20261202 ; source Capture 6534cb39098aa09524babda49693c8099c797bbc. Branches dédiées work/capture-alpha-fog-source-20261202 et work/capture-alpha-fog-publisher-20261202. Exploration main 0ae096c45f41505bd5af3c947909d4fb3a15e9a8 (#612/#596), certification main requise avant pin. Capture transmet opt-in officiel seulement à Monster InvoC historique (universeId null), présélectionne la révision pour nouvelle partie si aucun choix utilisateur, n'écrase aucun monde ni brouillon ni sauvegarde et ne touche aucun univers personnalisé. En cas d'échec réseau la bibliothèque locale reste utilisable. Transport de l'export auteur original, aucun doublon moteur. Combat/visuels et réglages #724 inchangés. Tests propriétaire, sélection, vrai navigateur, byte-identité et HTTPS. Pas de fusion publisher avant validation exacte.
+
+## 22 décembre 2026 — candidat Capture commun (PR source #930)
+
+Empilé sur 16e4d9dc (#926). Combat d33a3b29 (#499, #501, #502, #503, #504), Exploration de07a96b (#709, #710, #711), taille maximale d’équipe et Sac avec passage de niveau. Non publié tant que la PR de publication n’est pas fusionnée et vérifiée en HTTPS.
+
+## 2026-12-23 — Capture : menu « Mes univers » et bouton « ← Accueil »
+- Cause du menu « cassé » au retour : le thème de boutons de l'univers quitté restait sur la racine Shell. `releaseUniverse()` le retire avant d'afficher la liste.
+- Le bouton flottant « ← Monster Capture » devient « ← Accueil », destination inchangée.

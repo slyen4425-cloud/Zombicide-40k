@@ -1,0 +1,65 @@
+# Copied to slyen4425-cloud/gensrpg-media as .github/workflows/publish.yml.
+# That repository only holds this file and source.json ({"hubSha": "..."}).
+name: Publier les médias GenSrpG
+
+on:
+  push:
+    branches: [main]
+    paths: [source.json, .github/workflows/publish.yml]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: media-pages-${{ github.event_name == 'pull_request' && github.event.pull_request.number || 'publish' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - id: source
+        run: |
+          sha=$(node -p "require('./source.json').hubSha")
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/Zombicide-40k
+          ref: ${{ steps.source.outputs.sha }}
+          path: hub
+      - id: pin
+        run: echo "visuals=$(node -p "require('./hub/tools/capture_v2_pages_preview_pin.json').officialVisuals.sha")" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.pin.outputs.visuals }}
+          path: visuals
+          sparse-checkout: data/assets/catalog
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Construire le site médias (empreintes vérifiées)
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/python" Pillow==11.3.0
+          PYTHONPATH="$RUNNER_TEMP/python" node hub/tools/build_media_site.mjs visuals _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -35,6 +35,43 @@ function certifiedPath(value){
   throw Error('Invalid author-owned visual resource path: '+String(value));
  return value;
 }
+// The ONE selection of official library files, shared with the media-only Pages
+// site builder (tools/build_media_site.mjs) so both publish the same bytes.
+export function collectOfficialLibraryFiles({catalog,visualsRoot,releaseFiles}){
+ const requested=new Set();
+ const sequenceDirs=new Set();
+ for(const entry of catalog.assets){
+  const resource=entry.resource??{};
+  if(resource.file&&!releaseFiles.has(resource.file))requested.add(certifiedPath(resource.file));
+  if(resource.manifest){
+   const rel=certifiedPath(resource.manifest);
+   requested.add(rel);
+   sequenceDirs.add(path.posix.dirname(rel));
+  }
+ }
+ // Only author-listed media are fetched. A complete checkout of the
+ // global-assets branch would transport hundreds of MB of unreferenced
+ // individual PNG frames and bust the GitHub Pages publication budget.
+ const patterns=['/data/assets/catalog/*',
+  ...[...requested].sort().map(s=>'/assets/library/'+s),
+  ...[...sequenceDirs].sort().map(s=>'/assets/library/'+s+'/*')];
+ execFileSync('git',['-C',visualsRoot,'sparse-checkout','set','--no-cone',...patterns],
+   {encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});
+ const mediaRoot=path.join(visualsRoot,'assets/library');
+ const all=new Set(requested);
+ const visitSequence=(folder,relative='')=>{
+  const dir=path.join(mediaRoot,folder,relative);
+  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
+   const next=relative?relative+'/'+entry.name:entry.name;
+   if(entry.isSymbolicLink())throw Error('Symlink in official sequence media: '+next);
+   if(entry.isDirectory())visitSequence(folder,next);
+   else if(entry.isFile())all.add(certifiedPath(folder+'/'+next));
+   else throw Error('Unexpected author media entry: '+next);
+  }
+ };
+ for(const folder of sequenceDirs)visitSequence(folder);
+ return {all,mediaRoot};
+}
 export function stageOfficialCaptureEncounterBridge({
  previewRoot,combatRoot,explorationRoot,visualsRoot,
  combatSha,explorationSha,visualsSha,releaseMediaPacks=[]
@@ -108,25 +145,7 @@ export function stageOfficialCaptureEncounterBridge({
   throw Error('Missing official immutable Capture visual catalog');
  const releaseMedia=prepareOfficialReleaseMediaV1({catalog,packs:releaseMediaPacks});
  try {
- const requested=new Set();
- const sequenceDirs=new Set();
- for(const entry of catalog.assets){
-  const resource=entry.resource??{};
-  if(resource.file&&!releaseMedia.files.has(resource.file))requested.add(certifiedPath(resource.file));
-  if(resource.manifest){
-   const rel=certifiedPath(resource.manifest);
-   requested.add(rel);
-   sequenceDirs.add(path.posix.dirname(rel));
-  }
- }
- // Only author-listed media are fetched. A complete checkout of the
- // global-assets branch would transport hundreds of MB of unreferenced
- // individual PNG frames and bust the GitHub Pages publication budget.
- const patterns=['/data/assets/catalog/*',
-  ...[...requested].sort().map(s=>'/assets/library/'+s),
-  ...[...sequenceDirs].sort().map(s=>'/assets/library/'+s+'/*')];
- execFileSync('git',['-C',visualsRoot,'sparse-checkout','set','--no-cone',...patterns],
-   {encoding:'utf8',timeout:240000,maxBuffer:4*1024*1024});
+ const {all,mediaRoot}=collectOfficialLibraryFiles({catalog,visualsRoot,releaseFiles:releaseMedia.files});
  const files=[];
  const record=(from,to,rel)=>{
   copyFile(from,to);
@@ -135,19 +154,6 @@ export function stageOfficialCaptureEncounterBridge({
  for(const rel of burrowAtlasPaths)files.push({path:base+'combat-preview/'+rel,sha256:digest(fs.readFileSync(path.join(battle,rel)))});
  const catalogRel='capture-assets/data/assets/catalog/global-visual-assets.v1.json';
  record(catalogFrom,path.join(target,catalogRel),catalogRel);
- const mediaRoot=path.join(visualsRoot,'assets/library');
- const all=new Set(requested);
- const visitSequence=(folder,relative='')=>{
-  const dir=path.join(mediaRoot,folder,relative);
-  for(const entry of fs.readdirSync(dir,{withFileTypes:true})){
-   const next=relative?relative+'/'+entry.name:entry.name;
-   if(entry.isSymbolicLink())throw Error('Symlink in official sequence media: '+next);
-   if(entry.isDirectory())visitSequence(folder,next);
-   else if(entry.isFile())all.add(certifiedPath(folder+'/'+next));
-   else throw Error('Unexpected author media entry: '+next);
-  }
- };
- for(const folder of sequenceDirs)visitSequence(folder);
  for(const rel of [...all].sort())record(path.join(mediaRoot,rel),
   path.join(media,'assets/library',rel),'capture-assets/assets/library/'+rel);
  for(const [rel,physical] of releaseMedia.files){

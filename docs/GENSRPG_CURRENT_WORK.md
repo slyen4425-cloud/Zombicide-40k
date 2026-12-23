@@ -1665,3 +1665,5 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 2026-12-23 — Publication Capture : enregistrer une partie dans un fichier et la réimporter (source a8a83124, Combat et Exploration inchangés).
 
 2026-12-23 — Publication Capture groupée : vrai héros, mini-carte et dialogues à choix (Exploration 269781fc), combat (Combat ddd6e4ee), sauvegarde #952 conservée (source 8a7d60c9).
+
+2026-12-23 — Publication Capture : tutoriel du joueur, désactivé par défaut, avec interrupteur dans le menu de l'aventure (Exploration 6dcfd836 #727, source c1368b3a).

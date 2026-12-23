@@ -1672,4 +1672,4 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 
 2026-12-23 — Publication Capture : guide du créateur pas à pas, à la demande (source 2851e84a ; Combat et Exploration inchangés).
 
-2026-12-23 — Publication Capture : sons des créatures et des capacités dans l’éditeur (Combat 0953d496 #519, source 5fc2a509). Les combats d’aventure ne les jouent pas encore.
+2026-12-23 — Publication Capture : sons des créatures et des capacités, dans l’éditeur et les combats d’aventure (Combat dd60c947 #520, Exploration c3f42b7b #728, source 1b2f7c1e).

@@ -22,7 +22,9 @@ def sheet_frames(im,item):
         assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
         square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
     return frames
-NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight"))}
+GOLEM_ROLES=("model","icon","idle","movement","attack","ko")
+NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight")),
+    "gravok":("release-v1",GOLEM_ROLES),"astrolithe":("release-v1",GOLEM_ROLES),"fonderak":("release-v1",GOLEM_ROLES)}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
     sources={}
@@ -52,8 +54,10 @@ def prepare(pin,catalog,out,verify_existing=False):
                     f=im.convert("RGBA")
                     assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
                     frames.append(f); durations.append(im.info.get("duration"))
-            if item.get("frameMs"): assert all(t==item["frameMs"] for t in durations)
-        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
+            # KO holds its last drawing longer; animated exports alternate 62/63 ms.
+            timed=durations[:-1] if role=="ko" else durations
+            if item.get("frameMs"): assert all(abs(t-item["frameMs"])<=1 for t in timed)
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()
@@ -93,17 +97,20 @@ def prepare(pin,catalog,out,verify_existing=False):
             if item["id"] not in byid:
                 assert not verify_existing and (role=="ko" or (item["creature"]=="voltige" and role in ("attack","movement")) or role in NEW_ANIMATED_CREATURES.get(item["creature"],(None,()))[1])
                 row={"id":item["id"],"label":"","assetType":"sprite","mediaType":"image","category":"creature","tags":["capture","creature",item["creature"],role,"animated",view],"source":{},"resource":{},"compatibility":{"uses":["combat","capture"]}}
+                if role in ("model","icon"):
+                    row["tags"]=["capture","creature",item["creature"],"icon" if role=="icon" else view]
+                    if role=="icon": row["assetType"],row["category"]="portrait","ui"
                 candidate["assets"].append(row)
                 byid[item["id"]]=row
                 candidate["counts"]["assets"]+=1
-                candidate["counts"]["sprites"]+=1
+                candidate["counts"]["portraits" if role=="icon" else "sprites"]+=1
             row=byid[item["id"]]
             if verify_existing:
                 assert row["resource"]==resource, "Canonical resource differs: "+item["id"]
             else:
                 assert row["resource"].get("file")!=rel
             row["resource"]=resource
-            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1"}[item["creature"]])+" — "+role+" "+view
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1","gravok":"Gravok V1","astrolithe":"Astrolithe V1","fonderak":"Fonderak V1"}[item["creature"]])+" — "+role+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
             row.pop("validationSource",None)
         proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}

@@ -1,3 +1,6 @@
+# 2026-12-23 — PWA : golems Gravok, Fonderak et Astrolithe (NON GREEN)
+- Demande auteur : trois golems (rare, mythique, légendaire) avec compétences et visuels des Releases Combat `Goleme_argile`, `Goleme_forge`, `Goleme`. Combat main a6baa66a (#521, #523 ; CI 51355499060), catalogue officiel 0cfd0085 (#522 ; CI 51352670913), pack `release-packs/golems-v1.json` (33 médias ; les animations « attaque spéciale » restent à raccorder). Candidat Capture 56f098bf. Publication et essai auteur à vérifier.
+
 # 2026-12-23 — PWA : arrivée directe sur le choix de l'univers (NON GREEN)
 - Demande auteur : après le logo, arriver directement sur les univers. Composition publique seulement (`tools/stage_genesis_public_menu.cjs` ajoute `root-arrival-universes-v1.js` en tête) ; `index.html` source, moteur, sauvegardes, pins Capture/Combat/Exploration inchangés. L'ancien accueil (options, sauvegarde, multijoueur) reste à `?accueil=1`, via le bouton « ⚙️ Options et multijoueur » de l'écran des univers. Le nom du module reste à décider par l'auteur.
 

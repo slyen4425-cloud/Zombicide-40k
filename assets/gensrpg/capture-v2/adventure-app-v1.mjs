@@ -2712,7 +2712,25 @@ window.addEventListener('pagehide',()=>{
 const journeyLoading=$('adventure-launch-loading');
 let adventureLaunchStartedAt=null;
 let journeyLaunchEpoch=0;
+// A launch that never answers must not spin forever: offer a retry. Nothing is
+// cancelled here, a slow launch still opens the game under the message.
+let journeyStallTimer=null;
+function offerJourneyRetry(message){
+ clearTimeout(journeyStallTimer);
+ if(journeyLoading.hidden)return;
+ if(message)text($('adventure-launch-loading-status'),message);
+ $('adventure-loading-retry').hidden=false;
+}
+function resetJourneyStall(){
+ clearTimeout(journeyStallTimer);journeyStallTimer=null;
+ $('adventure-loading-retry').hidden=true;
+}
 function showJourneyLoading(message){
+ if(journeyLoading.hidden){
+  resetJourneyStall();
+  journeyStallTimer=setTimeout(()=>offerJourneyRetry(
+   'Le chargement est plus long que prévu. Tu peux attendre ou réessayer.'),45000);
+ }
  text($('adventure-launch-loading-status'),message);
  journeyLoading.hidden=false;
  setShellAdventureLoadingVisibility(true);
@@ -2720,6 +2738,7 @@ function showJourneyLoading(message){
 function dismissJourneyLoading(){
  journeyLoadingCrossfade?.dispose();journeyLoadingCrossfade=null;
  journeyLoading.hidden=true;
+ resetJourneyStall();
  setShellAdventureLoadingVisibility(activeZoneLoading);
 }
 function cancelPendingAdventureLaunch(){
@@ -2756,10 +2775,13 @@ window.addEventListener('message',event=>{
   adventureLaunchStartedAt=null;
   dismissJourneyLoading();
  }else if(event.data.schema==='gensrpg.exploration.play.failed.v1'){
-  text($('adventure-launch-loading-status'),
-   'Impossible de charger cette partie : '+String(event.data.message??'Erreur inconnue')+
-   '. Utilise « Retour à la préparation » pour réessayer.');
+  offerJourneyRetry('Impossible de charger cette partie : '+
+   String(event.data.message??'Erreur inconnue'));
  }
+});
+$('adventure-loading-retry').addEventListener('click',()=>{
+ cancelPendingAdventureLaunch();
+ $('adventure-play').click();
 });
 $('adventure-play').addEventListener('click',guardedAsync(async()=>{
  // Must be requested inside the real user gesture, before async world/asset

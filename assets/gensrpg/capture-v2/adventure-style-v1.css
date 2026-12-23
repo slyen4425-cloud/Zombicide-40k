@@ -369,7 +369,8 @@ main[hidden],#adventure-play-frame[hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.adventure-loading-spinner{animation:none}}
 #adventure-launch-loading h2{font-size:18px;margin:0}
 #adventure-launch-loading output{color:#c1dfd8;font-size:14px;line-height:1.5}
-#adventure-loading-cancel{min-height:44px;padding:10px 16px;border:1px solid #73bba3;
+#adventure-loading-retry[hidden]{display:none}
+#adventure-loading-cancel,#adventure-loading-retry{min-height:44px;padding:10px 16px;border:1px solid #73bba3;
  border-radius:10px;background:#173b41;color:#eafff6;font-weight:750}
 #adventure-saved-roster[hidden]{display:none!important}
 #adventure-saved-roster{margin-top:10px;border:1px solid #33646c;

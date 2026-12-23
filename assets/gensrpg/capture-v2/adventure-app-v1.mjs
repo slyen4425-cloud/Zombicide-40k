@@ -2250,10 +2250,28 @@ window.addEventListener('message',event=>{
  const label=event.data?.areaLabel;
  $('adventure-play-menu-world').textContent=typeof label==='string'&&label.length<=80
   ?'🌍 '+label:'Aventure';
+ syncTutorialSwitch(); // Exploration may have switched it off meanwhile
  $('adventure-open-last-result').hidden=!store.load()?.lastAward;
  syncFullscreenControl();
  if(!$('adventure-play-menu').open)$('adventure-play-menu').showModal();
 });
+// The hints themselves belong to Exploration; this is only their device switch,
+// reachable on a phone. Off unless the player asks. Same keys as Exploration.
+function syncTutorialSwitch(){
+ const button=$('adventure-menu-tutorial');
+ const on=window.localStorage.getItem('gensrpg.tutorial.device.v1')==='on';
+ button.setAttribute('aria-pressed',String(on));
+ button.textContent='🎓 Tutoriel : '+(on?'activé':'désactivé');
+}
+$('adventure-menu-tutorial').addEventListener('click',guarded(()=>{
+ if(window.localStorage.getItem('gensrpg.tutorial.device.v1')==='on')
+  window.localStorage.removeItem('gensrpg.tutorial.device.v1');
+ else{
+  window.localStorage.setItem('gensrpg.tutorial.device.v1','on');
+  window.localStorage.removeItem('gensrpg.tutorial.seen.v1'); // replay from the start
+ }
+ syncTutorialSwitch();
+}));
 $('adventure-menu-continue').addEventListener('click',()=>{
  $('adventure-play-menu').close();
 });

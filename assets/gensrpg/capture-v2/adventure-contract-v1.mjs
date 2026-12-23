@@ -138,6 +138,23 @@ function iso(value,field){
   throw new TypeError(field+' must be a valid ISO date');
  return value;
 }
+// Skill resource (« énergie », « mana ») left after a fight, only for universes
+// whose resource is kept between combats. Saved only while below the maximum:
+// no field = full, so rest, restore and older saves need nothing else.
+function savedEnergy(member,field){
+ if(!Object.hasOwn(member,'energy')&&!Object.hasOwn(member,'energyMax'))return;
+ number(member.energy,field+'.energy');
+ number(member.energyMax,field+'.energyMax');
+}
+function withoutEnergy(member){
+ const {energy:_energy,energyMax:_energyMax,...rest}=member;
+ return rest;
+}
+function carryEnergy(member,left){
+ const rest=withoutEnergy(member);
+ return Object.hasOwn(left??{},'energy')&&left.energy<left.energyMax
+  ?{...rest,energy:left.energy,energyMax:left.energyMax}:rest;
+}
 export function normalizeAdventureRulesV1(input){
  // Additive optional policy: historical v1 rules have no heroProgression.
  // Their precise old representation remains legal, and never enables hero XP.
@@ -255,9 +272,10 @@ export function normalizeAdventureRulesV1(input){
     const effect=object(useEffect,'item.useEffect');
     if(effect.type==='heal')exact(effect,['type','amount'],'item.useEffect');
     else if(effect.type==='revive')exact(effect,['type','percent'],'item.useEffect');
+    else if(effect.type==='energy')exact(effect,['type','amount'],'item.useEffect');
     else throw new RangeError('Unknown Capture item use effect');
-    integer(effect.type==='heal'?effect.amount:effect.percent,
-      'item.useEffect value',1,effect.type==='heal'?1000000:100);
+    integer(effect.type==='revive'?effect.percent:effect.amount,
+      'item.useEffect value',1,effect.type==='revive'?100:1000000);
   }
   return {id,name:label(item.name,'item.name'),
    saleValue:integer(item.saleValue,'item.saleValue',0,100000000),
@@ -600,7 +618,8 @@ export function applyAdventureObjectInteractionV1({session,areaId,placement,now}
  if(i.action==='rest'){
   // Null is the canonical request for full scaled Combat HP. Restore only
   // the current active team; permanently lost creatures and the storage stay untouched.
-  const restore=member=>member?.hp!==null&&member?{...member,hp:null}:member;
+  const restore=member=>member&&(member.hp!==null||Object.hasOwn(member,'energy'))
+   ?{...withoutEnergy(member),hp:null}:member;
   const active=restore(state.party.active),reserve=(state.party.reserve??[]).map(restore);
   const changed=active!==state.party.active||reserve.some((member,index)=>member!==state.party.reserve[index]);
   const updated=changed?freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),party:{...state.party,active,reserve}}):state;
@@ -652,6 +671,7 @@ function assertSession(session){
   integer(owned.xp,field+'.xp');
   statWallet(owned,rules.progression);
   if(owned.hp!==null)number(owned.hp,field+'.hp');
+  savedEnergy(owned,field);
  }
  // Storage is separate from the battle bench (party.reserve).
  // Old Adventure saves have no storedCreatures and remain valid unchanged.
@@ -665,6 +685,7 @@ function assertSession(session){
   integer(storedMember.xp,field+'.xp');
   statWallet(storedMember,rules.progression);
   if(storedMember.hp!==null)number(storedMember.hp,field+'.hp');
+  savedEnergy(storedMember,field);
  }
  if(Object.hasOwn(v,'processedFragmentActions')){
   if(!Array.isArray(v.processedFragmentActions))
@@ -1067,7 +1088,9 @@ export function applyAdventureCombatResultV1({
   const byId=new Map();
   for(const raw of received){
    const {encourageUses,encourageRiskResolved,permanentLoss,...member}=object(raw,'native Combat member');
-   const actor=exact(member,['instanceId','speciesId','hp'],'native Combat member');
+   const actor=exact(member,['instanceId','speciesId','hp',
+    ...(Object.hasOwn(member,'energy')?['energy','energyMax']:[])],'native Combat member');
+   savedEnergy(actor,'native Combat member');
    if(encourageUses!==undefined){
     if(rules.encourage?.enabled!==true)
      throw new RangeError('Combat result used Encourager while the game rule was disabled');
@@ -1173,7 +1196,8 @@ export function applyAdventureCombatResultV1({
    if(nativeMembers!==null){
     const lost=new Set(losses.map(loss=>loss.instanceId));
     const [active,...reserves]=originalMembers
-     .map((member,index)=>({...progressed.get(member.instanceId),
+     .map((member,index)=>({
+      ...carryEnergy(progressed.get(member.instanceId),recover?null:nativeMembers[index]),
       // Null explicitly asks the official Combat HP projector for full scaled PV.
       hp:recover?null:nativeMembers[index].hp}))
      .filter(member=>!lost.has(member.instanceId));
@@ -1197,10 +1221,10 @@ export function applyAdventureCombatResultV1({
    const available=(state.party.reserve??[]).map(member=>progressed.get(member.instanceId));
    // Older results have no per-member Combat payload. The saved policy still
    // applies to the ENTIRE party after a verified team defeat, not one fighter.
-   if(recover)return {...state.party,active:{...original,hp:null},
-    reserve:available.map(member=>({...member,hp:null}))};
+   if(recover)return {...state.party,active:{...withoutEnergy(original),hp:null},
+    reserve:available.map(member=>({...withoutEnergy(member),hp:null}))};
    const replacement=defeated?available.findIndex(member=>member.hp!==0):-1;
-   const knockedOut={...original,level,xp:total,
+   const knockedOut={...carryEnergy(original,result.partyState),level,xp:total,
     hp:replacement>=0||terminalDefeat?0:hp==null?state.party.active.hp:hp};
    if(replacement>=0){
     const reserve=available.slice(),next=reserve.splice(replacement,1)[0];
@@ -1281,8 +1305,15 @@ export function useAdventureConsumableV1({
  if(!Number.isFinite(maxHp)||maxHp<=0)
   throw new RangeError('PV maximum officiels indisponibles');
  const hp=member.hp===null?maxHp:Math.max(0,Math.min(member.hp,maxHp));
- let nextHp;
- if(item.useEffect.type==='heal'){
+ let nextHp=hp,energy=null;
+ if(item.useEffect.type==='energy'){
+  if(hp<=0)throw new RangeError('Une créature KO ne peut pas récupérer d’énergie');
+  // No saved energy means full: Combat starts that member at its maximum.
+  if(!Object.hasOwn(member,'energy'))
+   throw new RangeError('Cette créature possède déjà toute son énergie');
+  energy={energy:Math.min(member.energyMax,member.energy+item.useEffect.amount),
+   energyMax:member.energyMax};
+ }else if(item.useEffect.type==='heal'){
   if(hp<=0)throw new RangeError('Une potion de soins ne réanime pas une créature KO');
   if(hp>=maxHp)throw new RangeError('Cette créature possède déjà tous ses PV');
   nextHp=Math.min(maxHp,hp+item.useEffect.amount);
@@ -1290,7 +1321,7 @@ export function useAdventureConsumableV1({
   if(hp!==0)throw new RangeError('La réanimation exige une créature KO');
   nextHp=Math.max(1,Math.ceil(maxHp*item.useEffect.percent/100));
  }else throw new RangeError('Effet de potion inconnu');
- const updatedMember={...member,hp:nextHp};
+ const updatedMember=energy?carryEnergy(member,energy):{...member,hp:nextHp};
  const party=member.instanceId===state.party.active.instanceId
   ?{...state.party,active:updatedMember}
   :{...state.party,reserve:state.party.reserve.map(actor=>
@@ -1303,7 +1334,8 @@ export function useAdventureConsumableV1({
  assertSession(updated);
  return {applied:true,session:updated,
   receipt:freeze({actionId:eventId,itemId:item.id,instanceId:member.instanceId,
-    beforeHp:hp,afterHp:nextHp,maxHp})};
+    beforeHp:hp,afterHp:nextHp,maxHp,
+    ...(energy?{beforeEnergy:member.energy,afterEnergy:energy.energy,maxEnergy:energy.energyMax}:{})})};
 }
 export function useAdventureXpStoneV1({
  session,sourceInstanceId,instanceId,actionId,now,progressionCore
@@ -1373,9 +1405,10 @@ export function recoverAdventureDefeatedPartyV1({session,now}={}){
  if(state.status!=='playing'||state.lastAward?.outcome!=='defeat'||
     normalizeAdventureRulesV1(state.rules).combat.defeatPolicy!=='restore')return state;
  const members=[state.party.active,...(state.party.reserve??[])];
- if(!members.some(member=>member.hp!==null))return state;
+ if(!members.some(member=>member.hp!==null||Object.hasOwn(member,'energy')))return state;
  // A confirmed full-party restore heals injured saved members as well as KO.
- const recovered=member=>member.hp!==null?{...member,hp:null}:member;
+ const recovered=member=>member.hp!==null||Object.hasOwn(member,'energy')
+  ?{...withoutEnergy(member),hp:null}:member;
  const updated=freeze({...state,updatedAt:iso(now??state.updatedAt,'now'),
   party:{...state.party,active:recovered(state.party.active),
    reserve:(state.party.reserve??[]).map(recovered)}});

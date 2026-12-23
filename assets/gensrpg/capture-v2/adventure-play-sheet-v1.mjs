@@ -142,6 +142,7 @@ export function adventurePlaySheetSnapshotV1({session,bestiaryCards,statRegistry
    name:memberCard.name,level:actor.level,
    hp:shown?shown.currentHp:actor.hp,
    ...(shown?{maxHp:shown.maxHp,hpPercent:shown.hpPercent}:{}),
+   ...(actor.energy===undefined?{}:{energy:actor.energy,energyMax:actor.energyMax}),
    isActive:actor===active,isSelected:actor===selected});
  }));
  return frozen({sessionId:session.sessionId,hero,creature,team,

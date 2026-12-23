@@ -85,7 +85,9 @@ export function writeAdventurePlayingPartyV1({
    statAllocations=Object.freeze(Object.fromEntries(entries));
   }
   return Object.freeze({instanceId,speciesId,level:saved.level,hp:saved.hp,
-   ...(hasStatAllocations?{statAllocations}:{})});
+   ...(hasStatAllocations?{statAllocations}:{}),
+   // Kept resource: Combat restarts this member with it. Absent = full.
+   ...(Number.isFinite(saved.energy)?{energy:saved.energy}:{})});
  }
  const members=rawMembers.map(projectMember);
  if(new Set(members.map(m=>m.instanceId)).size!==members.length)

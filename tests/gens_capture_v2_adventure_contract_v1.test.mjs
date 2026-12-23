@@ -9,6 +9,7 @@ import './gens_capture_v2_economy_merchants_20261110.test.mjs'; // Optional merc
 import './gens_capture_v2_fragments_ui_20261110.test.mjs'; // UI is exercised under the existing native Capture source gate.
 import './gens_capture_v2_fragments_contract_20261110.test.mjs'; // Fragment contract regression joins the existing source CI gate.
 import './gens_capture_v2_encourage_rules.test.mjs';
+import './gens_capture_v2_carried_energy_20261223.test.mjs'; // Énergie conservée entre les combats.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

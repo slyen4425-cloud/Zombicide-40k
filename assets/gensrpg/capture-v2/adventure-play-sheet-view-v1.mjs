@@ -169,6 +169,7 @@ function itemDescription(item,words){
  if(item.xpStone)return 'Donne '+item.xpStone.xp+' XP à '+words.a+' de ton choix.';
  if(item.useEffect?.type==='heal')return 'Rend '+item.useEffect.amount+' PV.';
  if(item.useEffect?.type==='revive')return 'Réanime avec '+item.useEffect.percent+' % des PV.';
+ if(item.useEffect?.type==='energy')return 'Rend '+item.useEffect.amount+' points d’énergie / mana.';
  return '';
 }
 // Identical XP stones share one tile; using it spends exactly one of them.
@@ -316,15 +317,18 @@ export function renderAdventureSheetViewV1({
     row.append(art,info);
     if(item.useEffect&&onUseItem){
      const revive=item.useEffect.type==='revive';
+     const energy=item.useEffect.type==='energy';
      const targets=snapshot.team.filter(member=>revive?member.hp===0:
+       energy?member.hp!==0&&member.energy!==undefined:
        member.hp>0&&Number.isFinite(member.maxHp)&&member.hp<member.maxHp);
      const controls=node('div','sheet-item-use');
      const targetLabel=node('label','','Utiliser sur');
      const select=node('select','sheet-item-target');
      select.setAttribute('aria-label','Cible pour '+item.name);
      for(const target of targets){
-      const option=node('option','',target.name+' · '+target.hp+
-        ' / '+target.maxHp+' PV');
+      const option=node('option','',target.name+' · '+(energy
+        ?'énergie '+target.energy+' / '+target.energyMax
+        :target.hp+' / '+target.maxHp+' PV'));
       option.value=target.instanceId;select.append(option);
      }
      targetLabel.append(select);
@@ -333,7 +337,8 @@ export function renderAdventureSheetViewV1({
      use.addEventListener('click',()=>onUseItem(item.id,select.value));
      if(targets.length)controls.append(targetLabel,use);
      else controls.append(node('small','sheet-item-blocked',
-       revive?words.agree('Aucune ','Aucun ')+words.one+' KO.':words.agree('Aucune ','Aucun ')+words.one+' '+words.agree('blessée','blessé')+' disponible.'));
+       revive?words.agree('Aucune ','Aucun ')+words.one+' KO.':
+       energy?'Toute l’équipe a déjà son énergie.':words.agree('Aucune ','Aucun ')+words.one+' '+words.agree('blessée','blessé')+' disponible.'));
      row.append(controls);
     }
     if(item.xpStone&&onUseXpStone){

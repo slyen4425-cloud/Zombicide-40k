@@ -1403,6 +1403,7 @@ function renderSavedAdventureRosterV1(state){
   const li=document.createElement('li');
   li.textContent=name+' · niv. '+member.level+' · '+member.xp+' XP'+
    (member.hp===0?' · KO':member.hp===null?' · PV au maximum':' · '+member.hp+' PV')+
+   (member.energy===undefined?'':' · énergie '+member.energy+' / '+member.energyMax)+
    (index===0?' · premier combattant':' · réserve');
   li.dataset.instanceId=member.instanceId;
   return li;
@@ -2073,8 +2074,10 @@ async function performPlayingItemUse(itemId,instanceId,{xpStone=false}={}){
   });
   showSave();renderPlayingSheet();
   const summary=xpStone?'Pierre utilisée · +'+receipt.xpGained+' XP · niveau '+
-   receipt.levelBefore+' → '+receipt.levelAfter+'.':'Objet utilisé · PV : '+
-   receipt.beforeHp+' → '+receipt.afterHp+' / '+receipt.maxHp+'.';
+   receipt.levelBefore+' → '+receipt.levelAfter+'.':
+   receipt.maxEnergy===undefined?'Objet utilisé · PV : '+
+   receipt.beforeHp+' → '+receipt.afterHp+' / '+receipt.maxHp+'.':'Objet utilisé · énergie : '+
+   receipt.beforeEnergy+' → '+receipt.afterEnergy+' / '+receipt.maxEnergy+'.';
   text($('adventure-sheet-status'),summary+
    (refreshWarning?' Sauvegardé, mais synchronisation Exploration à vérifier : '+refreshWarning:''));
   $('adventure-sheet-status').dataset.error=String(Boolean(refreshWarning));
@@ -3329,7 +3332,7 @@ $('adventure-item-add').addEventListener('click',guarded(()=>{
  const power=numberFrom('adventure-item-effect-value');
  const item={id:activeItemEditId??'item-'+crypto.randomUUID(),name,
   saleValue:numberFrom('adventure-item-value'),kind,
-  ...(kind==='usable'?{useEffect:type==='heal'?{type,amount:power}:
+  ...(kind==='usable'?{useEffect:type!=='revive'?{type,amount:power}:
    {type,percent:power}}:{}),
   ...(iconKey?{iconKey}:{})};
  const items=activeItemEditId?rules.loot.items.map(x=>

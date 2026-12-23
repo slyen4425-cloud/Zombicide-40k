@@ -1380,7 +1380,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','f9c35578602436f7e35e0ac8c5cdf773e202123e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','862b52667d7b69bcef64eed7bf23f9c2c5d5ffb9'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','fa34d451e704feb7c24d4d8f54bb909c2f8ff26a'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','4d169a53e3e9a8c44feabd54edbe5a6938197803'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','08b0b33d0c4604c83d5850da3cc6650a6855ad0a'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){
@@ -2215,11 +2215,11 @@ test('PWA ships the certified quest authoring, owner and atomic reward integrati
   ],
   [
     "vendor/exploration-lab/src/play/adventure-quest-owner-adapter-v1.js",
-    "e4718ae6798b6ecd16b6ff328b7fac370f206e85"
+    "b0c128d2dde5dfe765003c7f085e41b0735fd68a"
   ],
   [
     "vendor/exploration-lab/src/world/quest-progression-v1.js",
-    "7ab765df808bdfbaea31286dd45e970aab5b8516"
+    "2e9d1972906d18451a3c633254168cd60f6ab922"
   ],
   [
     "vendor/exploration-lab/src/world/world-quest-progression-v1.js",

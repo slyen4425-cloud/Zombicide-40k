@@ -1660,3 +1660,5 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 2026-12-23 — Publication Capture : positions de combat réglables par arène (Combat 447ad5c3 #514, Exploration 87d04bed #721, source efa8c257).
 
 2026-12-23 — Publication Capture : équipe du joueur à gauche en vue de côté, invocations et PNJ en combat (Combat d1a0fb28, Exploration f3f9b2ea, source 602a628d).
+
+2026-12-23 — Publication Capture : IA une par une en combat, cartes et placement sur téléphone, portraits alliés (Combat ddd6e4ee #517, source 39c82a71).

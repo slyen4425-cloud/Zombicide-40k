@@ -159,6 +159,7 @@
 ## 2026-12-19 — PWA : pack d'univers, héros recrutables, combat ATB vu de côté
 
 - Capture (candidat 13ca4795) : « 💾 Enregistrer / partager » un univers en un fichier `.univers.json` et « 📥 Importer un univers » (toujours un nouvel univers) ; héros recrutables (réglage « Héros recrutable » dans les fragments de chaque créature) ; avatars Survie différés (patch du fil chargement).
+- Capture (candidat 0c774c68 empilé sur 2899f799, Combat 0c7d57af #508) : éditeur de créatures sans liste vide en cas d'erreur serveur passagère. Exploration 0976716b inchangée.
 - Combat 14f03792 (#479) : style de combat par univers « ATB avec pause, vu de côté » (CI 50495991765).
 - Exploration cd65bea5 (#694, #695) : import de pack (mondes et héros recréés) et style de combat appliqué en aventure (CI 50496532171, release canonique 50496532149).
 

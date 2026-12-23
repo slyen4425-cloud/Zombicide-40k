@@ -44,6 +44,8 @@ import {createAdventurePortfolioStoreV1} from './adventure-portfolio-store-v1.mj
 import {createCaptureUniverseProjectStoreV1} from './universe-project-store-v1.mjs';
 import {createCaptureUniverseAdventureStorageV1} from './universe-adventure-storage-v1.mjs';
 import {adventureSaveDisplayNameV1} from './adventure-save-list-presentation-v1.mjs';
+import {exportAdventureSaveV1,importAdventureSaveV1,loadSaveFileExplorationV1,saveFileNameV1}
+ from './adventure-save-file-v1.mjs';
 import {officialHeroPortraitUrlV1} from './adventure-hero-portrait-v1.mjs';
 import {withSelectedAdventureWorldV1,resolveSelectedAdventureWorldV1,
  activateSelectedAdventureWorldV1,checkAdventureWorldArchiveV1}
@@ -292,6 +294,7 @@ let officialCombatVitalsProjector=null,officialOwnedCardProjector=null;
 let officialSkillIdsBySpecies=new Map();
 let store,portfolio,draftStore,creatorDraftStore,worldLibrary=null;
 let selectedUniverseId=null,universeWorldStorage=window.localStorage;
+let selectedUniverseName='Monster InvoC';
 // One official active-draft reader; cutover must replace it at composition,
 // never fall back to historical storage after a durable read failure.
 let worldAccess=null;
@@ -1188,6 +1191,7 @@ function renderPortfolioOptions(){
  select.disabled=!saved.length;
  $('adventure-save-load').disabled=!saved.length;
  $('adventure-save-delete').disabled=!saved.length;
+ $('adventure-save-export').disabled=!saved.length;
  if(chosen&&saved.some(entry=>entry.sessionId===chosen))select.value=chosen;
  gallery.replaceChildren();
  if(!saved.length){
@@ -3084,6 +3088,56 @@ $('adventure-save-load').addEventListener('click',guardedAsync(async()=>{
  await fillHeroChoices(loaded.hero?.definitionId??null);
  stateMessage('Partie '+activeSaveTitle(loaded)+' chargée. Les autres sauvegardes restent intactes.');
 }));
+// Keep the game in a file (or bring it to another device).
+$('adventure-save-export').addEventListener('click',guardedAsync(async()=>{
+ const chosen=$('adventure-save-select').value;
+ if(!chosen)throw new Error('Sélectionne la partie à enregistrer dans un fichier.');
+ if(activeCaptureRoom)throw new Error('Quitte le salon réseau actif avant d’exporter une partie.');
+ if(document.body.dataset.adventurePlaying==='true')
+  throw new Error('Quitte le mode Jouer avant d’exporter une partie.');
+ if(readCombatHandoff(window.localStorage,{sessionId:chosen}))
+  throw new Error('Un combat est en attente dans cette partie : termine-le, puis exporte-la.');
+ stateMessage('Préparation du fichier de la partie…');
+ const session=portfolio.read(chosen);
+ const json=await exportAdventureSaveV1({session,universeId:selectedUniverseId,
+  universeName:selectedUniverseName,worldStorage:universeWorldStorage,legacyStorage:window.localStorage,
+  exploration:await loadSaveFileExplorationV1()});
+ const title=activeSaveTitle(session),fileName=saveFileNameV1(title);
+ const blob=new Blob([json],{type:'application/json'});
+ const file=new File([blob],fileName,{type:'application/json'});
+ // Phones: the share sheet (Drive, mail…). Elsewhere: a download.
+ if(window.navigator.canShare?.({files:[file]})){
+  try{await window.navigator.share({files:[file],title});stateMessage('Partie '+title+' enregistrée dans un fichier.');return;}
+  catch(error){if(error?.name==='AbortError'){stateMessage('Export annulé.');return;}}
+ }
+ const url=URL.createObjectURL(blob);
+ const link=document.createElement('a');link.href=url;link.download=fileName;
+ document.body.append(link);link.click();link.remove();
+ window.setTimeout(()=>URL.revokeObjectURL(url),60000);
+ stateMessage('Fichier '+fileName+' téléchargé. Garde-le : « Importer une partie » la retrouve.');
+}));
+$('adventure-save-import').addEventListener('change',guardedAsync(async()=>{
+ const input=$('adventure-save-import'),file=input.files?.[0];input.value='';
+ if(!file)return;
+ if(activeCaptureRoom)throw new Error('Quitte le salon réseau actif avant d’importer une partie.');
+ if(document.body.dataset.adventurePlaying==='true')
+  throw new Error('Quitte le mode Jouer avant d’importer une partie.');
+ stateMessage('Lecture du fichier de partie…');
+ const imported=await importAdventureSaveV1({text:await file.text(),universeId:selectedUniverseId,
+  universeName:selectedUniverseName,portfolio,worldStorage:universeWorldStorage,
+  coreStorage:window.GensStorageV1,exploration:await loadSaveFileExplorationV1(),
+  speciesIds:published.map(card=>card.id),confirm:message=>window.confirm(message)});
+ if(!imported){stateMessage('Import annulé.');return;}
+ $('adventure-save-select').value='';
+ const loaded=portfolio.load();
+ rules=normalizeAdventureRulesV1(loaded.rules);
+ setFields(rules);setSessionControlFields(loaded);
+ renderItemRules();showSave();updatePreview();
+ await refreshWorldChoices(loaded);
+ await fillHeroChoices(loaded.hero?.definitionId??null);
+ stateMessage('Partie '+activeSaveTitle(loaded)+' importée'+
+  (imported.copy?' en copie : celle déjà sur cet appareil est conservée.':'. Tes autres parties sont intactes.'));
+}));
 $('adventure-save-delete').addEventListener('click',guardedAsync(async()=>{
   const chosen=$('adventure-save-select').value;
   if(!chosen)throw new Error('Sélectionne la sauvegarde à supprimer.');
@@ -3344,7 +3398,7 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
     storage:window.localStorage,coreStorage:window.GensStorageV1,
     makeId:()=>crypto.randomUUID()
    });
-   projects.requireReady(universeId); // Fail closed on incomplete owners.
+   selectedUniverseName=projects.requireReady(universeId).name; // Fail closed on incomplete owners.
    adventureStorage=createCaptureUniverseAdventureStorageV1(window.localStorage,universeId);
   }
   if(!itemEditorParams.has('editor')){

@@ -97,6 +97,8 @@ export function createAdventurePortfolioStoreV1({storage,coreStorage,legacyStore
   const index=readIndex(),id=selectedId(index);
   return id===null?null:byId(id,index);
  }
+ // Read one game without selecting it (file export never changes the choice).
+ const read=id=>byId(id,readIndex());
  function select(id){
   const index=readIndex();
   byId(id,index);
@@ -145,7 +147,7 @@ export function createAdventurePortfolioStoreV1({storage,coreStorage,legacyStore
   return load();
  }
  return Object.freeze({
-  key:ADVENTURE_PORTFOLIO_KEY_V1,load,save,create,list,select,delete:deleteSave,
+  key:ADVENTURE_PORTFOLIO_KEY_V1,load,save,create,list,read,select,delete:deleteSave,
   activeId:()=>selectedId(readIndex())
  });
 }

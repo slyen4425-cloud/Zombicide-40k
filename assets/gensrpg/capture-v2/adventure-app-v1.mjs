@@ -288,6 +288,8 @@ function adventurePerf(label,since=adventurePerfBootStart){
 }
 let officialCombatSha=null,officialStatRegistry=null;
 let officialCombatVitalsProjector=null,officialOwnedCardProjector=null;
+// Skills each published species carries, for obstacles broken by a team skill.
+let officialSkillIdsBySpecies=new Map();
 let store,portfolio,draftStore,creatorDraftStore,worldLibrary=null;
 let selectedUniverseId=null,universeWorldStorage=window.localStorage;
 // One official active-draft reader; cutover must replace it at composition,
@@ -2821,7 +2823,8 @@ $('adventure-play').addEventListener('click',guardedAsync(async()=>{
    throw new Error('Le monde archivé a changé avant son activation : partie conservée.');
  }
  const questFingerprint=playWorldFingerprint(world);
- const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom,fragmentSpeciesIds:published.map(c=>c.id)});
+ const questOwner=await prepareAdventureQuestOwnerV1({world,worldFingerprint:questFingerprint,online:!!activeCaptureRoom,fragmentSpeciesIds:published.map(c=>c.id),
+  memberSkillIds:member=>officialSkillIdsBySpecies.get(member.speciesId)??[]});
  if(launchEpoch!==journeyLaunchEpoch)return;
  if(beforeWorldSession?.questProgression&&(!questOwner||beforeWorldSession.questProgression.worldFingerprint!==questFingerprint))
   throw Error('Cette sauvegarde exige la révision de son monde de quêtes. Sauvegarde conservée.');
@@ -3402,6 +3405,8 @@ $('adventure-drop-add').addEventListener('click',guarded(()=>{
   adventurePerf('boot after item catalog');
   officialStatRegistry=official.statRegistry;
   officialOwnedCardProjector=official.projectOwnedCard;
+  officialSkillIdsBySpecies=new Map(official.creatureTransfers.map(t=>[t.draft?.id,
+   (t.loadout?.slots??[]).map(slot=>slot.skillId).filter(Boolean)]));
   officialCombatVitalsProjector=createAdventureHpProjectorV1({
    creatureTransfers:official.creatureTransfers,statRegistry:officialStatRegistry,
    projectOwnedStats:projectCaptureEncounterOwnedStatsV1,

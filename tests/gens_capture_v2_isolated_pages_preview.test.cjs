@@ -1678,7 +1678,7 @@ test('PWA delivers exact certified creator theme modules and styles',()=>{
  ['capture-ui-theme-v1.mjs','faff01c5d263a129474723f6533a079fdab7f1b9'],
  ['capture-ui-theme-editor-v1.mjs','96917e604b5be4f4cadb4fef48698b42246ebbbb'],
  ['shell-creator-presentation-v1.mjs','c058e1da39f705a803fd44c1651b190da751f960'],
- ['shell-style-v1.css','ef91cd36977e324d0ee9b6626ba442e6bc600309']
+ ['shell-style-v1.css','fb650a6ada3b41f6123981530ca2d69f1cec186f']
  ]){
   const b=read(trial,rel+name);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,name);
@@ -2091,7 +2091,7 @@ test('PWA ships exact native rounded immersion, PNJ positioning and game-window 
  // than treating the deliberate relocation as an integrity regression.
  const rel='assets/gensrpg/capture-v2/shell-entry-v1.js';
  const original=read(path.join(root,'capture-v2-source'),rel);
- assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'425d9c94bfe9220af4d1a69147bfeb2d3a37b89b');
+ assert.equal(crypto.createHash('sha1').update('blob '+original.length+String.fromCharCode(0)).update(original).digest('hex'),'66b1cfd39a8891b8f9cb6675e1dce55b7c30f559');
  const source=original.toString('utf8'),from='path:"vendor/combat-lab/examples/dom-demo/',to='path:"vendor/exploration-lab/combat-preview/examples/dom-demo/';
  assert.equal(source.split(from).length,7);
  assert.ok(!source.includes(to));

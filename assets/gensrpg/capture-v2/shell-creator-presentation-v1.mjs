@@ -334,6 +334,14 @@ export function createCaptureShellCreatorV1({
  function leaveHome(){
   active=false;stopAmbient();stopPreview();applyBackground();
  }
+ // Back to the universe list: nothing of the previous universe may stay on the
+ // shared menu (theme, wallpaper, sounds), even if its media are still loading.
+ function releaseUniverse(){
+  ++epoch;leaveHome();
+  loading?.close();loading=null;
+  themeView.dispose();themePreviewDispose?.();themePreviewDispose=null;
+  revokeUrls();applyCaptureUiThemeV1(host,{});applyBackground();
+ }
  function play(slot){
   if(!effectSlots.includes(slot)||!active)return false;
   const audio=soundPlayers.get(slot);
@@ -724,7 +732,7 @@ export function createCaptureShellCreatorV1({
    container.dataset.active='true';await render();enterHome();
   },
   hide(){++renderRevision;container.dataset.active='false';themePreviewDispose?.();themePreviewDispose=null;},
-  enterHome,leaveHome,play,stopAmbient,startAmbient,
+  enterHome,leaveHome,releaseUniverse,play,stopAmbient,startAmbient,
   wallpaper:()=>backgroundUrl?Object.freeze({
    url:backgroundUrl,shade:settings.backgroundShade/100}):null,
   rotateDefaultWallpaper,

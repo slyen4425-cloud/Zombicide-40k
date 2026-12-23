@@ -498,6 +498,7 @@
     if(!host)return false;
     selectedUniverse=null;
     home();
+    creatorOwner?.releaseUniverse?.();
     universeUi?.showList();
     return true;
   }
@@ -669,7 +670,7 @@
     const nativeBack=doc.createElement("button");
     nativeBack.type="button";
     nativeBack.className="gensCaptureV2NativeBack";
-    nativeBack.textContent="← Monster Capture";
+    nativeBack.textContent="← Accueil";
     nativeBack.addEventListener("click",()=>{creatorOwner?.play('back');home();});
     nativeTitle=doc.createElement("span");
     nativeTitle.className="gensCaptureV2NativeTitle";

@@ -77,3 +77,11 @@ test('quest owner receives the host bestiary IDs and bag uses world alias withou
  const view=createAdventureQuestItemViewV1({definition:{pickups:[{itemId:'asset:flower',objectDefinitionId:'flower'}],assetLabels:[{definitionId:'flower',label:'Fleur lunaire'}]},resolveDefinition:id=>({label:'Fleur bleue',visual:{assetId:id}}),resolveAsset:()=>({path:'./assets/flower.png'}),baseUrl:'https://example.test/vendor/exploration-lab/'});
  assert.deepEqual(view('asset:flower'),{name:'Fleur lunaire',iconUrl:'https://example.test/vendor/exploration-lab/assets/flower.png'});
 });
+
+test('a destructible obstacle alone opens the quest owner and receives the team skills',async()=>{
+ const obstacle={id:'w',areas:[{objects:[{overrides:{interaction:{enabled:true,action:'destroy'}}}]}]};
+ const memberSkillIds=()=>['quake'];
+ const input=await prepareAdventureQuestOwnerV1({world:obstacle,worldFingerprint:'finger',memberSkillIds,
+  load:async()=>({createAdventureQuestOwnerAdapterV1:args=>args})});
+ assert.equal(input.memberSkillIds,memberSkillIds);
+});

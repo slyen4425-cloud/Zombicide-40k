@@ -40,7 +40,7 @@ test('direct installed Capture launch never forces Capture mode, and offers main
    const url='https://slyen4425-cloud.github.io/Zombicide-40k/preview/capture-v2-pr225/index.html'+query;
    vm.runInNewContext(src,{window:{document:doc,location:{href:url,search:query}},URL,URLSearchParams});
    cb();assert.equal(click,clicks);assert.equal(added.length,1);
-   assert.equal(added[0].href,'https://slyen4425-cloud.github.io/Zombicide-40k/');
+   assert.equal(added[0].href,'https://slyen4425-cloud.github.io/Zombicide-40k/'+(query?'?accueil=1':''));
    if(!query)assert.match(added[0].textContent,/GenSRPG.*Dungeon/);
  }
 });

@@ -1,3 +1,6 @@
+# 2026-12-23 — PWA : arrivée directe sur le choix de l'univers (NON GREEN)
+- Demande auteur : après le logo, arriver directement sur les univers. Composition publique seulement (`tools/stage_genesis_public_menu.cjs` ajoute `root-arrival-universes-v1.js` en tête) ; `index.html` source, moteur, sauvegardes, pins Capture/Combat/Exploration inchangés. L'ancien accueil (options, sauvegarde, multijoueur) reste à `?accueil=1`, via le bouton « ⚙️ Options et multijoueur » de l'écran des univers. Le nom du module reste à décider par l'auteur.
+
 # 2026-12-22 — PWA : énergie pleine au départ, icônes de stat, stats perso en équilibrage, combat test (NON GREEN)
 - Combat main 0755fecd (CI 51175126705 SUCCESS) = #498 (case d'univers « Commencer chaque combat avec la ressource au maximum », icône emoji ou catalogue sur chaque stat, équilibrage générique de toute stat par ses effets par point) + #500 (correctifs du combat test de l'éditeur). Candidat Capture 1737a4b9 sur claude/capture-candidate-llkyzf-2, empilé sur le candidat 70eec99c (#927, Exploration d83f9555, lui-même sur la source miroir 91c02e74). Fusion après CI publisher verte (autorisation permanente), puis preuve HTTPS.
 

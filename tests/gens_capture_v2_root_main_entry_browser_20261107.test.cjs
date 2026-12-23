@@ -41,7 +41,13 @@ test('public main Capture click opens the ONE V2 owner, Jouer is native, return 
   const missing=[];
   page.on('pageerror',error=>errors.push(String(error)));
   page.on('response',r=>{if(r.url().startsWith(base)&&r.status()===404)missing.push(r.url())});
-  await page.goto(base+'index.html',{waitUntil:'domcontentloaded',timeout:60000});
+  // Published site: the bare address lands on the universes without a tap.
+  if(process.env.GENSRPG_EXPECT_CAPTURE_ONLY==='1'){
+   await page.goto(base,{waitUntil:'commit',timeout:60000});
+   await page.waitForURL(/\/preview\/capture-v2-pr225\/index\.html\?entry=gensrpg-main&launch=capture$/,{timeout:60000});
+   await page.locator('#gensCaptureV2Root').waitFor({state:'visible',timeout:30000});
+  }
+  await page.goto(base+'index.html?accueil=1',{waitUntil:'domcontentloaded',timeout:60000});
   await page.waitForFunction(()=>
     typeof window.GensCaptureMainEntryV1?.open==='function' &&
     !!document.querySelector('script[data-gensrpg-main-capture-route="v2"]'),
@@ -65,7 +71,7 @@ test('public main Capture click opens the ONE V2 owner, Jouer is native, return 
   assert.equal(await page.evaluate(()=>window.GensCaptureV2?.status().active),true);
   const back=page.locator('a.gensCaptureReturnToMain');
   await back.waitFor({state:'attached'});
-  assert.equal(await back.getAttribute('href'),base);
+  assert.equal(await back.getAttribute('href'),base+'?accueil=1');
   // Use the physically published source's universe UI, not a stale
   // hardcoded release SHA. A new source MUST select a world before Jouer.
   const hasUniversePicker=await fs.access(path.join(site,
@@ -97,7 +103,7 @@ test('public main Capture click opens the ONE V2 owner, Jouer is native, return 
    assert.equal(await exit.isVisible(),true);
    await exit.tap();
   }else await back.tap();
-  await page.waitForURL(base,{timeout:30000});
+  await page.waitForURL(base+'?accueil=1',{timeout:30000});
   await page.locator('button.gensRootModeCard.survival').waitFor({state:'attached'});
   await page.locator('button.gensRootModeCard.capture').waitFor({state:'visible'});
   if(process.env.GENSRPG_EXPECT_CAPTURE_ONLY==='1'){

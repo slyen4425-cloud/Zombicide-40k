@@ -40,6 +40,6 @@ assert.match(sw,/gensrpg-cache-16\.78\.72-perceptual-actor-scale/,'current V16.7
 assert.match(sw,/gensrpg-cache-16\.78\.40-authored-movement/,'authored-movement compatibility marker missing');
 assert.match(sw,/gens-ui-recovery-167843\.js/,'recovery asset not precached');
 assert.match(sw,/request\.destination==="script"\|\|request\.destination==="style"/,'JS/CSS network-first guard missing');
-assert.match(sw,/cache:"reload"/,'install must bypass stale HTTP cache');
+assert.match(sw,/cache:"no-cache"/,'install must revalidate any HTTP cache copy with the server');
 
 console.log('V16.78.72 UI recovery/cache regression: OK');

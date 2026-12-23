@@ -1662,3 +1662,6 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 2026-12-23 — Publication Capture : équipe du joueur à gauche en vue de côté, invocations et PNJ en combat (Combat d1a0fb28, Exploration f3f9b2ea, source 602a628d).
 
 2026-12-23 — Publication Capture : IA une par une en combat, cartes et placement sur téléphone, portraits alliés (Combat ddd6e4ee #517, source 39c82a71).
+2026-12-23 — Publication Capture : enregistrer une partie dans un fichier et la réimporter (source a8a83124, Combat et Exploration inchangés).
+
+2026-12-23 — Publication Capture groupée : vrai héros, mini-carte et dialogues à choix (Exploration 269781fc), combat (Combat ddd6e4ee), sauvegarde #952 conservée (source 8a7d60c9).

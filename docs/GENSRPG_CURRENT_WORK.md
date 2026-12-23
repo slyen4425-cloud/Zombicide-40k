@@ -1944,3 +1944,7 @@ START publisher fe6338f6e2938a2fa895332076d3b1abefb44217, checkpoint checkpoint/
 ## 22 décembre 2026 — candidat Capture commun (PR source #930)
 
 Empilé sur 16e4d9dc (#926). Combat d33a3b29 (#499, #501, #502, #503, #504), Exploration de07a96b (#709, #710, #711), taille maximale d’équipe et Sac avec passage de niveau. Non publié tant que la PR de publication n’est pas fusionnée et vérifiée en HTTPS.
+
+## 2026-12-23 — Capture : menu « Mes univers » et bouton « ← Accueil »
+- Cause du menu « cassé » au retour : le thème de boutons de l'univers quitté restait sur la racine Shell. `releaseUniverse()` le retire avant d'afficher la liste.
+- Le bouton flottant « ← Monster Capture » devient « ← Accueil », destination inchangée.

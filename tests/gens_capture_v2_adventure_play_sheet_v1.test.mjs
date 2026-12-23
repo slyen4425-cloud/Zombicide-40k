@@ -82,7 +82,7 @@ test('in-game sheet has illustrated native profile, accessible fullscreen action
  assert.match(app,/createUserHeroStoreV1/,'hero portrait must read the original Exploration owner, not a local duplicate');
  assert.match(html,/id="adventure-hero-choice"/,'the actual player must select from the original Explorer hero library');
  assert.match(app,/writeAdventureHeroSelectionGrantV1/,'the native Exploration engine must receive the chosen HeroDefinition');
- assert.match(app,/heroDefinitionId:\$\('adventure-hero-choice'\)\.value\|\|null/,'new saves must persist the selected official hero identity');
+ assert.match(app,/heroDefinitionId:\$\('adventure-hero-choice'\)\.value\|\|await heroSheetLookId\(heroCombatantId\)/,'new saves must persist the selected official hero identity');
  const view=readFileSync(new URL('../assets/gensrpg/capture-v2/adventure-play-sheet-view-v1.mjs',import.meta.url),'utf8');
  assert.match(view,/data-capture-official-portrait/,'the actual published creature portrait must render');
  assert.match(css,/#adventure-play-frame\s*\{[^}]*100dvh/s,'play iframe must fill dynamic viewport height');

@@ -9,12 +9,12 @@ const read=name=>readFileSync(new URL('../assets/gensrpg/capture-v2/'+name,impor
 test('showcase starts with three certified wallpapers and never overwrites a personal background',()=>{
  const creator=read('shell-creator-presentation-v1.mjs');
  assert.equal(CAPTURE_OFFICIAL_BACKGROUND_ART_V1.length,3);
- assert.match(creator,/automaticWallpaper=true/);
- assert.match(creator,/!results\[0\]\?\.blob/);
+ assert.match(creator,/automaticWallpaper=plan\.rotate/);
+ assert.match(creator,/captureWallpaperPlanV1\(\{universe,choice:wallpaperChoice,own:ownWallpapers\}\)/);
  assert.match(creator,/AUTO_WALLPAPER_CHOICE_V1/);
- assert.match(creator,/putVisualChoice\(universe,AUTO_WALLPAPER_CHOICE_V1\)/);
+ assert.match(creator,/chooseWallpaper\(AUTO_WALLPAPER_CHOICE_V1,/);
  assert.match(creator,/rotateDefaultWallpaper\(\)/);
- assert.match(creator,/if\(!automaticWallpaper\|\|disposed\)return false/);
+ assert.match(creator,/if\(!automaticWallpaper\|\|disposed\|\|!wallpaperUrls\.length\)return false/);
  assert.match(creator,/await media\.clearVisualChoice\(universe\)/);
  assert.doesNotMatch(creator,/await media\.remove\(universe,'background'\);\s*await media\.putVisualChoice/);
 });

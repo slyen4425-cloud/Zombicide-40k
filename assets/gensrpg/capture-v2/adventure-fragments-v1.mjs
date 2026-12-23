@@ -3,8 +3,12 @@
 // No Combat/Exploration mutation, generated species ID, separate save or global owner.
 // A party holds six creatures; an own universe's playable hero (a creature
 // sheet ticked « Héros jouable ») leads them, so such a party holds seven.
+// The universe may lower that limit (« Taille maximale de l'équipe », hero
+// included); the value is frozen in the save at creation.
 export function adventurePartyCapacityV1(session){
- return typeof session?.hero?.combatantSpeciesId==='string'?7:6;
+ const historical=typeof session?.hero?.combatantSpeciesId==='string'?7:6;
+ const authored=session?.teamMaxMembers;
+ return Number.isInteger(authored)&&authored>=1?Math.min(historical,authored):historical;
 }
 export const DEFAULT_ADVENTURE_FRAGMENTS_V1=Object.freeze({
  enabled:true,required:10,summonLevel:1,xpPerFragment:100,

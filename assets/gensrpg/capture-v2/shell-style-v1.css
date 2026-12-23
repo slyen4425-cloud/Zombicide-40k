@@ -340,3 +340,6 @@
  background-image:radial-gradient(ellipse at 50% 10%,#204a4b 0%,#102c36 42%,#08121b 84%);
  background-size:cover;
 }
+
+#gensCaptureV2Root .captureCreatorOwnBackground{display:flex;flex-direction:column;gap:4px}
+#gensCaptureV2Root .gensCaptureV2EditorGroup[hidden]{display:none}

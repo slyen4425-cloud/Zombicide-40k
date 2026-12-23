@@ -30,8 +30,9 @@ test('Creator keeps author files while persisting only an official selection poi
  assert.match(creator,/async getVisualChoice\(universeId\)/);
  assert.match(creator,/async putVisualChoice\(universeId,assetId\)/);
  assert.match(creator,/async clearVisualChoice\(universeId\)/);
- assert.match(creator,/media\.putVisualChoice\(universe,art\.assetId\)/);
- assert.match(creator,/await media\.put\(universe,'background',bgInput\.files\[0\]\)/);
+ assert.match(creator,/wallpaperButton\(art\.assetId,captureOfficialArtUrlV1\(art\),art\.label\)/);
+ assert.match(creator,/await media\.putVisualChoice\(universe,assetId\)/);
+ assert.match(creator,/await media\.addBackgrounds\(universe,bgInput\.files\)/);
  assert.match(creator,/media\.getVisualChoice\(universe\)/);
  assert.match(creator,/const officialUrls=captureOfficialLoadingArtUrlsV1\(\)/);
  assert.match(creator,/root\.URL\.createObjectURL\(image\.blob\)/);

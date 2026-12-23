@@ -43,6 +43,13 @@
      <button type="button" id="adventure-save-load">Charger la partie sélectionnée</button>
      <button type="button" id="adventure-save-delete" disabled>Supprimer cette sauvegarde</button>
     </div>
+    <div class="actions">
+     <button type="button" id="adventure-save-export" disabled><span aria-hidden="true">💾</span> Enregistrer dans un fichier</button>
+     <label class="adventure-save-import" for="adventure-save-import"><span aria-hidden="true">📥</span> Importer une partie
+      <input type="file" id="adventure-save-import" accept=".json,application/json">
+     </label>
+    </div>
+    <p class="hint">Un fichier garde ta partie si le navigateur est effacé, ou la transporte sur un autre appareil. Importer ajoute une partie sans en remplacer aucune.</p>
    </section>
    <div id="adventure-new-config">
    <label for="adventure-world-select">Monde de l'aventure</label>

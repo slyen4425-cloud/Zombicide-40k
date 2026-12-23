@@ -11,7 +11,9 @@ function fakeBridge(){
  const heroes=new Map([['unv_source01',[{id:'hero.user.1',name:'Aiko',assets:[{id:'a',blob:new Blob(['PNG'],{type:'image/png'})}],mapVisual:{}}]]]);
  const rules=new Map([['unv_source01',{xp:1}]]);
  let n=0;
+ const drafts=new Map();
  return {
+  worldDraft:async id=>drafts.get(id)??null,drafts,
   projects:{requireReady:id=>projects.find(p=>p.id===id),list:()=>projects,
    create:name=>{const p={id:'unv_new'+String(++n).padStart(5,'0'),name,status:'pending'};projects.push(p);return p;}},
   combat:{load:id=>combat.has(id)?{database:combat.get(id)}:null,create:(id,db)=>{combat.set(id,db);}},
@@ -62,4 +64,13 @@ test('helpers: names, blob encoding and personal image references',async()=>{
  assert.equal(encoded.a[0].type,'text/plain');
  assert.equal(await decodeBlobsV1(JSON.parse(JSON.stringify(encoded))).a[0].text(),'hi');
  assert.deepEqual(referencedPersonalVisualsV1({x:visual},[visual]),[visual]);
+});
+test('the pack takes the map being edited, not its older saved copy, and opens on it',async()=>{
+ const bridge=fakeBridge();
+ bridge.state.worlds.get('unv_source01').push({id:'world-src00002',areas:[]});
+ bridge.drafts.set('unv_source01',{id:'world-src00002',areas:[{id:'placed-buildings'}]});
+ const pack=readUniversePackV1(await exportUniversePackV1({bridge,universeId:'unv_source01',
+  personalLibrary:library(),exportWorld:async d=>JSON.stringify(d)}));
+ assert.deepEqual(pack.worlds.map(w=>w.id),['world-src00002','world-src00001']);
+ assert.deepEqual(pack.worlds[0].areas,[{id:'placed-buildings'}]);
 });

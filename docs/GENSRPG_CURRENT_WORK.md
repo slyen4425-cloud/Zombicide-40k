@@ -124,6 +124,10 @@
 - START publisher main 0f5976f5bd3d40ea26617a554c521bbd61f3de25 (#729 statistiques publié et CI verte), checkpoint/gensrpg-before-object-defaults-20261202 ; source active 06804affa729b5b03b3d3b05ba992efc220edb67 -> dad9ac48aab51e6686a0e9cd9ea28e307b8697d5 (seuls pin Exploration et test exact modifiés).
 - Exploration main d594e2676b2e31ea1095c04dbb94b77f1cf1a3a1, CI 46868992422 SUCCESS, Pages 46868992467 SUCCESS ; ancien pin ancêtre, renderer hauteur identique 69739593d8eef1acbe1304acb19c131b98ccf27b. Transport byte-identique Z automatique bâtiment +30, 275 masques source, choix import Auto/Obstacle/Franchissable. Pas de changement Combat, stats #727/#729, Alpha ou sauvegardes. Aucun asset dupliqué. Gates exactes source et publisher avant fusion ; recette visuelle mobile requise.
 
+## Escorte : défaite en combat (23/12)
+
+Publication : source 5a08fce2d71923a699e2c7d106a8761261962081 (Exploration 6d29038d, #722).
+
 ## 2026-12-19 — PWA : Exploration f935f806 (éditeur de carte mobile, menus regroupés)
 
 - Exploration #696 : éditeur de carte sur téléphone (barre d'outils en bas, menu ⋯ Plus, tiroir sous la carte, zoom/déplacement à deux doigts).

@@ -8,16 +8,17 @@ const SCHEMAS=Object.freeze({
 export const ADVENTURE_QUEST_SCHEMAS_V1=SCHEMAS;
 export function hasAdventureQuestWorldV1(world){
  return !!(world?.questProgression?.quests?.length||world?.questProgression?.gates?.length||
-  world?.areas?.some(a=>a.objects?.some(o=>o.overrides?.interaction?.action==='pickup')));
+  world?.areas?.some(a=>a.objects?.some(o=>['pickup','destroy'].includes(o.overrides?.interaction?.action))));
 }
-export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,online=false,fragmentSpeciesIds,
+export async function prepareAdventureQuestOwnerV1({world,worldFingerprint,online=false,fragmentSpeciesIds,memberSkillIds,
  load=()=>import('../../../vendor/exploration-lab/src/play/adventure-quest-owner-adapter-v1.js')}){
  if(!hasAdventureQuestWorldV1(world))return null;
  if(online)throw Error('Les quêtes de ce monde ne sont pas encore compatibles avec les parties partagées.');
  let module;
  try{module=await load();}catch{throw Error('Moteur de quêtes Exploration non certifié dans cette version. Sauvegarde conservée.');}
  if(typeof module?.createAdventureQuestOwnerAdapterV1!=='function')throw Error('Contrat de progression Exploration incompatible.');
- return module.createAdventureQuestOwnerAdapterV1({world,worldFingerprint,...(fragmentSpeciesIds===undefined?{}:{fragmentSpeciesIds})});
+ return module.createAdventureQuestOwnerAdapterV1({world,worldFingerprint,...(fragmentSpeciesIds===undefined?{}:{fragmentSpeciesIds}),
+  ...(memberSkillIds===undefined?{}:{memberSkillIds})});
 }
 // Context is the live, scoped Aventure launch. Do not accept client-supplied
 // coordinates, item quantities, balances, result or an arbitrary world.

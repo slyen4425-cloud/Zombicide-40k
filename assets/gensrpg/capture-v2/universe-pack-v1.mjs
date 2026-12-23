@@ -51,8 +51,14 @@ export async function exportUniversePackV1({bridge,universeId,personalLibrary,ex
  if(!combat)throw new Error('Base Combat de l’univers introuvable : export refusé');
  const rules=bridge.rulesFor(universeId).load();
  const worlds=[];
- for(const entry of await bridge.worlds.list(universeId)){
-  const document=await bridge.worlds.load(universeId,entry.id);
+ // The editors keep the map being worked on as a draft; the listed world is
+ // only its last « Enregistrer dans Mes mondes » copy. The pack takes the
+ // draft, and puts it first so the friend opens on that map.
+ const draft=await bridge.worldDraft(universeId);
+ const entries=[...await bridge.worlds.list(universeId)]
+  .sort((a,b)=>Number(b.id===draft?.id)-Number(a.id===draft?.id));
+ for(const entry of entries){
+  const document=entry.id===draft?.id?draft:await bridge.worlds.load(universeId,entry.id);
   worlds.push(JSON.parse(await exportWorld(document)));
  }
  if(!worlds.length)throw new Error('Aucun monde dans cet univers : export refusé');

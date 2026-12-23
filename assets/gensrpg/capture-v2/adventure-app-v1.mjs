@@ -21,7 +21,7 @@ import {loadCaptureNativeWorldAccessV1,captureWorldLibraryForAccessV1} from './w
 import {serializeWorldBuilderDraft,importWorldBuilderDocument}
  from '../../../vendor/exploration-lab/src/builder/world-builder-draft.js';
 import {
- adoptLegacyUniversePlayCheckpointV1,createNewExplorationPlay,readExplorationPlay,playWorldFingerprint
+ adoptLegacyUniversePlayCheckpointV1,createNewExplorationPlay,readExplorationPlay,playWorldFingerprint,createExplorationPlayReader
 } from '../../../vendor/exploration-lab/src/play/exploration-play-session.js';
 import {readCombatHandoff} from '../../../vendor/exploration-lab/src/encounters/combat-handoff-store.js';
 import {connectAdventureCombatHostV1} from './adventure-combat-host-v1.mjs';
@@ -2328,11 +2328,18 @@ for(const button of document.querySelectorAll('[data-adventure-sheet-tab]')){
 // Native Explorer supplies only proximity and the chosen merchant reference.
  // Every purchase/sale is committed under the original Adventure Core lock.
 const interactionTerrains=new WeakMap();
+// One checkpoint reader per launched game: its world never changes, and
+// hashing a large world on every quest action froze the screen.
+const navigationReaders=new WeakMap();
 installAdventureObjectInteractionV1({
  window,frame:$('adventure-play-frame'),
  context:()=>!activeCaptureRoom&&!isMerchantPreview&&document.body.dataset.adventurePlaying==='true'?activePlayingSheet:null,
  store:()=>store,
- readNavigation:active=>readExplorationPlay(universeWorldStorage,active.world,{sessionId:active.sessionId}),
+ readNavigation:active=>{
+  let read=navigationReaders.get(active);
+  if(!read)navigationReaders.set(active,read=createExplorationPlayReader(universeWorldStorage,active.world,{sessionId:active.sessionId}));
+  return read();
+ },
  resolveArrival:applyPortalTransition,
  sampleLevel:(area,x,y)=>{
   // Terrain is the only input needed for elevation; do not re-resolve

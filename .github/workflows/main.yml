@@ -574,7 +574,6 @@ jobs:
           GENSRPG_REQUIRE_PAGES_SITE: '1'
         run: |
           node --test tests/gensrpg_pages_no_legacy_combat_copy.test.cjs
-          node --test tests/gensrpg_pages_release_budget.test.cjs
           node --test tests/gens_capture_lab_pages_pipeline_v1.test.cjs
 
       - name: Test real native Combat arena and Exploration 2.5D at Pages nested URL
@@ -590,6 +589,17 @@ jobs:
 
       - name: Tester checkout de la preuve HTTPS dans le runner Pages distinct
         run: node --test tests/gens_capture_v2_pages_deploy_checkout.test.cjs
+
+      # Creature media may live on a second same-origin Pages site
+      # (tools/media_site.v1.json). Every test above runs on the complete local
+      # site; only then are the files already served by that site removed.
+      - name: Sortir les médias vers le site médias puis contrôler le budget publié
+        env:
+          GENSRPG_REQUIRE_PAGES_SITE: '1'
+        run: |
+          node --test tests/gensrpg_media_site_split_20261223.test.cjs
+          node tools/split_media_site.mjs _site
+          node --test tests/gensrpg_pages_release_budget.test.cjs
 
       - name: Configurer GitHub Pages
         uses: actions/configure-pages@v5

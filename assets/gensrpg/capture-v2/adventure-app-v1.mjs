@@ -704,6 +704,9 @@ async function heroSheetLookId(heroCombatantId){
  try{
   const {loadOfficialHeroCatalogV1,installOfficialHeroPresetV1}=await import(
    '../../../vendor/exploration-lab/src/actors/official-hero-presets-v1.js');
+  // An appearance the author drew is already a record of this universe.
+  if(modelId.startsWith('hero.user.'))
+   return (await (await officialHeroStore()).get(modelId))?modelId:null;
   const catalog=officialHeroCatalog??await loadOfficialHeroCatalogV1({baseUrl:OFFICIAL_EXPLORATION_HERO_ROOT});
   const hero=catalog.heroes.find(entry=>entry.id===modelId);
   return hero?(await installOfficialHeroRecord(hero,installOfficialHeroPresetV1)).id:null;

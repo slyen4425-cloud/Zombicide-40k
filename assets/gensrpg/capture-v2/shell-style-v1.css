@@ -342,3 +342,4 @@
 }
 
 #gensCaptureV2Root .captureCreatorOwnBackground{display:flex;flex-direction:column;gap:4px}
+#gensCaptureV2Root .gensCaptureV2EditorGroup[hidden]{display:none}

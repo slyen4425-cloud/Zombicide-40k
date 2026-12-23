@@ -501,9 +501,23 @@
     universeUi?.showList();
     return true;
   }
+  // An own universe has one place for heroes, allies and enemies: the
+  // « Personnages » sheet, which opens the map appearance editor itself.
+  function syncEditorMenu(){
+    const own=Boolean(selectedUniverse&&!selectedUniverse.legacy);
+    const find=selector=>host?.querySelector?.(selector)??null;
+    const heroes=find('[data-editor-group="heroes"]');
+    if(heroes)heroes.hidden=own;
+    const title=find('[data-editor-group="combat"] > summary');
+    if(title)title.textContent=own?'Personnages et combat':
+      EDITOR_GROUPS.find(group=>group.id==='combat').title;
+    const creature=find('[data-capture-v2-view="creature"]');
+    if(creature)creature.textContent=own?'Personnages':VIEWS.creature.label;
+  }
   function selectUniverse(project){
     if(!host)return false;
     selectedUniverse=project;
+    syncEditorMenu();
     const ready=home();
     // Non-blocking Shell presentation; no Combat/Exploration authority.
     void createShellCreator().then(async owner=>{

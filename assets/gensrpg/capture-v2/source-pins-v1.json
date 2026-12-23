@@ -10,9 +10,9 @@
   "exploration": {
     "repository": "slyen4425-cloud/laboratoire_dynamique_exploration-",
     "ref": "main",
-    "sha": "d4a4cc301e27c129ecc19fb8614433be8de55c60",
+    "sha": "0b5599df5c0c4800392c3e10438b3e3fc26053b2",
     "path": "vendor/exploration-lab/",
-    "certifiedCiRun": 51391679446
+    "certifiedCiRun": 51398467571
   },
   "legacyCaptureRuntime": false,
   "featuresDeferred": [

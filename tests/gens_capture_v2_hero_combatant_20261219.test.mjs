@@ -39,3 +39,19 @@ test('own universes offer their heroes instead of the Monster Capture hero galle
  assert.match(app,/function fillHeroCombatants\(/);
  assert.match(app,/const starterIds=getStarterSpeciesIds\(heroCombatantId\);/);
 });
+
+test('a universe team maximum, hero included, limits the start and every later recruit',()=>{
+ const create=(team,heroCombatantId,teamMaxMembers)=>createAdventureSessionV1({
+  bestiaryCards:cards,starterId:team[0],starterIds:team,heroCombatantId,teamMaxMembers,now,
+  heroAlone:heroCombatantId!==null&&team.length===1,
+  ids:{sessionId:'s-max',instanceId:'i-0',reserveInstanceIds:team.slice(1).map((_,i)=>'i-'+(i+1))}
+ });
+ const three=create(['am_kaito','a1','a2'],'am_kaito',3);
+ assert.equal(three.teamMaxMembers,3);
+ assert.equal(adventurePartyCapacityV1(three),3);
+ assert.throws(()=>create(['am_kaito','a1','a2','a3'],'am_kaito',3),/limite l’équipe à 3/);
+ assert.equal(adventurePartyCapacityV1(create(['am_kaito'],'am_kaito',1)),1);
+ // Without a hero the historical 6 stays the ceiling.
+ assert.equal(adventurePartyCapacityV1(create(['a1'],null,7)),6);
+ assert.equal(Object.hasOwn(create(['a1'],null,null),'teamMaxMembers'),false);
+});

@@ -37,6 +37,7 @@ export function connectAdventureCombatHostV1({
    const envelope=readPending();
    if(!envelope?.result)throw new Error('Aucun résultat de combat en attente pour cette partie.');
    assertPlayLocation(envelope.returnState.returnUrl);
+   const before=store.load(); // Only read to announce gained levels afterwards.
    const {applied,session,award}=commitAdventureCombatResultV1({
     store,envelope,bestiaryCards,progressionCore,world,random:Math.random,now:new Date().toISOString(),composeQuestResult
    });
@@ -44,7 +45,7 @@ export function connectAdventureCombatHostV1({
    const key=envelope.snapshot.encounterId+':'+envelope.snapshot.returnToken;
    return {receipt:{persisted:true,applied,session:{sessionId,processedEncounterKeys:[key]}},
     gameOver:session.status==='finished',session,
-    view:applied&&award?{session,award}:null};
+    view:applied&&award?{session,award,before}:null};
   });
  }
  const listener=event=>{

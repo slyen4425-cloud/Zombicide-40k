@@ -51,7 +51,9 @@ export async function loadCaptureUniverseNativeBridgeV1({
   blankCombat,defaultRules:DEFAULT_ADVENTURE_RULES_V1,
   generateHeroId:()=>root.crypto.randomUUID()
  });
- return Object.freeze({projects,combat,worlds,heroes,rulesFor,
+ // Read-only: the universe's current map draft, owned by Exploration.
+ const worldDraft=async id=>(await loadCaptureNativeWorldAccessV1({root,imports,universeId:id})).readDraft();
+ return Object.freeze({projects,combat,worlds,heroes,rulesFor,worldDraft,
   createBlank:async name=>orchestrator.create(name),
   createCopy:async(name,fromId,{fromWorldId=null,confirmed=false}={})=>{
    if(confirmed!==true)throw new Error('Copie indépendante : confirme explicitement');

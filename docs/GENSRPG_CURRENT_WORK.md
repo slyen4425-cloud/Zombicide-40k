@@ -46,6 +46,7 @@
 - Contrat additif gameTypography : ancienne apparence partagée préservée, nouvelle édition indépendante (couleur, police standard/personnelle, taille 12–40 px, accent et effets statiques feu/lueur/ombre). Menu titre et Nouvelle/Charger partie séparés des dialogues Capture. Fonds/bordures restent communs ; ni HUD natif ni dialogues Exploration/Combat modifiés.
 - Aperçus séparés et tests de séparation. Ne pas publier avant CI source et publisher vertes, réconciliation des autres chantiers, vérification HTTPS.
 - Capture (candidat empilé sur 5922ebaa, Combat 92ef453c #502/#505/#506/#507, Exploration 0976716b #712/#713) : onglet « Univers » (« Réglages de l’univers » dans le menu), fiche « Personnage » avec « Allié recrutable », apparence du héros sur la carte, éditeur de PNJ en « personnage » dans les univers perso.
+- Capture (candidat empilé sur 2899f799, Combat 0c7d57af #508) : l'éditeur de créatures réessaie tout seul quand un fichier publié est momentanément indisponible et ne reste plus sans créatures. Exploration inchangée.
 
 ## Médias V1.1 — 2026-12-04 — NON GREEN
 - CI du premier lot c738cb95 : run 47299145571, trois jobs SUCCESS. Ajout des références UUID et Blobs image/police dans la médiathèque existante IndexedDB, aperçu et lecture Adventure. Aucun stockage base64, aucun média publié en double. JSON = réglages et références locales ; bundle portable médias et réglages par fenêtre restent à réaliser. Tests navigateur réels nécessaires pour imports et reprise.

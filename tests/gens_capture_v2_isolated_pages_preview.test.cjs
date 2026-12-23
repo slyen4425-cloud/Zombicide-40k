@@ -1378,7 +1378,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','f9c35578602436f7e35e0ac8c5cdf773e202123e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','9ce633882a5313e1e19618e0da253fbaa63c15d4'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','ec7957d23538e04db1a46bf50bb2b34567b594b0'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','9364b167e78e790e42f62de6c2c318cf6adc1ccc'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','88ea455d2554f8d6d95f12548de726e8bb6f61f9'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){
@@ -1513,7 +1513,7 @@ test('PWA ships exact Combat-owned skill and resistance projection #407 and its 
   ['vendor/combat-lab/src/ui/capture-owned-combat-preview-v1.js','35b83da668b61bd3eb621f54bd0b2b5eaed27923'],
   ['vendor/combat-lab/src/ui/capture-skill-explanation-v1.js','a1c8b7a72bdf6a35a51590b2c37ff7ddc37a0063'],
   ['vendor/combat-lab/src/ui/capture-bestiary-cards-v1.js','b651d549f17d5dda321efb49fa7faf5ed4b0b735'],
-  ['assets/gensrpg/capture-v2/adventure-style-v1.css','a7c7f6654909ff5323942a24d2dc97b271b02343'],
+  ['assets/gensrpg/capture-v2/adventure-style-v1.css','502a2d6b691f01740cd9178b4dc2d73568620df8'],
   ['assets/gensrpg/capture-v2/adventure-sheet-visual-v1.mjs','3946b44ae9d064bcd688805b95be446c8362d35e']
  ]){
   const b=read(trial,file);
@@ -2253,7 +2253,7 @@ test('PWA ships the certified quest authoring, owner and atomic reward integrati
   ],
   [
     "assets/gensrpg/capture-v2/adventure-combat-host-v1.mjs",
-    "1fee545454bb2bd07240ba7a40ab554ef1fd624b"
+    "24544d99de44ae13cb694dd454d34415cd953936"
   ]
 ]){
   const b=read(trial,rel);

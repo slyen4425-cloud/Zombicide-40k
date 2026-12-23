@@ -1559,7 +1559,7 @@ test('PWA ships native passage owners, map occlusion and visual-only atelier',()
  }
  // The original bridge is relocated by the single canonical assembly.
  const originalBridge=read(path.join(root,'preview-exploration-lab'),'integration/combat-bridge/exploration-encounter.js');
- assert.equal(crypto.createHash('sha1').update('blob '+originalBridge.length+String.fromCharCode(0)).update(originalBridge).digest('hex'),'7198dbdc5b354da1215d89ad22a5c2f19b8b7ebf');
+ assert.equal(crypto.createHash('sha1').update('blob '+originalBridge.length+String.fromCharCode(0)).update(originalBridge).digest('hex'),'bd38035822c070f75c968364def198fea3116d1f');
  const shippedBridge=read(trial,'vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.js').toString('utf8');
  assert.match(shippedBridge,/projectAdventureCombatMembersV1/);
  assert.match(shippedBridge,/readScopedAdventurePublishedEncountersV1/);
@@ -1610,7 +1610,7 @@ test('Carglasse face, back and icon resolve to the three corrected 512 RGBA file
 test('PWA ships the certified immediate Encourager decision and irreversible loss receipt from its unique owners',()=>{
  for(const [rel,expected] of [
   ['vendor/combat-lab/src/core/combat/roster-session.js','160a386560f02fa91b4909eec738181c29eba63e'],
-  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','f1d052348912a33fd623ee40159a69d17e78441c'],
+  ['vendor/combat-lab/src/ui/combat-2v2-test-ui.js','57381ab6a86326a7339ff37c93be9b3a370d6f0d'],
   ['vendor/combat-lab/src/ui/capture-combat-roster-controller-v1.js','5de3d75ea46e75da5c12d2dde3fb46cf83aecf35'],
   ['vendor/exploration-lab/src/encounters/capture-combat-result-contract.js','28d3cde7fc74849890e5bc6b3c132d98c9af17c1'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b']
@@ -3225,7 +3225,7 @@ test('PWA carries the certified Carglasse balance and single active sprite size/
  assert.equal(pins.exploration.sha,'87d04bede471239bd00136e99c3deda921dbc640');
  const root='vendor/combat-lab/';
  for(const [rel,expected] of Object.entries({
-  'src/ui/capture-editor-human-v2.js':'9e5ce2e45100305d07b2fc76543fab25c7634b10',
+  'src/ui/capture-editor-human-v2.js':'9f91f8420165c8825751698efac7b32142c149ac',
   'src/ui/demo-app.js':'4b2e3e9ecdf6c872a53e18110b345c9928ba8a49',
   'src/adapters/renderer/dom-ground-shadow-v2.js':'1b7c291f1b98b10b6070bf504c3dece031957b84',
   'src/adapters/renderer/dom-creature-movement-visual-v1.js':'68635d6866e373051f13004f4734943618dc2298',

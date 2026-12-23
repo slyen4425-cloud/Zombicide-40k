@@ -23,7 +23,9 @@ const combatSha=candidateSources.combat.sha;
 const explorationSha=candidateSources.exploration.sha;
 const certifiedEncouragerExplorationSha='f3f9b2ea52c9a02e86da5765ea836fd382e4727e';
 const sha256=buf=>crypto.createHash('sha256').update(buf).digest('hex');
-const read=(base,p)=>fs.readFileSync(path.join(base,p));
+// Release seam (WebP illustrations) is undone before any byte certification.
+const {certifiedView}=require('../tools/capture_wallpaper_seam_v1.cjs');
+const read=(base,p)=>certifiedView(p,fs.readFileSync(path.join(base,p)));
 const json=(base,p)=>JSON.parse(read(base,p));
 const required=(base,p)=>assert.ok(fs.statSync(path.join(base,p)).isFile(),p);
 test('production root remains intact and preview exists ONLY in its isolated Pages subdirectory',()=>{

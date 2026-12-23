@@ -54,6 +54,15 @@ Cela vaut aussi pour tout changement du SHA `global-assets` qui ajoute ou modifi
 - Quand il est plein : l'auteur crée un dépôt public `gensrpg-media-2`, active Pages (Source : GitHub Actions) et donne l'accès à Claude. Puis étendre `tools/media_site.v1.json`, `split_media_site.mjs` et `build_media_site.mjs` pour répartir les créatures entre les deux sites (**ce code n'existe pas encore**, un seul site est géré aujourd'hui). Ne jamais relever un budget sans accord de l'auteur.
 
 
+## RÈGLE 0 QUINQUIES — Options d’éditeur en volets repliés (23 décembre 2026)
+
+**Décision auteur, pour tous les éditeurs (Hub, Combat, Exploration).** Toute nouvelle option d’éditeur va dans un volet replié, avec les options du même sujet. Jamais de gros bloc ouvert au milieu de l’écran.
+
+- Volet fermé à l’ouverture ; champs compacts, dans le style existant.
+- Une case à cocher reste petite, son texte à côté.
+- Un choix parmi plusieurs comportements = une liste déroulante, pas un nouveau bloc.
+- Vérifier le rendu sur téléphone paysage et sur PC avant de livrer.
+
 ## RÈGLE 0 — CRITIQUE : publication unique et sans bibliothèque recopiée (5 novembre 2026)
 
 **Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.

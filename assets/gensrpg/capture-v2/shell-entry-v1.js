@@ -45,6 +45,7 @@
   let selectedUniverse=null,universePanel=null,universeUi=null,universeLoadEpoch=0;
   let creatorPanel=null,creatorOwner=null,creatorPromise=null;
   let nativeLoading=null,detachNativeEditorAudio=null;
+  let guide=null,guidePromise=null;
   const NATIVE_LOADING_PATIENCE_MS=15000;
   const loadingTimer=(callback,ms)=>typeof root.setTimeout==='function'?root.setTimeout(callback,ms):0;
   const clearLoadingTimer=id=>{if(id&&typeof root.clearTimeout==='function')root.clearTimeout(id);};
@@ -379,6 +380,7 @@
     nativeTitle.textContent=info.label;
     notice.textContent=info.label;
     host.dataset.view=kind;
+    guide?.render();
     host.dataset.adventureCombatActive='false';
     host.dataset.adventureLoadingActive='false';
     // Presentation-only placement of the shared return control: Combat's
@@ -468,6 +470,21 @@
     host.dataset.adventureCombatActive=String(visible);
     return true;
   }
+  // Lazy presentation module; it stays hidden until the creator asks for it.
+  function creatorGuide(){
+    if(guide)return Promise.resolve(guide);
+    const expected=host;
+    const load=root.GensCaptureV2CreatorGuideLoaderV1??(
+      ()=>import(new URL('assets/gensrpg/capture-v2/shell-creator-guide-v1.mjs',base).href)
+    );
+    return guidePromise??=Promise.resolve().then(load).then(module=>{
+      if(host!==expected||!stage)return null;
+      return guide=module.createCaptureCreatorGuideV1({
+        document:root.document,root,host,before:stage,
+        open,universe:()=>selectedUniverse,current:()=>current
+      });
+    }).catch(error=>{guidePromise=null;console.warn('Guide du créateur non chargé',error);return null;});
+  }
   function home(){
     if(!host)return false;
     unbindNativeEditorAudio();
@@ -488,6 +505,8 @@
     delete host.dataset.adventureCombatActive;
     delete host.dataset.adventureLoadingActive;
     nativeTitle.textContent="";
+    guide?.render();
+    if(!guide&&selectedUniverse)void creatorGuide();
     delete notice.dataset.error;
     notice.textContent=selectedUniverse
       ?'Univers '+selectedUniverse.name+' · choisis Jouer, Éditeurs ou Créateur.'
@@ -673,6 +692,13 @@
       }
       section.append(title,entries);editorPanel.append(section);
     }
+    const guideButton=doc.createElement("button");guideButton.type="button";
+    guideButton.className="gensCaptureV2GuideStart";
+    guideButton.textContent="🎓 Guide du créateur";
+    guideButton.addEventListener("click",()=>{
+      creatorOwner?.play('click');void creatorGuide().then(owner=>owner?.start());
+    });
+    editorPanel.append(guideButton);
     creatorPanel=doc.createElement("section");
     creatorPanel.className="gensCaptureV2CreatorPanel";
     creatorPanel.dataset.active='false';
@@ -707,6 +733,7 @@
     ++universeLoadEpoch;
     universeUi?.stop();universeUi=null;universePanel=null;selectedUniverse=null;
     creatorOwner?.stop();creatorOwner=null;creatorPromise=null;creatorPanel=null;
+    guide?.remove();guide=null;guidePromise=null;
     host.remove();host=null;
     // Only the already-established Shell returns to the four-mode home.
     root.showGensRootHome?.();

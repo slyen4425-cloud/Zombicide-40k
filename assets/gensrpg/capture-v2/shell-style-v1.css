@@ -343,3 +343,15 @@
 
 #gensCaptureV2Root .captureCreatorOwnBackground{display:flex;flex-direction:column;gap:4px}
 #gensCaptureV2Root .gensCaptureV2EditorGroup[hidden]{display:none}
+/* Creator guide: its own row above the editor, never over its controls. */
+#gensCaptureV2Root .gensCaptureV2Guide{display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;gap:4px 10px;
+  margin:4px 6px;padding:6px 10px;border:2px solid #f0cf83;border-radius:10px;background:#10353a;color:#f2fff6;
+  font-size:13px;line-height:1.3;max-height:34dvh;overflow:auto;position:relative;z-index:2}
+#gensCaptureV2Root .gensCaptureV2Guide[hidden]{display:none}
+#gensCaptureV2Root .gensCaptureV2Guide span{flex:1 1 260px}
+#gensCaptureV2Root .gensCaptureV2Guide div{display:flex;gap:6px;margin-left:auto}
+#gensCaptureV2Root .gensCaptureV2Guide button{min-height:36px;padding:4px 10px}
+@media (orientation:landscape) and (max-height:520px){
+  #gensCaptureV2Root .gensCaptureV2Guide{font-size:12px;margin:2px 6px;padding:3px 8px}
+  #gensCaptureV2Root .gensCaptureV2Guide button{min-height:30px}
+}

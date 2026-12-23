@@ -429,6 +429,25 @@
     },
     {
       "creature": "gravok",
+      "role": "special-attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-gravok-special-attack-opponent-v1",
+      "archive": "roche_face_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1891998,
+      "sha256": "5cb33866bbb8d14a56d6f2fa31978340359d34b55d54d74d8cdaf98c68cb7086",
+      "frames": 31,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "gravok",
       "role": "ko",
       "view": "opponent",
       "id": "pack:capture:creature-gravok-ko-opponent-v1",
@@ -510,6 +529,25 @@
       "bytes": 1596524,
       "sha256": "b1869f0f39d8cb7ae1c19f0d211daa68510d14afa593480d7c995c8b845a53a1",
       "frames": 28,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "gravok",
+      "role": "special-attack",
+      "view": "player",
+      "id": "pack:capture:creature-gravok-special-attack-player-v1",
+      "archive": "roche_dos_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1669764,
+      "sha256": "ab7af59348f79d40e68ae4af06340607cc70e133b47909732c3a98d9fb8c6e23",
+      "frames": 31,
       "sourceSize": [
         768,
         640
@@ -630,6 +668,25 @@
     },
     {
       "creature": "astrolithe",
+      "role": "special-attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-astrolithe-special-attack-opponent-v1",
+      "archive": "cristal_face_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1320742,
+      "sha256": "1e82958adfe2be97efb5c3a70690452e89b54435fcff826b4033ada66adc7c6d",
+      "frames": 31,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "astrolithe",
       "role": "ko",
       "view": "opponent",
       "id": "pack:capture:creature-astrolithe-ko-opponent-v1",
@@ -711,6 +768,25 @@
       "bytes": 1140250,
       "sha256": "a761c72c09c5c95da284e5a02672f3a6d3addabb4d95738866396be17cfa24bb",
       "frames": 28,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "astrolithe",
+      "role": "special-attack",
+      "view": "player",
+      "id": "pack:capture:creature-astrolithe-special-attack-player-v1",
+      "archive": "cristal_dos_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1188282,
+      "sha256": "3dca1173d028e5686f05f99f189cf619e2e3b78baea1294968a4f4976928fed6",
+      "frames": 31,
       "sourceSize": [
         768,
         640
@@ -831,6 +907,25 @@
     },
     {
       "creature": "fonderak",
+      "role": "special-attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-fonderak-special-attack-opponent-v1",
+      "archive": "forge_face_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1755524,
+      "sha256": "ba82baa52881b08126ef031c2266615e7efe2b5d49f7b39af99e4ed6125f3724",
+      "frames": 31,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "fonderak",
       "role": "ko",
       "view": "opponent",
       "id": "pack:capture:creature-fonderak-ko-opponent-v1",
@@ -912,6 +1007,25 @@
       "bytes": 1513370,
       "sha256": "fc8a8bc61bab64db77b1294b4b796a8240780c96bcfad9cb1f7edbe24cc56589",
       "frames": 28,
+      "sourceSize": [
+        768,
+        640
+      ],
+      "transport": "strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 63
+    },
+    {
+      "creature": "fonderak",
+      "role": "special-attack",
+      "view": "player",
+      "id": "pack:capture:creature-fonderak-special-attack-player-v1",
+      "archive": "forge_dos_attaque_speciale.webp",
+      "member": "",
+      "bytes": 1573090,
+      "sha256": "a039276e58d82d1324fa412077882a40a2f5aa4c0947c8cef36d1c7ab65dd1e0",
+      "frames": 31,
       "sourceSize": [
         768,
         640

@@ -1,0 +1,16 @@
+name: Storage architecture inventory tests
+on:
+  pull_request:
+    paths:
+      - 'tools/inventory_publish_media.mjs'
+      - 'tests/inventory_publish_media.test.mjs'
+      - '.github/workflows/storage-inventory.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test tests/inventory_publish_media.test.mjs

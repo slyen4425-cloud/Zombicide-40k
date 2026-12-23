@@ -1,0 +1,117 @@
+{
+  "schema": "gensrpg-release-media-pack-v1",
+  "id": "veldra-animations-v2",
+  "creatureId": "Veldra_crea",
+  "repository": "slyen4425-cloud/Zombicide-40k",
+  "releaseId": 481952545,
+  "assetId": 880604331,
+  "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/veldra-animations-v2/Veldra_Animations_V2.zip",
+  "bytes": 15723089,
+  "sha256": "1f81e66f015fb1ad1bc7d3d42da60b2a41262bd8e4e3f72c43b5add67b7be4ee",
+  "combatBase": "1386719fcebf1a8fadd902502b83f9e8e75bdc09",
+  "visualsBase": "bd4dd5e53da7b16ead7d076ef33e90a603927e2d",
+  "files": [
+    {
+      "path": "animations/idle/veldra_idle_face.gif",
+      "role": "idle",
+      "view": "opponent",
+      "frames": 36,
+      "width": 622,
+      "height": 476,
+      "transport": "native"
+    },
+    {
+      "path": "animations/idle/veldra_idle_dos.webp",
+      "role": "idle",
+      "view": "player",
+      "frames": 9,
+      "width": 512,
+      "height": 512,
+      "transport": "native"
+    },
+    {
+      "path": "animations/mouvement/veldra_mouvement_face.webp",
+      "role": "movement",
+      "view": "opponent",
+      "frames": 11,
+      "width": 646,
+      "height": 504,
+      "transport": "strip"
+    },
+    {
+      "path": "animations/mouvement/veldra_mouvement_dos.webp",
+      "role": "movement",
+      "view": "player",
+      "frames": 9,
+      "width": 512,
+      "height": 512,
+      "transport": "strip"
+    },
+    {
+      "path": "animations/attaque/veldra_attaque_face_atlas.png",
+      "role": "attack",
+      "view": "opponent",
+      "frames": 25,
+      "width": 628,
+      "height": 504,
+      "transport": "strip"
+    },
+    {
+      "path": "animations/attaque/veldra_attaque_dos.webp",
+      "role": "attack",
+      "view": "player",
+      "frames": 16,
+      "width": 512,
+      "height": 512,
+      "transport": "strip"
+    },
+    {
+      "path": "animations/ko/veldra_ko_face.webp",
+      "role": "ko",
+      "view": "opponent",
+      "frames": 7,
+      "width": 512,
+      "height": 512,
+      "transport": "archive"
+    },
+    {
+      "path": "sons/veldra_idle.wav",
+      "role": "audio-idle",
+      "view": null,
+      "frames": null,
+      "width": null,
+      "height": null,
+      "transport": "archive"
+    },
+    {
+      "path": "sons/veldra_mouvement.wav",
+      "role": "audio-movement",
+      "view": null,
+      "frames": null,
+      "width": null,
+      "height": null,
+      "transport": "archive"
+    },
+    {
+      "path": "sons/veldra_attaque.wav",
+      "role": "audio-attack",
+      "view": null,
+      "frames": null,
+      "width": null,
+      "height": null,
+      "transport": "archive"
+    }
+  ],
+  "idlePlayerReplacement": {
+    "name": "Veldra_V17_idle_dos.webp",
+    "releaseId": 485851891,
+    "assetId": 894047973,
+    "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/veldra-idle-dos-v17/Veldra_V17_idle_dos.webp",
+    "bytes": 6263338,
+    "sha256": "ac93b2b24114c43704de2a9c3fbc5ca52e67f5ab0a7de0c1f70fe7e843035b06",
+    "frames": 60,
+    "width": 512,
+    "height": 512,
+    "frameMs": 28
+  }
+}

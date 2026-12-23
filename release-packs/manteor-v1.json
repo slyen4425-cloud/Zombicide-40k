@@ -1,0 +1,168 @@
+{
+  "schema": "gensrpg-release-media-replacements-v1",
+  "sources": [
+    {
+      "name": "Humanoide_insect.zip",
+      "tag": "human_insect",
+      "releaseId": 487408669,
+      "assetId": 899407966,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/human_insect/Humanoide_insect.zip",
+      "bytes": 34506188,
+      "sha256": "4767658235a515b0c273d84c99b120224fc9d8e9c411b4781009f34f4e418a64"
+    }
+  ],
+  "media": [
+    {
+      "creature": "manteor",
+      "role": "idle",
+      "view": "opponent",
+      "id": "pack:capture:creature-manteor-idle-opponent-gif-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_idle_V2_WebP.zip!Manteor_idle_V2_face.webp",
+      "bytes": 1125198,
+      "sha256": "64294be8b96f4b5851ad5835a938d2838a53db1d5a2c019947c4e37c45639938",
+      "frames": 36,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "idle",
+      "view": "player",
+      "id": "pack:capture:creature-manteor-idle-player-gif-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_idle_V2_WebP.zip!Manteor_idle_V2_dos.webp",
+      "bytes": 980990,
+      "sha256": "f598844d180e34424358c6d1ecd6f7d2b712801149bd53680c595ad6188d3286",
+      "frames": 36,
+      "frameMs": 70,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "movement",
+      "view": "opponent",
+      "id": "pack:capture:creature-manteor-movement-opponent-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_mouvement_WebP.zip!Manteor_mouvement_face.webp",
+      "bytes": 2752484,
+      "sha256": "0fef3359d7d86d64a5aff732dc06bf0d22f5346acb48369ee350f00f4ff9d52d",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "movement",
+      "view": "player",
+      "id": "pack:capture:creature-manteor-movement-player-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_mouvement_WebP.zip!Manteor_mouvement_dos.webp",
+      "bytes": 2613324,
+      "sha256": "b8484eda31e16f3a4f75c4f73bf19936cf51fc6b81a449cea34518930de0def9",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-manteor-attack-opponent-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_attaque_WebP.zip!Manteor_attaque_face.webp",
+      "bytes": 2892520,
+      "sha256": "bca92b311c9e45315bc6d6ec1b9aa83754c37f2670b91c1dc573d4177d28c5e1",
+      "frames": 24,
+      "frameMs": 50,
+      "sourceSize": [
+        768,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "attack",
+      "view": "player",
+      "id": "pack:capture:creature-manteor-attack-player-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_attaque_WebP.zip!Manteor_attaque_dos.webp",
+      "bytes": 2755608,
+      "sha256": "1da7bfefb326f912295450c6bca9c0d7d01b7d693eff86757efbc66a519d5f17",
+      "frames": 24,
+      "frameMs": 50,
+      "sourceSize": [
+        768,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "flight",
+      "view": "opponent",
+      "id": "pack:capture:creature-manteor-flight-opponent-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_envol_WebP.zip!Manteor_envol_face.webp",
+      "bytes": 2818102,
+      "sha256": "db70cc70965a883ad8056190e8531bb8437076b1996ec298f1f8837b08dc4111",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "manteor",
+      "role": "flight",
+      "view": "player",
+      "id": "pack:capture:creature-manteor-flight-player-v1",
+      "archive": "Humanoide_insect.zip",
+      "member": "Humanoide_insect/Manteor_envol_WebP.zip!Manteor_envol_dos.webp",
+      "bytes": 2636290,
+      "sha256": "b142315a90de76afa001087e34ca92dae955a50037eb1f6a5d5b8728f8b8d6ce",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    }
+  ]
+}

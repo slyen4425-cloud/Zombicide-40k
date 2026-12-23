@@ -17,19 +17,27 @@ permissions:
   pages: write
   id-token: write
 
-# Release builds for separate PRs must not cancel or block each other.
-# Only deployments/updates of the same ref share a concurrency lock.
+# A newer PR validation may supersede only that same PR; never production.
+# Push and manual dispatch of main share ONE publication lock.
 concurrency:
-  group: "pages-${{ github.event_name }}-${{ github.ref }}"
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || format('pages-publish-{0}', github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 Chromium is tested on Ubuntu 24.04; ubuntu-latest now
+    # selects Ubuntu 26.04 where the browser installer fails before tests.
+    # Pin CI OS only: does not touch the shipped game or any Lab pin.
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Récupérer le dépôt
         uses: actions/checkout@v4
+
+      - name: Vérifier la sérialisation des publications Pages
+        run: node --test tests/gensrpg_pages_deploy_serialize_20261109.test.mjs
+      - name: Vérifier la récupération automatique Pages sans seconde autorité
+        run: node --test tests/gensrpg_pages_recovery_watchdog_20261110.test.mjs
 
       - name: Tester la réparation automatique des profils Dungeon
         run: node tests/dungeon_profile_auto_repair.test.cjs
@@ -73,6 +81,15 @@ jobs:
       - name: Bloquer les régressions d'interface et de cache
         run: node tests/gens_ui_recovery_v167843.test.cjs
 
+      - name: Tester la mise à jour PWA Android et l'isolation des caches sans perte des sauvegardes
+        run: |
+          node --test tests/gensrpg_pwa_cache_isolation_20261107.test.cjs
+          node --test tests/gensrpg_pwa_release_stamp_20261107.test.mjs
+          node --test tests/gensrpg_pwa_release_cache_first_20261219.test.cjs
+          node --test tests/gensrpg_pwa_loading_resilience_20261220.test.cjs
+          node --test tests/gensrpg_pwa_visible_release_20261107.test.mjs
+          node --test tests/gens_capture_v2_root_main_entry_20261107.test.cjs
+
       - name: Tester les caractéristiques RPG dynamiques propres V16.78.73
         run: node tests/gens_clean_dynamic_stats_v167873.test.cjs
 
@@ -95,11 +112,29 @@ jobs:
           node --test tests/gens_capture_combat_autosync_workflow_20261030.test.cjs
           node --check tools/run_capture_combat_main_autosync.mjs
           node --test tests/gens_capture_combat_main_only_guard_20261030.test.cjs
+          node --test tests/gens_official_lab_main_pin_history.test.mjs
 
-      - name: Résoudre les deux seules autorités officielles depuis leurs main exacts
+      - name: Résoudre la version officielle immuable Capture / visuels (aucune synchronisation mouvante)
         id: capture_pages_pins
         run: |
-          node tools/verify_capture_official_lab_pins_v1.mjs >> "$GITHUB_OUTPUT"
+          node --input-type=module - <<'JS' >> "$GITHUB_OUTPUT"
+          import {COMBAT_LAB_SOURCE_V1} from './assets/gensrpg/capture/combat-lab-engine-loader-v1.mjs';
+          import fs from 'node:fs';
+          import {assertOfficialMainHistoryPin} from './tools/verify_official_main_pin.mjs';
+          const manifest=JSON.parse(fs.readFileSync('docs/GENSRPG_CAPTURE_LAB_STAGED_FILES_2026-10-27.json','utf8'));
+          if(COMBAT_LAB_SOURCE_V1.sha!==manifest.authoredSourceLabPin)throw Error('Conflicting pinned Combat authority');
+          // Immutable approved releases stay valid AFTER new main commits.
+          // Fetch ONLY refs/heads/main and reject branch-only / Pages SHAs.
+          const proof=assertOfficialMainHistoryPin({
+            repository:'slyen4425-cloud/GenSrpg_labo_combat_dynamique',
+            sha:COMBAT_LAB_SOURCE_V1.sha
+          });
+          console.error('OFFICIAL_COMBAT_MAIN_HISTORY',JSON.stringify(proof));
+          if(!/^[0-9a-f]{40}$/.test(manifest.authoredAssetsPin))throw Error('Unpinned official visuals');
+          if(manifest.productionActivated!==false)throw Error('Capture Hub must remain dormant');
+          console.log('combat='+COMBAT_LAB_SOURCE_V1.sha);
+          console.log('visuals='+manifest.authoredAssetsPin);
+          JS
 
       - name: Charger uniquement les modules officiels Capture au SHA épinglé
         uses: actions/checkout@v4
@@ -122,6 +157,15 @@ jobs:
             throw new Error('Combat main lacks embeddedBattle native scene ownership; cannot ship GenSrpg without an unapproved gh-pages fallback');
           }
           JS
+      - name: Charger uniquement le catalogue visuel officiel au SHA épinglé
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.capture_pages_pins.outputs.visuals }}
+          path: combat-assets
+          sparse-checkout: |
+            data/assets/catalog
+
       - name: Préparer le site
         run: |
           rm -rf _site
@@ -163,6 +207,12 @@ jobs:
             cp -f dungeon-profiles-safe-repair.html _site/dungeon-profiles-safe-repair.html
           fi
 
+          # Standalone opt-in Capture 2v2 demonstration. Never injected in
+          # index.html, never registered in the PWA and owns separate demo saves.
+          if [ -f "capture-world-2v2-test.html" ]; then
+            cp -f capture-world-2v2-test.html _site/capture-world-2v2-test.html
+          fi
+
           if [ -f "manifest.webmanifest" ]; then
             cp -f manifest.webmanifest _site/manifest.webmanifest
           fi
@@ -173,6 +223,14 @@ jobs:
 
           if [ -f "service-worker.js" ]; then
             cp -f service-worker.js _site/service-worker.js
+            # Nouveau worker à CHAQUE déploiement, jamais de branche mouvante.
+            # _site est seul modifié ; aucun cache IndexedDB ni code source muté.
+            node tools/version_pwa_release_worker.mjs _site/service-worker.js "$GITHUB_SHA"
+
+          # The existing installed-PWA update banner compares the public HTML
+          # release marker; stamp the TWO existing markers, not the source.
+          node tools/version_pwa_release_shell.mjs _site/index.html "$GITHUB_SHA"
+          node tools/install_root_pwa_autoupdate_release_20261116.mjs _site/service-worker.js _site/index.html
           fi
 
           mkdir -p _site/icons
@@ -193,12 +251,8 @@ jobs:
 
           if [ -d "assets" ]; then
             mkdir -p _site/assets
-            # Capture V2 is shipped without the retired Capture runtime.
-            rsync -a --exclude='/gensrpg/capture/' assets/ _site/assets/
+            cp -R assets/. _site/assets/
           fi
-          # Archived ZIPs must never resurrect V1 inside the publication.
-          rm -rf _site/assets/gensrpg/capture
-          rm -f _site/capture-world-2v2-test.html
 
           echo ""
           echo "========================================="
@@ -217,6 +271,11 @@ jobs:
           echo " SONS"
           echo "========================================="
           ls -lh _site/sound_*.mp3 2>/dev/null || true
+
+      - name: Composer l'entrée Capture V2 officielle dans le Shell Pages sans modifier la source historique
+        run: |
+          node --check tools/stage_capture_v2_main_root_entry.cjs
+          node tools/stage_capture_v2_main_root_entry.cjs _site/assets/gensrpg/shell/legacy-hub-family-ui-v1.js
 
       - name: Charger les modules Dungeon externes
         run: |
@@ -237,6 +296,7 @@ jobs:
               (Path("_site/assets/dungeon/dungeon-world-runtime-167823.js"), '<script src="assets/dungeon/dungeon-world-runtime-167823.js?v=167838"></script>', "Dungeon compatibility World Runtime missing"),
               (Path("_site/assets/dungeon/dungeon-zone-content-167824.js"), '<script src="assets/dungeon/dungeon-zone-content-167824.js?v=167824"></script>', "Dungeon exact zone content missing"),
               (Path("_site/assets/dungeon/dungeon-authored-runtime-167839.js"), '<script src="assets/dungeon/dungeon-authored-runtime-167839.js?v=167840"></script>', "Dedicated authored Dungeon movement runtime missing"),
+              (Path("_site/assets/dungeon/dungeon-world-session-bridge-167832.js"), '<script src="assets/dungeon/dungeon-world-session-bridge-167832.js?v=167839"></script>', "Dungeon built-world selection owner missing"),
               (Path("_site/assets/dungeon/dungeon-authored-cache-visual-167852.js"), '<script src="assets/dungeon/dungeon-authored-cache-visual-167852.js?v=167875"></script>', "Authored Dungeon runtime wall/token bridge missing"),
               (Path("_site/assets/dungeon/dungeon-source-render-stability-167877.js"), '<script src="assets/dungeon/dungeon-source-render-stability-167877.js?v=167877"></script>', "Dungeon source render stability missing"),
               (Path("_site/assets/dungeon/dungeon-equipment-ui.js"), '<script src="assets/dungeon/dungeon-equipment-ui.js"></script>', "Dungeon equipment UI bridge missing"),
@@ -254,6 +314,7 @@ jobs:
               (Path("_site/assets/gensrpg/core/stats-snapshot-v1.js"), '<script src="assets/gensrpg/core/stats-snapshot-v1.js?v=1"></script>', "GenSrpG Core Stats snapshot missing"),
               (Path("_site/assets/gensrpg/gens-rpg-stats-clean-167874.js"), '<script src="assets/gensrpg/gens-rpg-stats-clean-167874.js?v=167874"></script>', "GenSrpG clean dynamic RPG stat module missing"),
               (Path("_site/assets/gensrpg/gens-dungeon-hero-art-repair-167874.js"), '<script src="assets/gensrpg/gens-dungeon-hero-art-repair-167874.js?v=167874"></script>', "Dungeon built-in hero art repair missing"),
+              (Path("_site/assets/gensrpg/shell/capture-v2-main-entry-v1.js"), '<script data-gensrpg-main-capture-route="v2" src="assets/gensrpg/shell/capture-v2-main-entry-v1.js"></script>', "GenSrpG official main Capture V2 route missing"),
               (Path("_site/assets/gensrpg/gens-mobile-combat-performance-16781022.js"), '<script src="assets/gensrpg/gens-mobile-combat-performance-16781022.js"></script>', "GenSrpG mobile combat performance module missing"),
               (Path("_site/assets/gensrpg/shell/module-launch-final-authority-v1.js"), '<script src="assets/gensrpg/shell/module-launch-final-authority-v1.js"></script>', "GenSrpG final Shell module launch authority missing"),
           ]
@@ -264,97 +325,33 @@ jobs:
           # Remove both source tail tags first so Pages rebuilds the same canonical order.
           perf_tag = '<script src="assets/gensrpg/gens-mobile-combat-performance-16781022.js"></script>'
           final_shell_tag = '<script src="assets/gensrpg/shell/module-launch-final-authority-v1.js"></script>'
-          capture_v2_tag = '<script src="assets/gensrpg/capture-v2/shell-entry-v1.js"></script>'
           html = html.replace(perf_tag + "\n", "").replace(perf_tag, "")
           html = html.replace(final_shell_tag + "\n", "").replace(final_shell_tag, "")
-          # Preserve the single Shell owner: the clean Capture entry MUST come after it.
-          if html.count(capture_v2_tag) != 1:
-              raise SystemExit("Clean Capture V2 entry missing or duplicated")
-          html = html.replace(capture_v2_tag + "\n", "").replace(capture_v2_tag, "")
           for module, tag, error in modules:
               if not module.exists():
                   raise SystemExit(error)
               if tag not in html:
                   html = html.replace("</body>", tag + "\n</body>")
-          html = html.replace("</body>", capture_v2_tag + "\n</body>")
-          if html.index(final_shell_tag) > html.index(capture_v2_tag):
-              raise SystemExit("GenSrpG Capture V2 loaded before the Shell owner")
           index.write_text(html, encoding="utf-8")
           PY
 
-      - name: Charger Exploration depuis son main officiellement epingle
-        uses: actions/checkout@v4
-        with:
-          repository: slyen4425-cloud/laboratoire_dynamique_exploration-
-          ref: ${{ steps.capture_pages_pins.outputs.exploration }}
-          path: exploration-lab
-          sparse-checkout: |
-            src
-            assets
-            index.html
-            builder.html
-            world-assembler.html
-            sculpt-lab.html
-            play.html
-            scripts
-            manifest.webmanifest
+      # Compatibility exception: this older test-only 2v2 URL still uses
+      # the pinned author-inputs and Combat ESM graph. A separate migration
+      # must validate a V2-only replacement before this delivery can retire.
+      - name: Construire la livraison Capture officielle passive depuis le publisher unique
+        run: node tools/stage_capture_lab_delivery.mjs combat-lab combat-assets _site
 
-      - name: Read the certified public Capture visual approval (immutable)
-        uses: actions/checkout@v4
-        with:
-          repository: slyen4425-cloud/Zombicide-40k
-          ref: aa34bf1f415d14ba2c62e6745f8655aec6e3a4fa
-          path: approved-public-preview
-          sparse-checkout: |
-            tools
-      - name: Resolve approved immutable visual SHA
-        id: adventure_visual_pin
-        run: |
-          node - <<'JS' >> "$GITHUB_OUTPUT"
-          const fs=require('node:fs');
-          const pin=JSON.parse(fs.readFileSync('approved-public-preview/tools/capture_v2_pages_preview_pin.json','utf8'));
-          const v=pin.officialVisuals;
-          if(pin.schema!=='gensrpg-capture-v2-pages-source-pin-v1' ||
-             pin.publicPath!=='/preview/capture-v2-pr225/' ||
-             v?.repository!=='slyen4425-cloud/GenSrpg_labo_combat_dynamique' ||
-             v.ref!=='global-assets' || !/^[a-f0-9]{40}$/.test(v.sha) ||
-             !Number.isInteger(v.certifiedCiRun) || v.certifiedCiRun<=0)
-            throw Error('Publicly certified immutable visual authority missing');
-          console.log('sha='+v.sha);
-          JS
-      - name: Read only approved Combat visual catalogue bytes
-        uses: actions/checkout@v4
-        with:
-          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
-          ref: ${{ steps.adventure_visual_pin.outputs.sha }}
-          path: approved-adventure-visuals
-          sparse-checkout: |
-            data/assets/catalog
-
-      - name: Assembler les deux laboratoires main, sans ancien paquet Capture
+      - name: Vérifier les bytes, SHA, propriétaire et non-activation de la livraison Pages
         env:
-          CAPTURE_V2_SITE: ${{ github.workspace }}/_site
           COMBAT_LAB_ROOT: ${{ github.workspace }}/combat-lab
-          EXPLORATION_LAB_ROOT: ${{ github.workspace }}/exploration-lab
+          COMBAT_ASSETS_ROOT: ${{ github.workspace }}/combat-assets
+          CAPTURE_LAB_DELIVERY_SITE: ${{ github.workspace }}/_site
         run: |
-          node - <<'JS'
-          const fs=require('node:fs');
-          const {execFileSync}=require('node:child_process');
-          const pins=JSON.parse(fs.readFileSync('assets/gensrpg/capture-v2/source-pins-v1.json'));
-          for(const [name,folder] of [['combat','combat-lab'],['exploration','exploration-lab']]){
-            const actual=execFileSync('git',['-C',folder,'rev-parse','HEAD'],{encoding:'utf8'}).trim();
-            if(actual!==pins[name].sha)throw Error('Non-canonical '+name+' Lab checkout');
-          }
-          JS
-          mkdir -p _site/vendor/exploration-lab
-          cp -a exploration-lab/src exploration-lab/assets _site/vendor/exploration-lab/
-          cp exploration-lab/index.html exploration-lab/builder.html exploration-lab/world-assembler.html exploration-lab/sculpt-lab.html exploration-lab/play.html exploration-lab/manifest.webmanifest _site/vendor/exploration-lab/
-          node tools/stage_capture_v2_labs.mjs combat-lab exploration-lab _site
-          node tools/stage_capture_v2_official_visuals.mjs approved-adventure-visuals approved-public-preview/tools/capture_v2_pages_preview_pin.json _site
-          node --test tests/gens_capture_v2_clean_boundary.test.cjs
-          node --test tests/gens_capture_v2_pwa_cache_owner_v1.test.cjs
-          node --test tests/gens_capture_v2_generic_profile_owner.test.cjs
-          node --test tests/gens_capture_v2_pages_delivery_v1.test.cjs
+          node --test tests/gens_capture_lab_pages_pipeline_v1.test.cjs
+          node --test tests/gens_capture_lab_delivery_v1.test.cjs
+          node --test tests/gens_capture_lab_pages_site_v1.test.cjs
+          node --test tests/gens_capture_official_hub_composition_v1.test.cjs
+          node tests/gens_phase9_capture_exit_gate_evidence_v1.test.cjs
 
       - name: Tester le chargement réel mur HD et pions adaptatifs Dungeon
         run: node tests/dungeon_wall_visual_v167866.test.cjs _site/index.html
@@ -378,6 +375,7 @@ jobs:
           grep -q 'dungeon-world-runtime-167823.js?v=167838' _site/index.html
           grep -q 'dungeon-zone-content-167824.js?v=167824' _site/index.html
           grep -q 'dungeon-authored-runtime-167839.js?v=167840' _site/index.html
+          grep -q 'dungeon-world-session-bridge-167832.js?v=167839' _site/index.html
           grep -q 'dungeon-authored-cache-visual-167852.js?v=167875' _site/index.html
           grep -q 'dungeon-source-render-stability-167877.js?v=167877' _site/index.html
           grep -q 'gens-dungeon-hero-art-repair-167874.js?v=167874' _site/index.html
@@ -420,6 +418,178 @@ jobs:
       - name: Tester les récapitulatifs de mondes V16.78.20
         run: node tests/gens_world_summary_v167820.test.cjs _site/index.html
 
+      - name: Capture V2 release — TDD immutable selected-source Lab pins
+        run: node --test tests/gens_capture_v2_pages_lab_pin_ownership_20261105.test.mjs
+      - name: Monster Capture stats source — release candidate gate (TDD RED)
+        run: node --test tests/gens_capture_v2_owned_stats_pages_promotion_20261105.test.mjs
+
+      # Single publisher, isolated URL: the production root above remains
+      # byte-for-byte unchanged by this candidate. Do not merge PR #225.
+      - name: Resolve single official Capture V2 candidate SHA for preview
+        id: preview_pin
+        run: |
+          node - <<'JS' >> "$GITHUB_OUTPUT"
+          const fs=require('node:fs');
+          const pin=JSON.parse(fs.readFileSync('tools/capture_v2_pages_preview_pin.json','utf8'));
+          if(pin.schema!=='gensrpg-capture-v2-pages-source-pin-v1'||
+             pin.repository!=='slyen4425-cloud/Zombicide-40k'||
+             pin.publicPath!=='/preview/capture-v2-pr225/'||
+             !/^[a-f0-9]{40}$/.test(pin.sha))throw Error('Invalid canonical preview pin');
+          if(pin.officialVisuals?.repository!=='slyen4425-cloud/GenSrpg_labo_combat_dynamique'||
+             pin.officialVisuals.ref!=='global-assets'||
+             !/^[a-f0-9]{40}$/.test(pin.officialVisuals.sha)||
+             !Number.isInteger(pin.officialVisuals.certifiedCiRun)||
+             pin.officialVisuals.certifiedCiRun<=0)
+            throw Error('Approved immutable visual source missing');
+          console.log('sha='+pin.sha);
+          console.log('visuals='+pin.officialVisuals.sha);
+          JS
+      - name: Checkout exact CI-verified GenSrpg Capture V2 candidate (preview ONLY)
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/Zombicide-40k
+          ref: ${{ steps.preview_pin.outputs.sha }}
+          path: capture-v2-source
+      - name: Resolve official Combat and Exploration from selected Capture V2 source
+        id: preview_labs
+        run: node tools/resolve_capture_v2_preview_sources.mjs capture-v2-source/assets/gensrpg/capture-v2/source-pins-v1.json >> "$GITHUB_OUTPUT"
+
+      # Production Combat uses an earlier certified version. NEVER replace its
+      # checkout while composing this independent test-only subtree.
+      - name: Checkout approved Combat main for isolated Capture V2 preview
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.preview_labs.outputs.combat }}
+          path: preview-combat-lab
+          sparse-checkout: |
+            src
+            data
+            examples/dom-demo
+            assets/runtime/audio
+            assets/runtime/audio-test
+            assets/library/capture/file_0000000089ec81f4a7bdfd03220f487c.png
+            assets/library/capture/sprites/skills/burrow_terrain/start/sprite_burrow_start_atlas.webp
+            assets/library/capture/sprites/skills/burrow_terrain/travel/sprite_burrow_travel_atlas.webp
+            assets/library/capture/sprites/skills/burrow_terrain/impact/sprite_burrow_impact_atlas.webp
+
+      - name: Checkout approved Exploration main for isolated Capture V2 preview
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/laboratoire_dynamique_exploration-
+          ref: ${{ steps.preview_labs.outputs.exploration }}
+          path: preview-exploration-lab
+          sparse-checkout: |
+            src
+            assets
+            index.html
+            builder.html
+            world-assembler.html
+            sculpt-lab.html
+            hero-editor.html
+            npc-editor.html
+            play.html
+            manifest.webmanifest
+            scripts
+            integration/combat-bridge
+
+      - name: Checkout exact approved Combat visual media for native encounter
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.preview_pin.outputs.visuals }}
+          path: preview-combat-assets
+          sparse-checkout: |
+            data/assets/catalog
+            assets/library/capture/file_00000000ee088210a7c5cb3bea4d5068.png
+            assets/library/capture/file_0000000090d481f48cc94001c7925590.png
+            assets/library/capture/raiiven_sous_la_lune_violette.png
+
+      - name: Install Chromium for real nested Capture V2 browser proof
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
+          npx playwright install chromium
+
+      - name: Tester le vrai Shell Pages Dungeon — salles, donjons construits et Jouer (Chromium paysage)
+        run: node tests/gens_dungeon_root_authoring_play_browser_20261116.test.cjs _site
+
+      # Preserve the original four-mode source and its real Dungeon gate.
+      # Only the final published shell receives the author-approved menu mask,
+      # BEFORE the Capture staging owner records the root SHA256.
+      - name: Masquer Survie Donjon Duel dans le Shell public
+        run: |
+          node --test tests/gens_public_menu_capture_only_20261205.test.cjs
+          node tools/stage_genesis_public_menu.cjs _site/index.html
+
+      - name: Stage isolated native preview under the existing Pages owner
+        run: |
+          test "$(git -C capture-v2-source rev-parse HEAD)" = "${{ steps.preview_pin.outputs.sha }}"
+          test "$(git -C preview-combat-lab rev-parse HEAD)" = "${{ steps.preview_labs.outputs.combat }}"
+          test "$(git -C preview-exploration-lab rev-parse HEAD)" = "${{ steps.preview_labs.outputs.exploration }}"
+          node --check tools/stage_capture_v2_pages_preview.mjs
+          if node -e "process.exit((require('./tools/capture_v2_pages_preview_pin.json').releaseMediaPacks||[]).length?0:1)"; then
+            python3 -m pip install --target "$RUNNER_TEMP/release-media-python" Pillow==11.3.0
+            export PYTHONPATH="$RUNNER_TEMP/release-media-python${PYTHONPATH:+:$PYTHONPATH}"
+          fi
+          node tools/stage_capture_v2_pages_preview.mjs capture-v2-source preview-combat-lab preview-exploration-lab _site preview-combat-assets
+          node --test tests/gens_capture_official_wallpaper_stage_20261123.test.mjs
+          node --test capture-v2-source/tests/gens_capture_official_wallpapers_20261123.test.mjs
+          node --test capture-v2-source/tests/gens_capture_default_vitrine_combat_loading_20261123.test.mjs
+          node --test tests/gens_capture_v2_80_icons_promotion_20261109.test.mjs
+          # Execute the unit tests from the EXACT pinned Capture source, not the old main.
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_save_defeat_policy_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_preparation_stats_owner_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_progression_access_v1.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_hp_policy_20261105.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_combat_commit_v1.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_official_pin_lineage_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_clean_boundary.test.cjs
+          node --test capture-v2-source/tests/gens_capture_combat_main_only_guard_20261030.test.cjs
+          node --test capture-v2-source/tests/gens_capture_v2_result_world_archive_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_portfolio_v1.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_contract_v1.test.mjs
+          node --test capture-v2-source/tests/capture_v2_starter_level_gold_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_monster_invoc_loading_source_20261115.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_multiplayer_realtime_553.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_multiplayer_reconnect_553.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_item_library_defaults_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_merchant_percent_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_shell_creator_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_game_menu_v1.test.cjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_wild_reserve_20261108.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_xp_fullscreen_20261108.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_atomic_bestiary_cache_20261108.test.mjs
+          node --test tests/gens_capture_v2_auto_update_20261107.test.mjs
+          node --test tests/gens_capture_v2_isolated_pages_preview.test.cjs
+          node --test tests/gensrpg_pwa_root_preview_launch_identity_20261116.test.cjs
+          node --test tests/gens_capture_v2_preparation_publish_20261107.test.mjs
+          node --test tests/gens_capture_v2_play_ux_publish_20261108.test.mjs
+          node --test tests/gens_capture_v2_encounter_bridge_site.test.cjs
+          node --test tests/gens_capture_v2_wild_reserve_pages_20261108.test.mjs
+          node --test tests/gens_capture_v2_xp_fullscreen_pages_20261108.test.mjs
+
+      - name: Auditer taille réelle et duplication du site avant toute publication
+        env:
+          GENSRPG_REQUIRE_PAGES_SITE: '1'
+        run: |
+          node --test tests/gensrpg_pages_no_legacy_combat_copy.test.cjs
+          node --test tests/gensrpg_pages_release_budget.test.cjs
+          node --test tests/gens_capture_lab_pages_pipeline_v1.test.cjs
+
+      - name: Test real native Combat arena and Exploration 2.5D at Pages nested URL
+        run: node --test tests/gens_capture_v2_isolated_pages_browser.test.cjs
+
+      - name: Tester MAIN → Capture V2 officiel → Jouer natif → MAIN en Chromium mobile
+        env:
+          GENSRPG_EXPECT_CAPTURE_ONLY: '1'
+        run: node --test tests/gens_capture_v2_root_main_entry_browser_20261107.test.cjs
+
+      - name: Tester la PWA installee, la mise a jour auto et l acces Builder Dungeon (Chromium mobile)
+        run: node --test tests/gensrpg_root_pwa_dungeon_builder_update_browser_20261116.test.cjs
+
+      - name: Tester checkout de la preuve HTTPS dans le runner Pages distinct
+        run: node --test tests/gens_capture_v2_pages_deploy_checkout.test.cjs
+
       - name: Configurer GitHub Pages
         uses: actions/configure-pages@v5
 
@@ -427,6 +597,153 @@ jobs:
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+
+  # Independent PR review GATE of the exact same preview assembly. This is
+  # not a publisher: only the original build+deploy job may update Pages.
+  # It stays testable while production's older Combat pin is separately
+  # recertified through its existing official auto-sync candidate PR.
+  capture-preview-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture V2 release — TDD immutable selected-source Lab pins
+        run: node --test tests/gens_capture_v2_pages_lab_pin_ownership_20261105.test.mjs
+      - name: Monster Capture stats source — release candidate gate (TDD RED)
+        run: node --test tests/gens_capture_v2_owned_stats_pages_promotion_20261105.test.mjs
+
+      - name: Establish unchanged stable root as browser-test baseline
+        run: |
+          mkdir -p _site
+          cp index.html service-worker.js manifest.webmanifest _site/
+          node --check tools/stage_capture_v2_pages_preview.mjs
+      - name: Resolve the single immutable candidate release pin
+        id: preview_pin
+        run: |
+          node - <<'JS' >> "$GITHUB_OUTPUT"
+          const fs=require('node:fs');
+          const pin=JSON.parse(fs.readFileSync('tools/capture_v2_pages_preview_pin.json','utf8'));
+          if(pin.schema!=='gensrpg-capture-v2-pages-source-pin-v1'||
+             pin.repository!=='slyen4425-cloud/Zombicide-40k'||
+             pin.publicPath!=='/preview/capture-v2-pr225/'||
+             !/^[a-f0-9]{40}$/.test(pin.sha))throw Error('Invalid review SHA');
+          if(pin.officialVisuals?.repository!=='slyen4425-cloud/GenSrpg_labo_combat_dynamique'||
+             pin.officialVisuals.ref!=='global-assets'||
+             !/^[a-f0-9]{40}$/.test(pin.officialVisuals.sha)||
+             !Number.isInteger(pin.officialVisuals.certifiedCiRun)||
+             pin.officialVisuals.certifiedCiRun<=0)
+            throw Error('Approved immutable visual source missing');
+          console.log('sha='+pin.sha);
+          console.log('visuals='+pin.officialVisuals.sha);
+          JS
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/Zombicide-40k
+          ref: ${{ steps.preview_pin.outputs.sha }}
+          path: capture-v2-source
+      - name: Resolve official Combat and Exploration from selected Capture V2 source
+        id: preview_labs
+        run: node tools/resolve_capture_v2_preview_sources.mjs capture-v2-source/assets/gensrpg/capture-v2/source-pins-v1.json >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.preview_labs.outputs.combat }}
+          path: preview-combat-lab
+          sparse-checkout: |
+            src
+            data
+            examples/dom-demo
+            assets/runtime/audio
+            assets/runtime/audio-test
+            assets/library/capture/file_0000000089ec81f4a7bdfd03220f487c.png
+            assets/library/capture/sprites/skills/burrow_terrain/start/sprite_burrow_start_atlas.webp
+            assets/library/capture/sprites/skills/burrow_terrain/travel/sprite_burrow_travel_atlas.webp
+            assets/library/capture/sprites/skills/burrow_terrain/impact/sprite_burrow_impact_atlas.webp
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/laboratoire_dynamique_exploration-
+          ref: ${{ steps.preview_labs.outputs.exploration }}
+          path: preview-exploration-lab
+          sparse-checkout: |
+            src
+            assets
+            index.html
+            builder.html
+            world-assembler.html
+            sculpt-lab.html
+            hero-editor.html
+            npc-editor.html
+            play.html
+            manifest.webmanifest
+            scripts
+            integration/combat-bridge
+      - name: Checkout exact approved Combat visual media for native encounter
+        uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: ${{ steps.preview_pin.outputs.visuals }}
+          path: preview-combat-assets
+          sparse-checkout: |
+            data/assets/catalog
+            assets/library/capture/file_00000000ee088210a7c5cb3bea4d5068.png
+            assets/library/capture/file_0000000090d481f48cc94001c7925590.png
+            assets/library/capture/raiiven_sous_la_lune_violette.png
+
+      - name: Build the physical Pages subdirectory from the three official SHAs
+        run: |
+          if node -e "process.exit((require('./tools/capture_v2_pages_preview_pin.json').releaseMediaPacks||[]).length?0:1)"; then
+            python3 -m pip install --target "$RUNNER_TEMP/release-media-python" Pillow==11.3.0
+            export PYTHONPATH="$RUNNER_TEMP/release-media-python${PYTHONPATH:+:$PYTHONPATH}"
+          fi
+          node tools/stage_capture_v2_pages_preview.mjs capture-v2-source preview-combat-lab preview-exploration-lab _site preview-combat-assets
+          node --test tests/gens_capture_official_wallpaper_stage_20261123.test.mjs
+          node --test capture-v2-source/tests/gens_capture_official_wallpapers_20261123.test.mjs
+          node --test capture-v2-source/tests/gens_capture_default_vitrine_combat_loading_20261123.test.mjs
+          node --test tests/gens_capture_v2_80_icons_promotion_20261109.test.mjs
+          # Execute the unit tests from the EXACT pinned Capture source, not the old main.
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_save_defeat_policy_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_result_world_archive_20261107.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_portfolio_v1.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_contract_v1.test.mjs
+          node --test capture-v2-source/tests/capture_v2_starter_level_gold_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_monster_invoc_loading_source_20261115.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_multiplayer_realtime_553.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_multiplayer_reconnect_553.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_item_library_defaults_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_merchant_percent_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_shell_creator_20261121.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_game_menu_v1.test.cjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_wild_reserve_20261108.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_adventure_xp_fullscreen_20261108.test.mjs
+          node --test capture-v2-source/tests/gens_capture_v2_atomic_bestiary_cache_20261108.test.mjs
+          node --test tests/gens_capture_v2_auto_update_20261107.test.mjs
+          node --test tests/gens_capture_v2_isolated_pages_preview.test.cjs
+          node --test tests/gens_capture_v2_preparation_publish_20261107.test.mjs
+          node --test tests/gens_capture_v2_play_ux_publish_20261108.test.mjs
+          node --test tests/gens_capture_v2_encounter_bridge_site.test.cjs
+          node --test tests/gens_capture_v2_wild_reserve_pages_20261108.test.mjs
+          node --test tests/gens_capture_v2_xp_fullscreen_pages_20261108.test.mjs
+      - name: Install Chromium and verify the real nested site
+        run: |
+          npm install --no-save --no-package-lock playwright@1.57.0 pngjs@7.0.0
+          npx playwright install chromium
+          node --test tests/gens_capture_v2_isolated_pages_browser.test.cjs
+          node --test tests/gensrpg_pwa_visible_release_browser_20261107.test.cjs
+          node --test tests/gens_capture_v2_auto_update_browser_20261107.test.cjs
+      - name: Keep the self-contained tested preview as a review artifact only
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capture-v2-isolated-preview-review-${{ github.sha }}
+          path: _site/preview/capture-v2-pr225/
+          if-no-files-found: error
+          retention-days: 3
 
   deploy:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -442,3 +759,89 @@ jobs:
       - name: Déployer sur GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      # The deploy job runs on a new runner. It never inherits the source
+      # checkout performed by build; the live proof reads our single version
+      # pin from this exact published commit, not from a moving branch.
+      - name: Checkout exact published source for HTTPS proof
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Verify actual HTTPS preview provenance and untouched production root
+        run: |
+          set -eu
+          base="https://slyen4425-cloud.github.io/Zombicide-40k"
+          dir="/tmp/capture-v2-pages-check"
+          mkdir -p "$dir"
+          # The successful Pages deploy API is NOT proof that the intended
+          # immutable candidate and original Labs are what HTTPS now serves.
+          curl -fsSL --retry 15 --retry-all-errors --retry-delay 3 \
+            "$base/preview/capture-v2-pr225/release-provenance.v1.json?build=$GITHUB_RUN_ID" \
+            -o "$dir/release.json"
+          for file in \
+            "index.html" \
+            "bridge-transport-manifest.v1.json" \
+            "assets/gensrpg/capture-v2/delivery-manifest.json" \
+            "vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.html" \
+            "vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.js" \
+            "vendor/exploration-lab/combat-preview/data/capture/showcase/encounter-bundle.v1.json" \
+            "vendor/exploration-lab/capture-assets/data/assets/catalog/global-visual-assets.v1.json" \
+            "vendor/combat-lab/examples/dom-demo/capture-editor-v2.html" \
+            "vendor/exploration-lab/npc-editor.html" \
+            "vendor/exploration-lab/sculpt-lab.html" \
+            "vendor/exploration-lab/src/sculpt-lab-main.js"; do
+            mkdir -p "$dir/preview/$(dirname "$file")"
+            curl -fsSL --retry 15 --retry-all-errors --retry-delay 3 \
+              "$base/preview/capture-v2-pr225/$file?build=$GITHUB_RUN_ID" \
+              -o "$dir/preview/$file"
+          done
+          curl -fsSL --retry 15 --retry-all-errors --retry-delay 3 \
+            "$base/index.html?build=$GITHUB_RUN_ID" -o "$dir/root-index.html"
+          node - "$dir" <<'JS'
+          const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+          const folder=process.argv[2],bytes=p=>fs.readFileSync(path.join(folder,p));
+          const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
+          const release=JSON.parse(bytes('release.json'));
+          const manifestBytes=bytes('preview/assets/gensrpg/capture-v2/delivery-manifest.json');
+          const delivery=JSON.parse(manifestBytes);
+          const bridgeBytes=bytes('preview/bridge-transport-manifest.v1.json');
+          const bridge=JSON.parse(bridgeBytes);
+          const pin=JSON.parse(fs.readFileSync('tools/capture_v2_pages_preview_pin.json','utf8'));
+          if(release.schema!=='gensrpg-capture-v2-isolated-pages-preview-v1'||
+             release.publisherCommit!==process.env.GITHUB_SHA||
+             release.source.commit!==pin.sha||
+             release.productionRootSha256!==hash(bytes('root-index.html'))||
+             release.previewIndexSha256!==hash(bytes('preview/index.html'))||
+             release.deliveryManifestSha256!==hash(manifestBytes)||
+             release.encounterBridgeManifestSha256!==hash(bridgeBytes)||
+             bridge.schema!=='gensrpg-capture-v2-native-encounter-transport-v1'||
+             bridge.combat.sha!==release.combat.sha||
+             bridge.exploration.sha!==release.exploration.sha||
+             bridge.legacyCaptureRuntime!==false||
+             !bytes('preview/vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.html').toString('utf8').includes('./exploration-encounter.js')||
+             !bytes('preview/vendor/exploration-lab/combat-preview/examples/dom-demo/exploration-encounter.js').toString('utf8').includes('mountCoop2v2Test')||
+             release.combat.sha!==delivery.combat.sha||
+             release.exploration.sha!==delivery.exploration.sha||
+             release.legacyCaptureRuntime!==false||delivery.legacyCaptureRuntime!==false)
+            throw Error('LIVE HTTPS failed immutable Capture V2 and root integrity gate');
+          // The installed root PWA needs a changed LIVE marker to detect an update.
+          const rootHtml=bytes('root-index.html').toString('utf8');
+          const expectedRootVersion='gensrpg-release-'+process.env.GITHUB_SHA.slice(0,12);
+          if((rootHtml.match(/<meta name="z40k-app-version" content="([^"]+)">/g)||[]).length!==1||
+             (rootHtml.match(/const Z40K_APP_VERSION = "([^"]+)";/g)||[]).length!==1||
+             !rootHtml.includes('<meta name="z40k-app-version" content="'+expectedRootVersion+'">')||
+             !rootHtml.includes('const Z40K_APP_VERSION = "'+expectedRootVersion+'";'))
+            throw Error('LIVE HTTPS root PWA version is stale or not paired with its runtime');
+          const html=bytes('preview/index.html').toString('utf8');
+          if(!html.includes('assets/gensrpg/capture-v2/shell-entry-v1.js'))
+            throw Error('Live Capture V2 shell unavailable');
+          if(!rootHtml.includes('data-gensrpg-main-capture-route="v2"')||
+             !rootHtml.includes('assets/gensrpg/shell/capture-v2-main-entry-v1.js')||
+             !html.includes('assets/gensrpg/shell/capture-v2-from-main-entry-v1.js'))
+            throw Error('LIVE HTTPS main-to-V2 routing is absent or not single-owned');
+          console.log('VERIFIED live same-origin preview:',release.publicPath,
+            'Capture:',release.source.commit,
+            'Combat:',release.combat.sha,
+            'Exploration:',release.exploration.sha);
+          JS

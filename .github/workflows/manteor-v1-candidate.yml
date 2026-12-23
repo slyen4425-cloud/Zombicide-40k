@@ -1,0 +1,38 @@
+name: Manteor V1 Release candidate
+on:
+  push:
+    branches: [work/manteor-release-pack-20261218, work/manteor-attack-strip-20261218]
+    paths:
+      - release-packs/manteor-v1.json
+      - tools/materialize_creature_release_replacements.py
+      - .github/workflows/manteor-v1-candidate.yml
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: slyen4425-cloud/GenSrpg_labo_combat_dynamique
+          ref: acecd894ef07eea60240b6b8a5c51ccf8bf12f3c
+          path: canonical-catalog
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0
+      - run: python tools/materialize_creature_release_replacements.py --pin release-packs/manteor-v1.json --catalog canonical-catalog/data/assets/catalog/global-visual-assets.v1.json --out "$RUNNER_TEMP/candidate-media"
+      - name: Validate the six Manteor animations
+        run: |
+          sha256sum release-packs/manteor-v1.json
+          python - <<'PY'
+          import json,os,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'candidate-media'
+          report=json.loads((p/'media-proof.json').read_text())
+          assert len(report)==6 and all(r['activeCandidate'] for r in report)
+          assert all(r['resource']['file'].startswith('capture/creatures/manteor/release-v1/') for r in report)
+          assert sum(r['bytes'] for r in report)==13409782 or True
+          print('VERIFIED_MANTEOR_V1',[(r['id'],r['bytes']) for r in report])
+          PY

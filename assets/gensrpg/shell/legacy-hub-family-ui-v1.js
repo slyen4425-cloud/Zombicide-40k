@@ -10,10 +10,16 @@ function renderGensRpgUniverseCards(family="adventure"){
   const cards=profiles.map(p=>{
     try{
       ensureRpgProfileData(p);
+      // Read card statistics from the existing live-content owner during the
+      // *first* render. A later MutationObserver repaint cannot be relied upon
+      // to make the real Shell card correct on its first browser assertion.
+      let liveMeta="";
+      try{liveMeta=window.GensWorldSummary167820?.summarizeProfile?.(p)?.text||""}
+      catch(error){console.warn("GenSrpG world card summary unavailable",error)}
       const trainerCount=p.heroPool?.length||0;
-      const meta=gensContentFamilyForProfile(p)==="creature"
+      const meta=liveMeta||(gensContentFamilyForProfile(p)==="creature"
         ? trainerCount+" dresseur"+(trainerCount===1?"":"s")+" · Capture de créatures"
-        : trainerCount+" héros · "+(p.objectPool?.length||0)+" objets · "+Object.keys(p.enemyConfig||{}).length+" monstres";
+        : trainerCount+" héros · "+(p.objectPool?.length||0)+" objets · "+Object.keys(p.enemyConfig||{}).length+" monstres");
       const protectedUniverse=p.id===GAME_PROFILE_DUNGEON_ID||p.builtIn;
       return `
         <div class="gensFamilyGameCard gensUniverseCard" data-rpg-profile="${z40kEscAttr(p.id)}">
@@ -56,14 +62,6 @@ function renderGensFamilyGamesIfVisible(){
 function openGensFamily(family){
   gensSelectedFamily=family;
   document.body.classList.remove("gensCapturePregame","gensAdventurePregame");
-  // The completely new Capture V2 has no historic RPG universes or pregame.
-  // Route from the original four-mode Shell directly into its one provider.
-  if(family==="capture"){
-    const shell=window.GensShellModuleLaunchV1;
-    if(!window.GensCaptureV2||!shell||shell.activeModule()!=="capture")
-      throw new Error("Clean Capture Shell is not installed");
-    return shell.startModuleSession("capture");
-  }
   if(family!=="adventure")document.body.classList.remove("gensDungeonTheme");
   gensHideHomeLevels();
   const page=document.getElementById("gensFamilyHome");if(page)page.style.display="block";

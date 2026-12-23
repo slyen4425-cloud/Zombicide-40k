@@ -28,11 +28,37 @@ test('final Pages build contains pinned official modules and exact signed author
   assert.equal(hash(bytes),entry.sha256,entry.path+' signature');
  }
 });
-test('real public Shell unchanged, no alternate Combat runtime or premature PWA precache',()=>{
+test('real public Shell unchanged, no alternate Combat runtime or premature PWA precache',async()=>{
  const html=rel(site,'index.html').toString('utf8');
  const source=rel(root,'index.html').toString('utf8');
  const sw=rel(site,'service-worker.js');
- assert.deepEqual(sw,rel(root,'service-worker.js'),'never rewrite the PWA cache during dormant delivery');
+ // The SINGLE publisher stamps only the root cache version at build time.
+ // Compare the entire worker byte-for-byte after the canonical SHA stamp;
+ // this still rejects any other code change or a second Capture runtime.
+ const {stampWorkerForCommit,stampShellForCommit}=await import('../tools/version_pwa_release_worker.mjs');
+ const releaseSha=process.env.GITHUB_SHA;
+ assert.match(releaseSha||'',/^[0-9a-f]{40}$/,'release must have an immutable build SHA');
+ const stampedWorker=stampWorkerForCommit(rel(root,'service-worker.js').toString('utf8'),releaseSha);
+ const stampedHtml=stampShellForCommit(source,releaseSha);
+ const {prepareRootPwaInstalledUpdate}=await import('../tools/install_root_pwa_autoupdate_release_20261116.mjs');
+ const expectedRoot=prepareRootPwaInstalledUpdate(stampedWorker,stampedHtml);
+ assert.deepEqual(sw,Buffer.from(expectedRoot.worker,'utf8'),
+   'PWA worker may change ONLY its release SHA plus the certified bounded install/early activation transformation');
+ assert.ok(html.includes("reg.waiting.postMessage({type:'SKIP_WAITING'});"),
+   'published Shell must activate a waiting installed PWA update automatically');
+ assert.ok(html.includes("worker.postMessage({type:'SKIP_WAITING'});"),
+   'published Shell must activate the latest installed PWA update automatically');
+ // Public HTML must announce its actual release rather than the old frozen
+ // 16.168 marker: an installed older PWA compares those existing markers.
+ const expectedRelease='gensrpg-release-'+releaseSha.slice(0,12);
+ assert.equal((html.match(/<meta name="z40k-app-version" content="([^"]+)">/g)||[]).length,1);
+ assert.equal((html.match(/const Z40K_APP_VERSION = "([^"]+)";/g)||[]).length,1);
+ assert.ok(html.includes('<meta name="z40k-app-version" content="'+expectedRelease+'">'));
+ assert.ok(html.includes('const Z40K_APP_VERSION = "'+expectedRelease+'";'));
+ assert.equal(html.replaceAll(expectedRelease,
+   source.match(/<meta name="z40k-app-version" content="([^"]+)">/)[1])
+   .includes('const Z40K_APP_VERSION = "'+source.match(/const Z40K_APP_VERSION = "([^"]+)";/)[1]+'";'),true);
+
  // Exact script tags from the user-certified index (Git blob
  // 17ba8e6f1faf6f8a0be8cdec68c4515d538ff646). World and roster are
  // deliberately versioned ?v=1; the live Pages output must preserve both

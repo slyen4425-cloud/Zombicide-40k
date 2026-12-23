@@ -1,5 +1,52 @@
 # GenSrpG — Charte permanente de développement
 
+## RÈGLE 0 TER — Gestion du raisonnement et des crédits (16 décembre 2026)
+
+**Décision auteur, obligatoire pour tous les fils et chantiers GensRPG.**
+
+- Mode Instant par défaut, y compris pour le code, GitHub, les tests et les publications.
+- Si une difficulté exige un raisonnement supérieur, demander préalablement l'accord de l'auteur, en précisant le motif et le niveau minimal nécessaire (Moyen ou Élevé).
+- Réserver le niveau Élevé aux difficultés particulièrement complexes. Dès la tâche nécessitant ce niveau accomplie, revenir à Instant ; si le retour automatique est indisponible, demander à l'auteur de sélectionner Instant.
+- Ne jamais réduire les exigences de qualité, de tests, de CI, de validation, de source unique ou de publication pour économiser des crédits. Ne pas contourner les limites de l'abonnement.
+
+
+## RÈGLE 0 BIS — CRITIQUE : nouveaux médias Monster Capture en GitHub Releases (13 décembre 2026)
+
+**Décision auteur, applicable à tous les fils, aux laboratoires Combat/Exploration, à l'Atelier Animation, au propriétaire global-assets, au Hub et au chantier Windows/Android. Coût supplémentaire strictement nul.**
+
+- Pour tout nouvel asset officiel destiné au jeu (sprite, animation, atlas, icône, texture, décor, FX, son ou musique autorisé), le premier dépôt de distribution est un pack GitHub Releases versionné, pas un commit de fichiers binaires dans le Git ordinaire. Le propriétaire métier reste inchangé. Les sources auteur, Blender et audio privé restent des archives de fabrication privées ou locales : ne jamais les rendre publiques sans droits et autorisation. Aucun univers joueur ni sauvegarde dans une Release.
+- Destination canonique de distribution : Releases du Hub `slyen4425-cloud/Zombicide-40k`, avec un tag immuable et un nom de pack stable par version. Le propriétaire du média transmet les octets et le manifeste au coordinateur publisher ; pas de copie Git de secours ni de second dépôt de distribution dupliquant un pack déjà publié (une Release d'un autre dépôt du propriétaire peut être référencée par pin, voir le modèle certifié « pack Release »). Le code Git conserve seulement les références, chemins logiques, provenance, licences, tailles, SHA-256 du pack et de ses fichiers, et contrats de consommation. Pack strictement inférieur à 2 Gio ; préférer des packs plus petits par besoin réel. Ne pas contourner les règles de GitHub.
+- Premier nouveau lot réel : publier dans Releases AVANT raccordement, puis télécharger et vérifier les empreintes, matérialiser dans un staging temporaire non committé, et raccorder aux propriétaires existants (labo, éditeurs, moteur et publisher PWA). Pour la PWA, tester la récupération directe HTTPS/CORS ; si elle échoue, essayer une matérialisation vérifiée à la compilation dans le chemin canonique du site, sans deuxième bibliothèque ni ZIP livré inutilement. Ce transport de compatibilité reste soumis au budget Pages de la règle 0 ; il ne constitue pas un second stockage source. Le mode natif doit utiliser le même manifeste et son stockage local propriétaire. Aucun proxy ou stockage payant.
+- Aucun asset déclaré livré avant tests réels : rendu dans le labo et la PWA de preview, Android paysage/PC, absence de 404, cache/hors ligne et transitions selon le type de média, conservation des sauvegardes, budget Pages, CI verte du SHA exact et preuve HTTPS après publication. Si le raccord échoue, bloquer la livraison du nouveau contenu et corriger le transport ; ne pas réintroduire silencieusement le binaire dans Git. Conserver les anciens médias déjà en service jusqu'à migration certifiée ; ne pas réécrire l'historique.
+- Le premier pilote lunaire est publié mais ne constitue pas encore une validation du chargement PWA. La nouvelle politique s'applique immédiatement à la préparation des nouveaux dépôts, et la bascule runtime reste conditionnée à la preuve. Les branches anciennes doivent relire cette règle avant tout nouveau dépôt média. Une seule autorité, un lot/branche/preview/CI, pas de nouveau moteur ni de stockage joueur concurrent.
+
+### Modèle certifié « pack Release → matérialisation à la compilation » (référence Polocendre V8, 16 décembre 2026)
+
+Décision auteur du 18 décembre 2026 : ce mécanisme, déjà en service pour les idles de Polocendre, est **la méthode standard** pour tout média de créature destiné au jeu (idle, déplacement, attaque, envol, KO). Objectif : zéro binaire dans le Git ordinaire, tout en chargeant le média en jeu.
+
+1. **Dépôt** : les fichiers (WebP animés natifs, ou ZIP si nécessaire) sont publiés dans une Release **publique** d'un dépôt du propriétaire : le Hub `Zombicide-40k` par défaut, mais une Release **déjà publiée par l'auteur dans un autre de ses dépôts (par exemple le labo Combat ou Exploration) est une source valide**, sans la republier ni la copier. Conditions : dépôt public, tag immuable, nom de pack stable, et pin avec `releaseId`, `assetId`, taille et SHA-256 vérifiés. Une Release qui n'est pas épinglée ne fait pas foi. Ne jamais demander à l'auteur de ré-uploader un média déjà en Release. Une session Claude ne peut ni créer ni modifier une Release (HTTP 403) : si une Release doit être créée, c'est l'auteur qui la crée.
+2. **Pin** : un descripteur `release-packs/<pack>.json` (schéma `gensrpg-release-media-replacements-v1`) liste `sources` (nom, tag, `releaseId`, `assetId`, URL, taille, SHA-256) et `media` (créature, rôle, vue, ID de catalogue, fichier ou membre de ZIP, taille, SHA-256, nombre d'images, cadence, taille source, `transport` `native`, `strip` ou `sheet` — planche maître PNG en grille, recentrée sans rognage sur un carré puis encodée en WebP animé natif —, `activate`). Seul ce descripteur entre dans Git.
+3. **Matérialisation** : `tools/materialize_creature_release_replacements.py` télécharge chaque source, vérifie taille et SHA-256, décode les images (nombre de frames, alpha réel, cadence) puis écrit le média dans la bibliothèque du site à la compilation (`assets/library/capture/creatures/<créature>/release-vN/…`) et met à jour le catalogue **de l'artefact seulement**. Rien n'est recommité.
+4. **Preuve** : un workflow candidat dédié (`<pack>-candidate.yml`) prouve octets, empreintes, IDs et chemins avant toute activation ; le publisher PWA existant reste l'unique chemin de publication. Le budget de `tools/pages_release_budget.v1.json` s'applique.
+5. **Pourquoi pas de lien direct** : le navigateur refuse la lecture des pixels d'une URL de Release (CORS). Le jeu charge donc le fichier matérialisé sur le site, jamais l'URL de la Release. Les IDs de catalogue restent stables ; un nouveau pack remplace ou ajoute des IDs sans toucher aux anciens.
+6. **Avant la Release** : un média de créature doit avoir été validé par l'auteur (aperçus face et dos, première image conforme au maître approuvé) selon la charte Monster Capture des modèles, animations et icônes.
+
+## RÈGLE 0 — CRITIQUE : publication unique et sans bibliothèque recopiée (5 novembre 2026)
+
+**Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.
+
+1. **Une bibliothèque canonique par site** : ne jamais copier la bibliothèque Combat/Capture, sprites, musiques ou atlas en intégralité dans plusieurs previews. Toute prévisualisation ancienne peut conserver un lien compatible, mais pas reconstituer sans justification une seconde bibliothèque lourde. Ne pas placer les ZIP sources dans l'artefact navigateur sans usage réel démontré.
+2. **Preuve de poids avant déploiement** : mesurer les octets réels de l'artefact Pages non compressé, les ressources par sous-arbre et le nombre de copies. Budget initial **900 Mio non compressés**, à adapter uniquement dans une modification explicite de cette charte accompagnée d'un test ; ne jamais seulement augmenter timeout/retries pour masquer un site trop lourd.
+3. **Préservation des contrats** : garder les URL des éditeurs, l'unique source de jeu, les importations ESM réelles, les vrais assets, les sauvegardes et les scopes PWA. Les anciennes URL doivent être redirigées explicitement si leur contenu est retiré ; une redirection ne prouve pas que l'ancienne version fonctionne toujours. Tester HTTPS, SHA, Android paysage et PC avant GREEN.
+4. **Source distincte du déploiement** : le `main` du laboratoire est une autorité de code, pas une licence de copier ou supprimer aveuglément `gh-pages` ou l'historique. Les travaux auteur sont réconciliés par contrats et PR ciblées ; ne jamais importer une ancienne branche divergente en bloc.
+5. **Gate permanent** : un unique publisher par site, métriques et contrôle de duplication avant `upload-pages-artifact`, tests navigateur et liens, checkpoint avant/après, CI du SHA exact, preuve HTTPS après publication. **Aucune fusion quand le poids, les imports ou la publication sont rouges.** Aucun original, média auteur, sauvegarde ou branche ne doit être effacé par un nettoyage de build.
+
+**Exception temporaire vérifiée (5 novembre 2026)** : `capture-world-2v2-test.html`, URL déjà publiée, consomme encore la bibliothèque Combat V1 épinglée et `runtime-data/author-inputs.json`. Ne pas retirer son transport tant qu'une migration fonctionnelle équivalente vers V2, démontrée dans le vrai navigateur et dans le smoke HTTPS, n'a pas été certifiée. Cette dépendance utile et documentée doit être mesurée au même budget ; ce n'est pas une autorisation de multiplier les previews ni de conserver des paquets inutilisés.
+
+Cette règle prime sur les workflows historiques, même s'ils étaient autrefois verts.
+
+
+
 Cette charte est la référence obligatoire avant chaque travail sur GenSrpG. Elle s’applique à toutes les branches, tous les fils de discussion et toutes les futures versions.
 
 Objectif : empêcher les régressions, l’empilement de correctifs, le mélange entre modes, les doubles sources de vérité et les fonctions globales qui reprennent l’autorité sur des systèmes déjà validés.

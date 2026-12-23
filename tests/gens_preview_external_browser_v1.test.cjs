@@ -25,6 +25,16 @@ const DUNGEON_ID='game_profile_dungeon_demo';
   page.setDefaultTimeout(45000);
   page.setDefaultNavigationTimeout(60000);
 
+  // The external HTML preview installs additional scripts AFTER the Shell
+  // functions first become available. Those early globals are not an
+  // interaction-ready signal: wait for the preview's existing load gate.
+  async function waitForPreviewReady(){
+    await page.waitForFunction(()=>(
+      document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
+      !document.getElementById('gensrpgPreviewLoadGate')
+    ),null,{timeout:120000});
+  }
+
   const pageErrors=[];
   const consoleErrors=[];
   const failed=[];
@@ -39,6 +49,7 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     const response=await page.goto(target,{waitUntil:'domcontentloaded'});
     assert.ok(response&&response.ok(),'external preview host must return a successful document');
 
+    await waitForPreviewReady();
     await page.waitForFunction(()=>(
       /GenSrpG/i.test(document.title||'') &&
       (!!document.getElementById('gensRootHome')||!!document.getElementById('menu')) &&
@@ -73,6 +84,7 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     // le pool Capture complet et le vrai Builder Dungeon après un reload contrôlé.
     await page.evaluate(()=>{try{localStorage.clear();sessionStorage.clear()}catch(e){}});
     await page.reload({waitUntil:'domcontentloaded'});
+    await waitForPreviewReady();
     await page.waitForFunction(()=>(
       /GenSrpG/i.test(document.title||'') &&
       typeof window.openGensFamily==='function' &&
@@ -103,6 +115,7 @@ const DUNGEON_ID='game_profile_dungeon_demo';
           page.waitForNavigation({waitUntil:'domcontentloaded',timeout:45000}),
           card.click()
         ]);
+        await waitForPreviewReady();
         await page.waitForFunction(()=>(
           /GenSrpG/i.test(document.title||'') &&
           typeof window.openGensFamily==='function' &&
@@ -238,6 +251,19 @@ const DUNGEON_ID='game_profile_dungeon_demo';
       dungeonRegression:{builder:'visible-and-openable'},
       requestFailures:failed.slice(0,12)
     },null,2));
+  }catch(error){
+    const diagnostics=await page.evaluate(()=>({
+      title:document.title,
+      ready:document.documentElement?.dataset?.gensrpgPreviewReady||'',
+      gate:document.getElementById('gensrpgPreviewLoadGate')?.textContent||'',
+      status:document.getElementById('status')?.textContent||'',
+      scripts:[...document.querySelectorAll('script[src]')].map(s=>s.getAttribute('src')),
+      capture:typeof window.GensCaptureV1,
+      session:typeof window.GensCaptureSessionStartV1,
+      launch:typeof window.startConfiguredGame
+    })).catch(e=>({diagnosticError:String(e)}));
+    console.error('[external-preview] failure '+JSON.stringify({diagnostics,pageErrors,consoleErrors,failed}));
+    throw error;
   }finally{
     await context.close().catch(()=>{});
     await browser.close().catch(()=>{});

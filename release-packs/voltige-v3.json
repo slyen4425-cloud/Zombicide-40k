@@ -1,0 +1,206 @@
+{
+  "schema": "gensrpg-release-media-replacements-v1",
+  "sources": [
+    {
+      "name": "Voltige_V3_Animations.zip",
+      "tag": "voltige-animations-v2",
+      "releaseId": 484264372,
+      "assetId": 888644810,
+      "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/voltige-animations-v2/Voltige_V3_Animations.zip",
+      "bytes": 11668796,
+      "sha256": "038dde9a57e335d180f22424f0d1232bdb0c08eea8f27b0249419581c5e9b992"
+    }
+  ],
+  "media": [
+    {
+      "creature": "voltige",
+      "role": "idle",
+      "view": "opponent",
+      "id": "pack:capture:creature-voltige-idle-opponent-gif-v1",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_idle_face.webp",
+      "bytes": 1802366,
+      "sha256": "60d95476ea5c88ae6e283d3090f4289cd6c8a06268339899583d16b74c124a74",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "idle",
+      "view": "player",
+      "id": "pack:capture:creature-voltige-idle-player-gif-v1",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_idle_dos.webp",
+      "bytes": 1770826,
+      "sha256": "cb0990b62527d6f5f6b3acf309e99b527a4ef7b8272692c983cb05f55dd1da64",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-voltige-attack-face-v3",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_attaque_face.webp",
+      "bytes": 1396106,
+      "sha256": "abf30357f1512639447d33ce10595bc29b93e3ad222a26893557e3105981e444",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "attack",
+      "view": "player",
+      "id": "pack:capture:creature-voltige-attack-dos-v3",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_attaque_dos.webp",
+      "bytes": 1366268,
+      "sha256": "f13fa442c2b05b318ade9e9c9f8f6e3994e6ca5a9ac436e65a35a0b465e095d5",
+      "frames": 24,
+      "frameMs": 40,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "movement",
+      "view": "opponent",
+      "id": "pack:capture:creature-voltige-movement-face-v3",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_galop_face.webp",
+      "bytes": 1294240,
+      "sha256": "f0ba52c4b0987c6e5b2dd83ba7610196ce82f11c75d18dae38475450f49d29ae",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "movement",
+      "view": "player",
+      "id": "pack:capture:creature-voltige-movement-dos-v3",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_galop_dos.webp",
+      "bytes": 1223550,
+      "sha256": "2df828ec477ac36ac4af938b318c2941a97c9b79acc7251b6db428dea8090afa",
+      "frames": 24,
+      "frameMs": 30,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "ko",
+      "view": "opponent",
+      "id": "pack:capture:creature-voltige-ko-opponent-release-v2",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_KO_face.webp",
+      "bytes": 1443664,
+      "sha256": "1a38bc25f114d4fb095be10648588b2cb87af0abb490e5dc0b47a41d6f324f59",
+      "frames": 32,
+      "frameMs": 50,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "ko",
+      "view": "player",
+      "id": "pack:capture:creature-voltige-ko-player-release-v2",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_KO_dos.webp",
+      "bytes": 1373446,
+      "sha256": "81214096487d7dd086fe7a567bea993a855b631387498923799d05e5da40e42b",
+      "frames": 32,
+      "frameMs": 50,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "strip",
+      "frameSize": 384,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "model",
+      "view": "opponent",
+      "id": "pack:capture:creature-voltige-opponent-01",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_idle_face.webp",
+      "bytes": 1802366,
+      "sha256": "60d95476ea5c88ae6e283d3090f4289cd6c8a06268339899583d16b74c124a74",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "first-frame",
+      "frameSize": 512,
+      "activate": true
+    },
+    {
+      "creature": "voltige",
+      "role": "model",
+      "view": "player",
+      "id": "pack:capture:creature-voltige-player-01",
+      "archive": "Voltige_V3_Animations.zip",
+      "member": "Voltige_V3_idle_dos.webp",
+      "bytes": 1770826,
+      "sha256": "cb0990b62527d6f5f6b3acf309e99b527a4ef7b8272692c983cb05f55dd1da64",
+      "frames": 32,
+      "frameMs": 75,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "first-frame",
+      "frameSize": 512,
+      "activate": true
+    }
+  ]
+}

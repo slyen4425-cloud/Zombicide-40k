@@ -114,15 +114,24 @@ function walk(dir,out=[]){
 const files=walk(root).filter(abs=>textExt.has(path.extname(abs).toLowerCase()));
 const self='tests/gens_phase2_unreachable_files_characterization_v11411.test.cjs';
 const manifestPath='docs/GENSRPG_PHASE2_NONPRODUCTION_FILES.json';
+// Match a complete filename token, not a suffix of an unrelated owner.
+// The exact full-path check still catches every explicit reference.
+const referencesFile=(src,target)=>{
+ const base=path.basename(target);
+ const escaped=base.split('.').join('[.]');
+ return src.includes(target)||new RegExp('(?:^|[^A-Za-z0-9_.-])'+escaped+'(?![A-Za-z0-9_.-])').test(src);
+};
+assert.equal(referencesFile('vendor/exploration-lab/src/play/world-quest-progression-runtime-v1.js',targets[0]),false);
+assert.equal(referencesFile('./progression-runtime-v1.js',targets[0]),true);
+assert.equal(referencesFile(targets[0],targets[0]),true);
 const report=[];
 for(const target of targets){
-  const base=path.basename(target);
   const refs=[];
   for(const abs of files){
     const rel=path.relative(root,abs).replace(/\\/g,'/');
     if(rel===target||rel===self||rel===manifestPath)continue;
     let src;try{src=fs.readFileSync(abs,'utf8')}catch(e){continue}
-    if(src.includes(target)||src.includes(base))refs.push(rel);
+    if(referencesFile(src,target))refs.push(rel);
   }
   const buckets={
     tests:refs.filter(x=>x.startsWith('tests/')),

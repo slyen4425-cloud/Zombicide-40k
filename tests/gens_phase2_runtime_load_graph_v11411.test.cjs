@@ -94,7 +94,8 @@ const injected=[...workflowBlock.matchAll(/<script src=\\?"([^"\\]+)[^>]*>/g)]
 const previewInjected=[...previewBlock.matchAll(/<script src=\\?"([^"\\]+)[^>]*>/g)]
   .map(m=>stripQuery(m[1]));
 
-assert.equal(injected.length,32,'GitHub Pages must inject the current 32-module production list, including Dungeon real-event placement');
+assert.equal(injected.length,33,'GitHub Pages must inject 33 modules, including deterministic Dungeon World Session Bridge and real-event placement');
+assert.equal(injected.filter(x=>x==='assets/dungeon/dungeon-world-session-bridge-167832.js').length,1,'the built-world selection owner must be loaded once in the physical Pages root');
 assert.equal(injected.filter(x=>x==='assets/dungeon/dungeon-event-runtime-fix-167878.js').length,1,'Dungeon event spawn placement must have exactly one production script load');
 assert.deepEqual(previewInjected,injected.filter(x=>x!=='assets/gensrpg/core/storage-v1.js'),'preview must reproduce Pages additions while inheriting Core storage from source index');
 assert.equal(injected.at(-2),'assets/gensrpg/gens-mobile-combat-performance-16781022.js','performance/bootstrap entry must stay immediately before final Shell authority');
@@ -108,7 +109,7 @@ const productionDirect=buildPrelude.includeBuildPrelude([
   ].includes(x)),
   ...injected
 ],workflow);
-assert.equal(new Set(productionDirect).size,92,'production composition includes the explicit profile repair prelude and the single Capture combat core owner');
+assert.equal(new Set(productionDirect).size,93,'production composition includes one explicit authored Dungeon selection owner, the profile repair prelude and the single Capture combat core owner');
 
 const inlineIds=[...index.matchAll(/<script\b[^>]*\bid=["']([^"']+)["'][^>]*>/gi)].map(m=>m[1]);
 assert.equal(inlineIds.length,112,'R11 must retire exactly 17 previously disabled named script tags from 129');
@@ -241,7 +242,31 @@ for(const rel of savedHubPreviewScripts){
   assert.equal(reachable.has(rel),false,'preview-only fake identity cannot load in production');
 }
 const captureLabOptInSet=new Set([...captureLabOptInServices,...savedHubPreviewScripts]);
-const phase2Js=allJs.filter(rel=>!phase3Set.has(rel)&&!phase4Set.has(rel)&&!phase5Set.has(rel)&&!phase9Set.has(rel)&&!phase10Set.has(rel)&&!phase12Set.has(rel)&&!captureLabOptInSet.has(rel));
+// C2 public Pages release appends precisely TWO tiny route-only Capture V2
+// modules. The historical root index.html source (Phase 2 baseline) is
+// intentionally byte-identical; a single publisher composes the published
+// entry from these new files without adding an alternate Capture runtime.
+// Keep them explicitly OUTSIDE the historical source graph cartography.
+const publishedCaptureEntryFiles=[
+  'assets/gensrpg/shell/capture-v2-from-main-entry-v1.js',
+  'assets/gensrpg/shell/capture-v2-main-entry-v1.js',
+  // 23 December 2026: published root opens on the universes (build-only).
+  'assets/gensrpg/shell/root-arrival-universes-v1.js'
+];
+const publishedCaptureEntrySet=new Set(publishedCaptureEntryFiles);
+const physicalCountIncludingPagesEntries=allJs.length;
+assert.equal(physicalCountIncludingPagesEntries,163,
+  'the three navigation-only releases are the ONLY additions to the physically archived 160-file graph');
+for(const rel of publishedCaptureEntryFiles){
+  const position=allJs.indexOf(rel);
+  assert.notEqual(position,-1,'certified public navigation entry must physically exist: '+rel);
+  assert.equal(reachable.has(rel),false,'historical root source must not load the Pages-composed entry: '+rel);
+  // The R01 historical extractor explicitly reconstructs the 160-file
+  // production SOURCE inventory. Keep its exact assertion intact and
+  // compare the NEW build-only entries independently above.
+  allJs.splice(position,1);
+}
+const phase2Js=allJs.filter(rel=>!phase3Set.has(rel)&&!phase4Set.has(rel)&&!phase5Set.has(rel)&&!phase9Set.has(rel)&&!phase10Set.has(rel)&&!phase12Set.has(rel)&&!captureLabOptInSet.has(rel)&&!publishedCaptureEntrySet.has(rel));
 const notReachablePhase2=phase2Js.filter(rel=>!reachable.has(rel));
 
 assert.equal(allJs.length,160,'physical inventory includes ten Capture/Lab opt-in services, isolated preview owner and Core profile repair prelude');

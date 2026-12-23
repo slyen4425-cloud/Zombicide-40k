@@ -1,0 +1,134 @@
+"""Verified candidate for the existing publisher; no runtime activation."""
+import argparse, hashlib, io, json, pathlib, urllib.request, zipfile, copy
+from PIL import Image
+def sha(x): return hashlib.sha256(x).hexdigest()
+def verify(raw,item):
+    assert len(raw)==item["bytes"] and sha(raw)==item["sha256"], item
+def read_member(archive,member):
+    """`a.zip!b.webp` reads b.webp from the ZIP a.zip nested in the source ZIP."""
+    *outer,last=member.split("!")
+    for part in outer: archive=zipfile.ZipFile(io.BytesIO(archive.read(part)))
+    return archive.read(last)
+def sheet_frames(im,item):
+    """A master sprite sheet (PNG, row-major grid) becomes square frames: each
+    cell is centred, never cropped or resized, on a transparent square."""
+    cols,rows=item["sheetGrid"]; w,h=item["sheetFrameSize"]; size=item["frameSize"]
+    assert list(im.size)==item["sourceSize"]==[cols*w,rows*h] and item["frames"]<=cols*rows
+    assert size>=max(w,h)
+    sheet=im.convert("RGBA"); frames=[]
+    for n in range(item["frames"]):
+        r,c=divmod(n,cols)
+        cell=sheet.crop((c*w,r*h,c*w+w,r*h+h))
+        assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
+        square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
+    return frames
+NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight"))}
+def prepare(pin,catalog,out,verify_existing=False):
+    out.mkdir(parents=True,exist_ok=False)
+    sources={}
+    for s in pin["sources"]:
+        with urllib.request.urlopen(s["url"],timeout=120) as r: raw=r.read(s["bytes"]+1)
+        verify(raw,s)
+        sources[s["name"]]=zipfile.ZipFile(io.BytesIO(raw)) if s["name"].endswith(".zip") else raw
+    candidate=copy.deepcopy(catalog)
+    byid={a["id"]:a for a in candidate["assets"]}
+    old={a["id"]:a for a in catalog["assets"]}
+    assert len(byid)==len(candidate["assets"])
+    report=[]
+    for item in pin["media"]:
+        source=sources[item["archive"]]
+        raw=read_member(source,item["member"]) if item["member"] else source
+        verify(raw,item)
+        mode=item["transport"]; role=item["role"]; view=item["view"]
+        with Image.open(io.BytesIO(raw)) as im:
+            if mode=="sheet":
+                frames=sheet_frames(im,item); durations=[item["frameMs"]]*len(frames)
+            else:
+                assert getattr(im,"n_frames",1)==item["frames"]
+                if "sourceSize" in item: assert list(im.size)==item["sourceSize"]
+                frames=[]; durations=[]
+                for n in range(item["frames"]):
+                    im.seek(n); im.load()
+                    f=im.convert("RGBA")
+                    assert f.getchannel("A").getbbox() and f.getchannel("A").getextrema()[0]<255
+                    frames.append(f); durations.append(im.info.get("duration"))
+            if item.get("frameMs"): assert all(t==item["frameMs"] for t in durations)
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
+        dest=out/"assets/library"/rel
+        dest.parent.mkdir(parents=True,exist_ok=True)
+        assert not dest.exists()
+        if mode=="native":
+            dest.write_bytes(raw)
+            resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
+        elif mode=="sheet":
+            # Same consumer contract as "native": one animated WebP, square frame.
+            frames[0].save(dest,format="WEBP",save_all=True,append_images=frames[1:],duration=item["frameMs"],loop=0,lossless=True,method=4,exact=False)
+            resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
+        elif mode=="strip":
+            size=item["frameSize"]; assert size*len(frames)<=16383
+            image=Image.new("RGBA",(size*len(frames),size))
+            for n,f in enumerate(frames):
+                if f.size!=(size,size):
+                    if f.width!=f.height:
+                        # Non-square source (e.g. 768x512): fit without distortion, centred on a transparent square.
+                        ratio=min(size/f.width,size/f.height)
+                        g=f.resize((max(1,round(f.width*ratio)),max(1,round(f.height*ratio))),Image.Resampling.LANCZOS)
+                        canvas=Image.new("RGBA",(size,size)); canvas.paste(g,((size-g.width)//2,(size-g.height)//2)); f=canvas
+                    else: f=f.resize((size,size),Image.Resampling.LANCZOS)
+                image.paste(f,(n*size,0))
+            image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
+            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":"loop" if role in ("movement","flight") else "hold-last" if role=="ko" else "once"}
+        else:
+            image=frames[0]
+            if mode=="model":
+                image.thumbnail((480,480),Image.Resampling.LANCZOS)
+                square=Image.new("RGBA",(512,512)); square.paste(image,((512-image.width)//2,(512-image.height)//2)); image=square
+            assert image.size==(512,512)
+            image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
+            resource={"file":rel,"mime":"image/webp"}
+        with Image.open(dest) as check:
+            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else (item["frameSize"],item["frameSize"]) if mode=="sheet" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
+            assert getattr(check,"n_frames",1)==(item["frames"] if mode in ("native","sheet") else 1)
+        if item["activate"]:
+            if item["id"] not in byid:
+                assert not verify_existing and (role=="ko" or (item["creature"]=="voltige" and role in ("attack","movement")) or role in NEW_ANIMATED_CREATURES.get(item["creature"],(None,()))[1])
+                row={"id":item["id"],"label":"","assetType":"sprite","mediaType":"image","category":"creature","tags":["capture","creature",item["creature"],role,"animated",view],"source":{},"resource":{},"compatibility":{"uses":["combat","capture"]}}
+                candidate["assets"].append(row)
+                byid[item["id"]]=row
+                candidate["counts"]["assets"]+=1
+                candidate["counts"]["sprites"]+=1
+            row=byid[item["id"]]
+            if verify_existing:
+                assert row["resource"]==resource, "Canonical resource differs: "+item["id"]
+            else:
+                assert row["resource"].get("file")!=rel
+            row["resource"]=resource
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1"}[item["creature"]])+" — "+role+" "+view
+            row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
+            row.pop("validationSource",None)
+        proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}
+        report.append(proof)
+        print(json.dumps(proof,ensure_ascii=False),flush=True)
+    changed={x["id"] for x in report if x["activeCandidate"]}
+    assert set(old)<=set(byid)
+    assert set(byid)-set(old)<=changed
+    assert all(byid[k]==old[k] for k in byid.keys()-changed)
+    if verify_existing:
+        assert all(byid[k]==old[k] for k in changed), "Canonical catalog metadata differs"
+    else:
+        assert all(k not in old or byid[k]!=old[k] for k in changed)
+    assert len(changed)==sum(x["activeCandidate"] for x in report)
+    paths={a["resource"].get("file") for a in candidate["assets"]}
+    if not verify_existing:
+        assert all(x["previousFile"] not in paths for x in report if x["activeCandidate"] and x["previousFile"] is not None)
+    (out/"candidate-catalog.json").write_text(json.dumps(candidate,ensure_ascii=False,indent=2)+"\n")
+    (out/"media-proof.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n")
+    print("CANDIDATE_VERIFIED",len(changed),"stable-ID replacements;",len(report)-len(changed),"not activated")
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("--pin",type=pathlib.Path,required=True)
+    p.add_argument("--catalog",type=pathlib.Path,required=True)
+    p.add_argument("--out",type=pathlib.Path,required=True)
+    p.add_argument("--verify-existing",action="store_true")
+    a=p.parse_args()
+    prepare(json.loads(a.pin.read_text()),json.loads(a.catalog.read_text()),a.out,a.verify_existing)

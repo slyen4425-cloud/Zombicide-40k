@@ -1,0 +1,39 @@
+{
+  "schema": "gensrpg-capture-v2-pages-source-pin-v1",
+  "repository": "slyen4425-cloud/Zombicide-40k",
+  "sha": "a8a83124e47475863e6b6602cde46f996702d096",
+  "publicPath": "/preview/capture-v2-pr225/",
+  "officialVisuals": {
+    "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
+    "ref": "global-assets",
+    "sha": "0b798cdd7c7b26246cb2e79acacca7a828c173f1",
+    "certifiedCiRun": 50470858832
+  },
+  "releaseMediaPacks": [
+    {
+      "id": "veldra-animations-v2",
+      "sha256": "1f81e66f015fb1ad1bc7d3d42da60b2a41262bd8e4e3f72c43b5add67b7be4ee",
+      "assetId": 880604331,
+      "idlePlayerReplacement": {
+        "assetId": 894047973,
+        "sha256": "ac93b2b24114c43704de2a9c3fbc5ca52e67f5ab0a7de0c1f70fe7e843035b06"
+      }
+    },
+    {
+      "id": "dracendre-moussados-v2",
+      "sha256": "b4c65317e0379212628e765829d4594799a70ca7ea2dffa04c1e540ed6503eca"
+    },
+    {
+      "id": "voltige-v3",
+      "sha256": "56805259aad47d5b769c4a6813a2fbccba999af9535f21b65690aaf1952c46a6"
+    },
+    {
+      "id": "polocendre-v8-512",
+      "sha256": "f681fadb0abd57403ae3d92ae5184da615e9ab08ca0dd95fa672d7a418b20fc6"
+    },
+    {
+      "id": "manteor-v1",
+      "sha256": "d80abedbf23ae230d1917832277101fb650df7fcdba120a9cc195f2762eb8b5e"
+    }
+  ]
+}

@@ -27,6 +27,7 @@ small{display:block;margin-top:10px;opacity:.7}
     '<script src="assets/dungeon/dungeon-world-runtime-167823.js?v=167838"><\/script>',
     '<script src="assets/dungeon/dungeon-zone-content-167824.js?v=167824"><\/script>',
     '<script src="assets/dungeon/dungeon-authored-runtime-167839.js?v=167840"><\/script>',
+    '<script src="assets/dungeon/dungeon-world-session-bridge-167832.js?v=167839"><\/script>',
     '<script src="assets/dungeon/dungeon-authored-cache-visual-167852.js?v=167875"><\/script>',
     '<script src="assets/dungeon/dungeon-source-render-stability-167877.js?v=167877"><\/script>',
     '<script src="assets/dungeon/dungeon-equipment-ui.js"><\/script>',
@@ -68,38 +69,28 @@ small{display:block;margin-top:10px;opacity:.7}
       return {base,index:new URL('index.html',base).href,external:false};
     };
     const source=resolveSource();
-    // Only this external GitHub SHA preview needs alternate public transport.
-    // Read the SINGLE canonical Lab pins from the same immutable GenSrpg commit;
-    // never select moving branches, gh-pages or duplicate upstream assets.
-    let nativePreviewRoots=null;
-    if(source.external){
-      const pinUrl=new URL('assets/gensrpg/capture-v2/source-pins-v1.json',source.base);
-      const pins=await fetch(pinUrl.href,{cache:'no-store'}).then(r=>{
-        if(!r.ok)throw new Error('Sources officielles '+r.status);
-        return r.json();
-      });
-      const canonical={
-        combat:'slyen4425-cloud/GenSrpg_labo_combat_dynamique',
-        exploration:'slyen4425-cloud/laboratoire_dynamique_exploration-'
-      };
-      const roots={};
-      for(const [key,repository] of Object.entries(canonical)){
-        const owner=pins[key];
-        if(owner?.repository!==repository||owner.ref!=='main'||!/^[a-f0-9]{40}$/.test(owner.sha))
-          throw new Error('Version officielle '+key+' invalide pour la preview');
-        roots[key]='https://raw.githack.com/'+repository+'/'+owner.sha+'/';
-      }
-      // The original Lab pages themselves run inside their own cross-origin
-      // iframe; this is a limited preview, not a claim of gameplay integration.
-      nativePreviewRoots=Object.freeze(roots);
-    }
     let html=await fetch(source.index,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('index '+r.status);return r.text()});
     const perf='<script src="assets/gensrpg/gens-mobile-combat-performance-16781022.js"><\/script>';
     const finalShell='<script src="assets/gensrpg/shell/module-launch-final-authority-v1.js"><\/script>';
     html=html.split(perf).join('');
     html=html.split(finalShell).join('');
     const base=source.base;
-    html=html.replace(/<head([^>]*)>/i,(m,a)=>`<head${a}><base href="${base}">${previewGuard}`);
+    // Preload the exact external script graph in parallel, without executing
+    // it or changing its canonical execution order. On a cold external
+    // preview this avoids a separate network round trip for every parser-
+    // inserted and auxiliary script. The local Pages path stays unchanged.
+    let preloads='';
+    if(source.external){
+      const parsed=new DOMParser().parseFromString(html,'text/html');
+      const paths=[...parsed.querySelectorAll('script[src]')].map(s=>s.getAttribute('src'));
+      for(const tag of tags){
+        const match=tag.match(/src="([^"]+)"/);
+        if(match)paths.push(match[1]);
+      }
+      const urls=new Set(paths.map(path=>new URL(path,base)).filter(url=>url.origin===new URL(base).origin).map(url=>url.href));
+      preloads=[...urls].map(url=>'<link rel="preload" as="script" href="'+url.replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">').join('');
+    }
+    html=html.replace(/<head([^>]*)>/i,(m,a)=>`<head${a}><base href="${base}">${previewGuard}${preloads}`);
     if(!/<\/body>/i.test(html))throw new Error('</body> absent');
     // Preview-only readiness gate: prevent a game switch/reload from cancelling
     // the external auxiliary script graph before it is fully installed.
@@ -116,19 +107,11 @@ small{display:block;margin-top:10px;opacity:.7}
       await new Promise(resolve=>document.addEventListener("DOMContentLoaded",resolve,{once:true}));
     }
     if(source.external){
-      // document.open() replaces the DOM; expose the single validated native
-      // transport on Window AFTER document.close(), before enabling interactions.
-      // External HTML-preview turns in-document scripts into inert text/htmlpreview.
-      // Set the preview flag from the executable transport controller itself.
-      window.__GENSRPG_PREVIEW__=true;
-      window.GensCaptureV2PreviewTransportV1=nativePreviewRoots;
-      // Request all files together. Dynamic classic scripts with async=false
-      // still execute in insertion order, even when a later response arrives first.
-      await Promise.all(tags.map(tag=>{
+      for(const tag of tags){
         const match=tag.match(/src="([^"]+)"/);
         if(!match)throw new Error("Script de preview invalide");
         const src=new URL(match[1],source.base).href;
-        return new Promise((resolve,reject)=>{
+        await new Promise((resolve,reject)=>{
           const script=document.createElement("script");
           script.src=src;
           script.async=false;
@@ -137,7 +120,7 @@ small{display:block;margin-top:10px;opacity:.7}
           script.onerror=()=>reject(new Error("Script de preview inaccessible : "+match[1]));
           document.body.appendChild(script);
         });
-      }));
+      }
     }
     document.documentElement.dataset.gensrpgPreviewReady="1";
     document.getElementById("gensrpgPreviewLoadGate")?.remove();

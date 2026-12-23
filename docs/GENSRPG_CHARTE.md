@@ -31,6 +31,29 @@ Décision auteur du 18 décembre 2026 : ce mécanisme, déjà en service pour le
 5. **Pourquoi pas de lien direct** : le navigateur refuse la lecture des pixels d'une URL de Release (CORS). Le jeu charge donc le fichier matérialisé sur le site, jamais l'URL de la Release. Les IDs de catalogue restent stables ; un nouveau pack remplace ou ajoute des IDs sans toucher aux anciens.
 6. **Avant la Release** : un média de créature doit avoir été validé par l'auteur (aperçus face et dos, première image conforme au maître approuvé) selon la charte Monster Capture des modèles, animations et icônes.
 
+## RÈGLE 0 QUATER — Site médias `gensrpg-media` (23 décembre 2026)
+
+**Décision auteur : les médias Capture sont publiés sur un second site GitHub Pages, pour ne plus alléger à chaque nouvelle créature.**
+
+### Qui publie quoi
+- Site principal `slyen4425-cloud.github.io/Zombicide-40k/` : code, éditeurs, catalogue officiel. Budget inchangé : **900 Mio**, mesuré après le retrait des médias.
+- Site médias `slyen4425-cloud.github.io/gensrpg-media/` : la bibliothèque `capture-assets/assets/library` (créatures, effets, décors de combat). Même origine que la PWA : pas de blocage CORS, et le service worker met ces fichiers en cache comme avant.
+- Le dépôt `gensrpg-media` ne contient que son workflow et `source.json` (`hubSha`). Aucun média dans Git : la source reste les Releases et la branche `global-assets`.
+- `tools/media_site.v1.json` active la bascule. `tools/split_media_site.mjs`, dernière étape avant l'envoi, ne retire les médias que si le site médias sert **les mêmes octets** (SHA-256), puis redirige les adresses. Sinon la CI échoue et rien n'est publié.
+
+### Ajouter un pack ou un média (ordre obligatoire)
+1. Hub, sur une branche : pin `release-packs/<pack>.json` et pins habituels (Combat, catalogue), comme avant.
+2. `gensrpg-media`, sur une branche : `source.json` reçoit le SHA du commit Hub poussé à l'étape 1. PR, CI verte, fusion, puis vérifier que le site médias est republié.
+3. Hub : PR (relancer sa CI si elle a tourné avant l'étape 2), fusion, vérification HTTPS.
+
+Cela vaut aussi pour tout changement du SHA `global-assets` qui ajoute ou modifie un fichier.
+
+### Limite et site plein
+- GitHub limite un site Pages à **1 Go** (et environ 100 Go de trafic par mois). La construction du site médias s'arrête à **900 Mio**.
+- Au 23 décembre 2026 : environ 590 Mio occupés, soit de la place pour environ 10 à 20 créatures animées.
+- Quand il est plein : l'auteur crée un dépôt public `gensrpg-media-2`, active Pages (Source : GitHub Actions) et donne l'accès à Claude. Puis étendre `tools/media_site.v1.json`, `split_media_site.mjs` et `build_media_site.mjs` pour répartir les créatures entre les deux sites (**ce code n'existe pas encore**, un seul site est géré aujourd'hui). Ne jamais relever un budget sans accord de l'auteur.
+
+
 ## RÈGLE 0 — CRITIQUE : publication unique et sans bibliothèque recopiée (5 novembre 2026)
 
 **Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.

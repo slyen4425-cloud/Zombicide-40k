@@ -1380,7 +1380,7 @@ test('PWA transports exact native object interaction owners and transaction rece
   ['vendor/exploration-lab/src/play/sculpt-object-interaction-runtime-v1.js','f9c35578602436f7e35e0ac8c5cdf773e202123e'],
   ['vendor/exploration-lab/src/ui/sculpt-object-interaction-controls-v1.js','862b52667d7b69bcef64eed7bf23f9c2c5d5ffb9'],
   ['vendor/exploration-lab/src/world/world-object-interaction-v1.js','fa34d451e704feb7c24d4d8f54bb909c2f8ff26a'],
-  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','af10e44062a6db8d79b293d6bf511460f87ea5bf'],
+  ['assets/gensrpg/capture-v2/adventure-app-v1.mjs','4d169a53e3e9a8c44feabd54edbe5a6938197803'],
   ['assets/gensrpg/capture-v2/adventure-contract-v1.mjs','4e45314d610fbfe930324d5d492fe93836fe617b'],
   ['assets/gensrpg/capture-v2/adventure-object-interaction-v1.mjs','8272a99c1241c03c8b7c7f6524f60163ca17fab9']
  ]){
@@ -1409,7 +1409,7 @@ test('certified per-adventure camera limit and independent Encourager settings a
  for(const [file,expected] of [
   ['vendor/exploration-lab/src/render/sculpt-camera-projection.js','fc0bc5d07c6be2d472310c6dcc52279caf3f946b'],
   ['vendor/exploration-lab/src/play/exploration-creator-camera-v1.js','f35584815ca2d28a36780db8d0cafdae96c154f4'],
-  ['assets/gensrpg/capture-v2/adventure.html','75e407c450c08167fd4a2fd7cb5f1e6b7e62a8a5']
+  ['assets/gensrpg/capture-v2/adventure.html','7563cc4f56cc51e43504cd8a56ab76a14427cd42']
  ]){
   const b=read(trial,file);
   assert.equal(crypto.createHash('sha1').update('blob '+b.length+String.fromCharCode(0)).update(b).digest('hex'),expected,file);

@@ -22,7 +22,7 @@ def sheet_frames(im,item):
         assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
         square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
     return frames
-GOLEM_ROLES=("model","icon","idle","movement","attack","ko")
+GOLEM_ROLES=("model","icon","idle","movement","attack","special-attack","ko")
 NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight")),
     "gravok":("release-v1",GOLEM_ROLES),"astrolithe":("release-v1",GOLEM_ROLES),"fonderak":("release-v1",GOLEM_ROLES)}
 def prepare(pin,catalog,out,verify_existing=False):
@@ -110,7 +110,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             else:
                 assert row["resource"].get("file")!=rel
             row["resource"]=resource
-            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1","gravok":"Gravok V1","astrolithe":"Astrolithe V1","fonderak":"Fonderak V1"}[item["creature"]])+" — "+role+" "+view
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1","gravok":"Gravok V1","astrolithe":"Astrolithe V1","fonderak":"Fonderak V1"}[item["creature"]])+" — "+{"special-attack":"attaque spéciale"}.get(role,role)+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
             row.pop("validationSource",None)
         proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}

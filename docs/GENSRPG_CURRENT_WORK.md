@@ -1669,3 +1669,5 @@ Exploration #626 certifiée main `ce8aa43fd5bb1f4fea5658e2c0ffad1cf08cf11b` : CI
 2026-12-23 — Publication Capture : tutoriel du joueur, désactivé par défaut, avec interrupteur dans le menu de l'aventure (Exploration 6dcfd836 #727, source c1368b3a).
 
 2026-12-23 — Publication Capture : créatures qui ne deviennent plus énormes entre deux animations (Combat 9d20426c #518, source fae87224).
+
+2026-12-23 — Publication Capture : guide du créateur pas à pas, à la demande (source 2851e84a ; Combat et Exploration inchangés).

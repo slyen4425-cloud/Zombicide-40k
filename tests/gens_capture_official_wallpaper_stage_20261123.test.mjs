@@ -65,3 +65,13 @@ test('staged creator and launch screens use one official catalogue without repla
  assert.match(css,/\[data-view="home"\]\[data-menu="universes"\]\{\s*background:radial-gradient/);
  // The original and all three new artworks are still byte-identical in the site.
 });
+test('the release shows the large illustrations as lighter WebP copies',()=>{
+ for(const stem of [...expected.map(([name])=>name.replace('.png','')),'file_0000000089ec81f4a7bdfd03220f487c']){
+  const light=readFileSync(resolve(site,relative,stem+'.webp'));
+  assert.equal(light.subarray(8,12).toString(),'WEBP',stem);
+  assert.ok(light.length<readFileSync(resolve(site,relative,stem+'.png')).length/3,stem);
+ }
+ const css=readFileSync(resolve(root,'adventure-style-v1.css'),'utf8')+readFileSync(resolve(root,'shell-style-v1.css'),'utf8');
+ assert.doesNotMatch(css,/combat-lab\/assets\/library\/capture\/[a-z0-9_]+\.png/);
+ assert.match(readFileSync(resolve(root,'shell-official-art-v1.mjs'),'utf8'),/art\.file\.replace\('\.png','\.webp'\)/);
+});

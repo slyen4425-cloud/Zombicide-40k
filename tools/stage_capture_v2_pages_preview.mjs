@@ -11,6 +11,7 @@ import {assertOfficialMainHistoryPin} from './verify_official_main_pin.mjs';
 import {stageOfficialCaptureEncounterBridge} from './stage_capture_v2_encounter_bridge.mjs';
 import {excludeCaptureAuthorArchives} from './exclude_capture_author_archives.mjs';
 import {releasePreviewPwaForCommit,enableAutomaticPreviewActivation} from './capture_v2_pwa_release.mjs';
+import {lightenCaptureWallpapers} from './lighten_capture_wallpapers.mjs';
 
 const [sourceArg,combatArg,explorationArg,siteArg,visualsArg]=process.argv.slice(2);
 if(!sourceArg||!combatArg||!explorationArg||!siteArg||!visualsArg)
@@ -673,6 +674,8 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
  releasedSouthBlob=expected;
  southRendererOriginSha=sourcePin.exploration.sha;
 }else throw Error('Unreviewed Exploration renderer version; certification required');
+// After every certified byte check: show the four large illustrations as WebP.
+lightenCaptureWallpapers(trial);
 // Single release-only archive exclusion, with exact source hashes and byte accounting.
 const excludedAuthorArchiveBytes=excludeCaptureAuthorArchives({trial,combat});
 const provenance={

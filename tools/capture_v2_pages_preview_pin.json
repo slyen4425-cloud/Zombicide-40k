@@ -6,8 +6,8 @@
   "officialVisuals": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "global-assets",
-    "sha": "089ad3255e6902ed54e9c76f388b9382c47dc9ee",
-    "certifiedCiRun": 51356272846
+    "sha": "761ded88a4a5e199fe18e846b556b8b229a3e2be",
+    "certifiedCiRun": 51626616276
   },
   "releaseMediaPacks": [
     {
@@ -38,6 +38,10 @@
     {
       "id": "golems-v1",
       "sha256": "a75fa3c95ff3e5e1d1a6b5b4ac32fd4b3b07af73582e8a461a9dc078ecb31eee"
+    },
+    {
+      "id": "ephemus-v1",
+      "sha256": "b8e06ee69f77efb0f8b0c5d337d29e552739d4e3445d7580d9982f1eaec732c0"
     }
   ]
 }

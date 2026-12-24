@@ -520,6 +520,8 @@ jobs:
         run: |
           node --test tests/gens_public_menu_capture_only_20261205.test.cjs
           node tools/stage_genesis_public_menu.cjs _site/index.html
+          node --test tests/gensrpg_audio_volume_20261224.test.mjs
+          node tools/stage_audio_volume.mjs _site
 
       - name: Stage isolated native preview under the existing Pages owner
         run: |

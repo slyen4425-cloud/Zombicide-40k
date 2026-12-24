@@ -1482,8 +1482,8 @@ test('PWA ships the four combined Exploration corrections byte-identically from 
  }
  const manifestText=read(trial,owner+'src/core/sculpt-native-contact-library-v1.js').toString('utf8');
  const manifest=JSON.parse(manifestText.slice(manifestText.indexOf(' = ')+3).trim().replace(/;$/,''));
- assert.equal(manifest.eligible,314);
- assert.equal(Object.keys(manifest.profiles).length,314);
+ assert.equal(manifest.eligible,327);
+ assert.equal(Object.keys(manifest.profiles).length,327);
  assert.deepEqual(manifest.fallback,[]);
 });
 

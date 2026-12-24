@@ -63,6 +63,10 @@ Cela vaut aussi pour tout changement du SHA `global-assets` qui ajoute ou modifi
 - Un choix parmi plusieurs comportements = une liste déroulante, pas un nouveau bloc.
 - Vérifier le rendu sur téléphone paysage et sur PC avant de livrer.
 
+## RÈGLE 0 SEXIES — La 3D ne dénature pas le style graphique (24 décembre 2026)
+
+**Décision auteur.** Le style dessiné est ce qui place GenSrpG au-dessus des autres jeux du genre. Toute vue 3D (carte, objets, sols, plus tard combat) le conserve : volumes peints avec les dessins d’origine, contours et bords irréguliers, jamais de formes lisses, cubiques ou en couleurs unies. Dans le doute, l’objet garde son image. Détail : `docs/LAB_CHARTE.md` 6.11 bis du labo Exploration.
+
 ## RÈGLE 0 — CRITIQUE : publication unique et sans bibliothèque recopiée (5 novembre 2026)
 
 **Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.

@@ -24,6 +24,7 @@ def sheet_frames(im,item):
     return frames
 GOLEM_ROLES=("model","icon","idle","movement","attack","special-attack","ko")
 NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight")),
+    "ephemus":("release-v1",("idle","movement","attack")),
     "gravok":("release-v1",GOLEM_ROLES),"astrolithe":("release-v1",GOLEM_ROLES),"fonderak":("release-v1",GOLEM_ROLES)}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
@@ -43,7 +44,15 @@ def prepare(pin,catalog,out,verify_existing=False):
         verify(raw,item)
         mode=item["transport"]; role=item["role"]; view=item["view"]
         with Image.open(io.BytesIO(raw)) as im:
-            if mode=="sheet":
+            if mode=="ready-strip":
+                # The Release already holds the finished strip: one row of square frames.
+                size=item["frameSize"]; count=item["frames"]
+                assert getattr(im,"n_frames",1)==1 and list(im.size)==item["sourceSize"]==[size*count,size]
+                sheet=im.convert("RGBA")
+                for n in range(count):
+                    alpha=sheet.crop((n*size,0,n*size+size,size)).getchannel("A")
+                    assert alpha.getbbox() and alpha.getextrema()[0]<255
+            elif mode=="sheet":
                 frames=sheet_frames(im,item); durations=[item["frameMs"]]*len(frames)
             else:
                 assert getattr(im,"n_frames",1)==item["frames"]
@@ -57,7 +66,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             # KO holds its last drawing longer; animated exports alternate 62/63 ms.
             timed=durations[:-1] if role=="ko" else durations
             if item.get("frameMs"): assert all(abs(t-item["frameMs"])<=1 for t in timed)
-        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode=="strip" else "")+".webp"
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","ephemus":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/"}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode in ("strip","ready-strip") else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()
@@ -68,6 +77,9 @@ def prepare(pin,catalog,out,verify_existing=False):
             # Same consumer contract as "native": one animated WebP, square frame.
             frames[0].save(dest,format="WEBP",save_all=True,append_images=frames[1:],duration=item["frameMs"],loop=0,lossless=True,method=4,exact=False)
             resource={"file":rel,"format":"animated-image","mime":"image/webp","frameCount":1,"playbackMode":"once" if role in ("ko","attack") else "loop"}
+        elif mode=="ready-strip":
+            dest.write_bytes(raw)
+            resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":item["frames"],"frameMs":item["frameMs"],"playbackMode":"loop" if role=="movement" else "once"}
         elif mode=="strip":
             size=item["frameSize"]; assert size*len(frames)<=16383
             image=Image.new("RGBA",(size*len(frames),size))
@@ -91,7 +103,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             image.save(dest,format="WEBP",lossless=True,method=4,exact=True)
             resource={"file":rel,"mime":"image/webp"}
         with Image.open(dest) as check:
-            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else (item["frameSize"],item["frameSize"]) if mode=="sheet" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
+            assert check.size==((item["frameSize"]*item["frames"],item["frameSize"]) if mode=="strip" else tuple(item["sourceSize"]) if mode=="ready-strip" else (item["frameSize"],item["frameSize"]) if mode=="sheet" else tuple(item.get("sourceSize",(512,512))) if mode=="native" else (512,512))
             assert getattr(check,"n_frames",1)==(item["frames"] if mode in ("native","sheet") else 1)
         if item["activate"]:
             if item["id"] not in byid:
@@ -110,7 +122,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             else:
                 assert row["resource"].get("file")!=rel
             row["resource"]=resource
-            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1","gravok":"Gravok V1","astrolithe":"Astrolithe V1","fonderak":"Fonderak V1"}[item["creature"]])+" — "+{"special-attack":"attaque spéciale"}.get(role,role)+" "+view
+            row["label"]=({"braisombre":"Dracendre V2","golem-moussu":"Moussados V2","voltige":"Voltige V3","cheval-de-feu":"Polocendre V8","manteor":"Manteor V1","gravok":"Gravok V1","ephemus":"Ephemus V1","astrolithe":"Astrolithe V1","fonderak":"Fonderak V1"}[item["creature"]])+" — "+{"special-attack":"attaque spéciale"}.get(role,role)+" "+view
             row["source"]={"scope":"pack","packId":"capture","author":"GenSrpG","license":"project-internal"}
             row.pop("validationSource",None)
         proof={"id":item["id"],"activeCandidate":item["activate"],"sourceSha256":item["sha256"],"resource":resource,"sha256":sha(dest.read_bytes()),"bytes":dest.stat().st_size,"previousFile":old.get(item["id"],{}).get("resource",{}).get("file")}

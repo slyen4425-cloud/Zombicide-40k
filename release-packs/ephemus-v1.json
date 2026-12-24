@@ -1,0 +1,173 @@
+{
+  "schema": "gensrpg-release-media-replacements-v1",
+  "sources": [
+    {
+      "name": "ephemus_face_idle.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438808,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_face_idle.webp",
+      "bytes": 870770,
+      "sha256": "eed4366b7f58094da024357d06fa80935776f41c9f5f8b465c1949728b071504"
+    },
+    {
+      "name": "ephemus_face_marche.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438673,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_face_marche.webp",
+      "bytes": 656930,
+      "sha256": "061c3b07655fcb7585312899bfdc4f9424f3f39199d803a6e8b266a10a841dc8"
+    },
+    {
+      "name": "ephemus_face_attaque.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438605,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_face_attaque.webp",
+      "bytes": 786012,
+      "sha256": "3200e24f0407599139301ee9a5d5aa026fe461412793db9499cb958e0b7074de"
+    },
+    {
+      "name": "ephemus_dos_idle.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438738,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_dos_idle.webp",
+      "bytes": 738654,
+      "sha256": "c596d2aedb1371b45e8160e006c892a5f73b9e487fd2373a20cdbb0dc9028e3a"
+    },
+    {
+      "name": "ephemus_dos_marche.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438633,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_dos_marche.webp",
+      "bytes": 561552,
+      "sha256": "d186a89d973db2ef96247135b4d5b523be43409e407bbf92fe8f8fea2e43890f"
+    },
+    {
+      "name": "ephemus_dos_attaque.webp",
+      "tag": "Ephemus_animations",
+      "releaseId": 496322115,
+      "assetId": 935438503,
+      "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/Ephemus_animations/ephemus_dos_attaque.webp",
+      "bytes": 666948,
+      "sha256": "3209b2c5da70d214be8e2081ac4bce498aa963cfb0111f6109aa01606a706768"
+    }
+  ],
+  "media": [
+    {
+      "creature": "ephemus",
+      "role": "idle",
+      "view": "opponent",
+      "id": "pack:capture:creature-ephemus-idle-opponent-gif-v1",
+      "archive": "ephemus_face_idle.webp",
+      "member": "",
+      "bytes": 870770,
+      "sha256": "eed4366b7f58094da024357d06fa80935776f41c9f5f8b465c1949728b071504",
+      "frames": 12,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "activate": true,
+      "frameSize": 512
+    },
+    {
+      "creature": "ephemus",
+      "role": "movement",
+      "view": "opponent",
+      "id": "pack:capture:creature-ephemus-movement-opponent-v1",
+      "archive": "ephemus_face_marche.webp",
+      "member": "",
+      "bytes": 656930,
+      "sha256": "061c3b07655fcb7585312899bfdc4f9424f3f39199d803a6e8b266a10a841dc8",
+      "frames": 12,
+      "sourceSize": [
+        6144,
+        512
+      ],
+      "transport": "ready-strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 83
+    },
+    {
+      "creature": "ephemus",
+      "role": "attack",
+      "view": "opponent",
+      "id": "pack:capture:creature-ephemus-attack-opponent-v1",
+      "archive": "ephemus_face_attaque.webp",
+      "member": "",
+      "bytes": 786012,
+      "sha256": "3200e24f0407599139301ee9a5d5aa026fe461412793db9499cb958e0b7074de",
+      "frames": 12,
+      "sourceSize": [
+        6144,
+        512
+      ],
+      "transport": "ready-strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 83
+    },
+    {
+      "creature": "ephemus",
+      "role": "idle",
+      "view": "player",
+      "id": "pack:capture:creature-ephemus-idle-player-gif-v1",
+      "archive": "ephemus_dos_idle.webp",
+      "member": "",
+      "bytes": 738654,
+      "sha256": "c596d2aedb1371b45e8160e006c892a5f73b9e487fd2373a20cdbb0dc9028e3a",
+      "frames": 12,
+      "sourceSize": [
+        512,
+        512
+      ],
+      "transport": "native",
+      "activate": true,
+      "frameSize": 512
+    },
+    {
+      "creature": "ephemus",
+      "role": "movement",
+      "view": "player",
+      "id": "pack:capture:creature-ephemus-movement-player-v1",
+      "archive": "ephemus_dos_marche.webp",
+      "member": "",
+      "bytes": 561552,
+      "sha256": "d186a89d973db2ef96247135b4d5b523be43409e407bbf92fe8f8fea2e43890f",
+      "frames": 12,
+      "sourceSize": [
+        6144,
+        512
+      ],
+      "transport": "ready-strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 83
+    },
+    {
+      "creature": "ephemus",
+      "role": "attack",
+      "view": "player",
+      "id": "pack:capture:creature-ephemus-attack-player-v1",
+      "archive": "ephemus_dos_attaque.webp",
+      "member": "",
+      "bytes": 666948,
+      "sha256": "3209b2c5da70d214be8e2081ac4bce498aa963cfb0111f6109aa01606a706768",
+      "frames": 12,
+      "sourceSize": [
+        6144,
+        512
+      ],
+      "transport": "ready-strip",
+      "activate": true,
+      "frameSize": 512,
+      "frameMs": 83
+    }
+  ]
+}

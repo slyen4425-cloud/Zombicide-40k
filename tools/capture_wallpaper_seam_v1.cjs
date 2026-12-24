@@ -1,4 +1,5 @@
 'use strict';
+const {undoAudioSeam}=require('./audio_volume_seam_v1.cjs');
 // The ONE release-only seam that shows the large Monster InvoC illustrations as
 // WebP. It is exactly reversible, so release gates still certify the copied
 // Capture sources byte for byte against the approved candidate.
@@ -31,6 +32,11 @@ function lightenText(rel,text){
 // Files outside the seam are returned untouched (same Buffer).
 function certifiedView(rel,buffer){
   const key=rel.split('\\').join('/');
+  // The reversible volume seam is undone first, on the files that carry it.
+  if(buffer.includes('GenSrpgAudioVolume')||buffer.includes('data-gensrpg-audio-volume')){
+    const original=undoAudioSeam(buffer.toString('utf8'));
+    if(original!==buffer.toString('utf8'))buffer=Buffer.from(original,'utf8');
+  }
   if(!SEAM_FILES.includes(key))return buffer;
   let text=buffer.toString('utf8');
   for(const [from,to] of pairs(key))text=text.split(to).join(from);

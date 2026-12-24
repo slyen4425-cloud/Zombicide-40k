@@ -12,6 +12,7 @@ import {stageOfficialCaptureEncounterBridge} from './stage_capture_v2_encounter_
 import {excludeCaptureAuthorArchives} from './exclude_capture_author_archives.mjs';
 import {releasePreviewPwaForCommit,enableAutomaticPreviewActivation} from './capture_v2_pwa_release.mjs';
 import {lightenCaptureWallpapers} from './lighten_capture_wallpapers.mjs';
+import {stageCaptureAudioVolume} from './stage_audio_volume.mjs';
 
 const [sourceArg,combatArg,explorationArg,siteArg,visualsArg]=process.argv.slice(2);
 if(!sourceArg||!combatArg||!explorationArg||!siteArg||!visualsArg)
@@ -700,6 +701,8 @@ if(sourcePin.exploration.sha===legacyExplorationSha){
 lightenCaptureWallpapers(trial);
 // Single release-only archive exclusion, with exact source hashes and byte accounting.
 const excludedAuthorArchiveBytes=excludeCaptureAuthorArchives({trial,combat});
+// Player volume setting (Musique / Effets), before index hashes are recorded.
+stageCaptureAudioVolume(trial);
 const provenance={
   schema:'gensrpg-capture-v2-isolated-pages-preview-v1',
   excludedAuthorArchiveBytes,

@@ -32,8 +32,9 @@ function lightenText(rel,text){
 // Files outside the seam are returned untouched (same Buffer).
 function certifiedView(rel,buffer){
   const key=rel.split('\\').join('/');
-  // The reversible volume seam is undone first, on the files that carry it.
-  if(buffer.includes('GenSrpgAudioVolume')||buffer.includes('data-gensrpg-audio-volume')){
+  // The reversible volume seam is undone first, on the Lab modules only: the
+  // provenance hashes of index.html are those of the published bytes.
+  if(!key.endsWith('.html')&&buffer.includes('GenSrpgAudioVolume')){
     const original=undoAudioSeam(buffer.toString('utf8'));
     if(original!==buffer.toString('utf8'))buffer=Buffer.from(original,'utf8');
   }

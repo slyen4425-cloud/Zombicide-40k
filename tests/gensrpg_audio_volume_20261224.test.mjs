@@ -9,7 +9,7 @@ function load(stored){
   const store=new Map(stored?[['gensrpg.audio.volume.v1',stored]]:[]);
   const context={WeakRef,WeakMap,Set,localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
   context.globalThis=context;
-  vm.runInNewContext(fs.readFileSync(new URL('../'+seam.HELPER,import.meta.url),'utf8'),context);
+  vm.runInNewContext(fs.readFileSync(new URL('../tools/release_assets/audio-volume-v1.js',import.meta.url),'utf8'),context);
   return {api:context.GenSrpgAudioVolume,store};
 }
 class Media{#v=1;muted=false;get volume(){return this.#v}set volume(v){this.#v=v}

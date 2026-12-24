@@ -5,7 +5,8 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import seam from './audio_volume_seam_v1.cjs';
 
-const helperSource=path.join(path.dirname(fileURLToPath(import.meta.url)),'..',seam.HELPER);
+// Release-only source: it joins the site, not the archived runtime graph of assets/.
+const helperSource=path.join(path.dirname(fileURLToPath(import.meta.url)),'release_assets/audio-volume-v1.js');
 const edit=(file,change)=>fs.writeFileSync(file,change(fs.readFileSync(file,'utf8')));
 
 function installHelper(base){

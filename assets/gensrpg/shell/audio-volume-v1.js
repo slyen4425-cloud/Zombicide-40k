@@ -103,8 +103,8 @@ body.sculpt-play-mode:has(#play-menu-button:not([hidden])) #gsvButton{display:bl
 body:has(#gensCaptureV2Root[data-view="home"]:not([hidden])) #gsvButton{display:block;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px)}
 #gsvDialog{position:fixed;z-index:2147483001;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 24px));box-sizing:border-box;padding:14px;border:1px solid #89d6bd;border-radius:14px;background:#152d38;color:#f2fff6;font-family:system-ui,sans-serif;font-size:15px}
 #gsvDialog[hidden]{display:none}
-#gsvDialog header{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
-#gsvDialog header button{width:auto;min-height:36px;padding:4px 12px;margin:0}`;
+#gsvDialog .gsvHead{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}
+#gsvDialog .gsvHead button{width:auto;min-height:36px;padding:4px 12px;margin:0}`;
 
   // Deux accès : la fenêtre Options du Hub, et un bouton 🔊 sur le menu
   // Capture et pendant le jeu (à côté de « ☰ Menu »).
@@ -129,10 +129,10 @@ body:has(#gensCaptureV2Root[data-view="home"]:not([hidden])) #gsvButton{display:
     const dialog=doc.createElement("div");
     dialog.id="gsvDialog";dialog.hidden=true;
     dialog.setAttribute("role","dialog");dialog.setAttribute("aria-label","Volume du son");
-    const header=doc.createElement("header"),title=doc.createElement("strong"),close=doc.createElement("button");
+    const header=doc.createElement("div"),title=doc.createElement("strong"),close=doc.createElement("button");
     title.textContent="🔊 Son";close.type="button";close.textContent="✕";
     close.setAttribute("aria-label","Fermer");
-    header.append(title,close);
+    header.className="gsvHead";header.append(title,close);
     dialog.append(header,createPanel(doc));
     button.addEventListener("click",()=>{dialog.hidden=!dialog.hidden;});
     close.addEventListener("click",()=>{dialog.hidden=true;});

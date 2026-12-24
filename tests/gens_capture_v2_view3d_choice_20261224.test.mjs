@@ -26,12 +26,13 @@ test('the universe panel stays folded, loads its owner on demand and clears the 
  assert.ok(!group.open);assert.equal(loads,0);
  group.open=true;await group.fire('toggle');await group.fire('toggle');
  assert.equal(loads,1);
- const [engine,trees]=group.children.slice(2).map(line=>line.children[0]);
+ const [engine,trees,hidden]=group.children.slice(2).map(line=>line.children[0]);
  assert.equal(engine.value,'');assert.equal(group.children[3].style.display,'none');
  engine.value='3d';trees.value='3d';engine.fire('change');
- assert.deepEqual(saved,{id:'unv_a',engine:'3d',vegetation:'3d'});
+ assert.deepEqual(saved,{id:'unv_a',engine:'3d',vegetation:'3d',seeThrough:true});
  assert.equal(group.children[3].style.display,'');
  assert.equal(rows.size,0,'the author sees the new default at once');
+ hidden.value='no';hidden.fire('change');assert.equal(saved.seeThrough,false);assert.equal(hidden.value,'no');
 });
 test('a universe pack keeps the default view, and has no such field without one',async()=>{
  const bridge={projects:{requireReady:()=>({name:'A'})},combat:{load:()=>({database:{}})},rulesFor:()=>({load:()=>null}),

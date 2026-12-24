@@ -20,21 +20,24 @@ export function renderCaptureViewDefaultV1({doc,storage,universe,report,load=()=
    const settings=await load();
    const engine=choice('Vue par défaut',[['','Selon chaque carte'],['2.5d','2.5D'],['3d','3D']]);
    const trees=choice('Arbres et plantes en 3D',[['images','Images'],['3d','3D']]);
+   const hidden=choice('Héros caché par le décor',[['','Visible en transparence'],['no','Caché']]);
    const show=value=>{
     engine.select.value=value?.engine??'';trees.select.value=value?.vegetation??'images';
     trees.line.style.display=value?.engine==='3d'?'':'none'; // the panel's flex labels ignore hidden
+    hidden.select.value=value?.seeThrough===false?'no':'';
    };
-   const save=()=>{
+   const save=event=>{
     try{
      show(settings.writeExplorationUniverseRenderV1(storage,universe,
-      {engine:engine.select.value,vegetation:trees.select.value}));
-     storage.removeItem(PLAYER_KEY); // or this device's own choice would hide it
-     report('Vue par défaut enregistrée pour cet univers.');
+      {engine:engine.select.value,vegetation:trees.select.value,
+       seeThrough:hidden.select.value!=='no'}));
+     if(event?.target!==hidden.select)storage.removeItem(PLAYER_KEY); // or this device's own choice would hide it
+     report('Réglage enregistré pour cet univers.');
     }catch(error){report('Vue non enregistrée : '+error.message,true);}
    };
-   engine.select.addEventListener('change',save);trees.select.addEventListener('change',save);
+   engine.select.addEventListener('change',save);trees.select.addEventListener('change',save);hidden.select.addEventListener('change',save);
    show(settings.readExplorationUniverseRenderV1(storage,universe));
-   group.append(engine.line,trees.line);
+   group.append(engine.line,trees.line,hidden.line);
   }catch(error){opened=false;report('Réglage de vue indisponible : '+error.message,true);}
  });
  return group;

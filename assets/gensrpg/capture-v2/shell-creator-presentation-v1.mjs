@@ -13,6 +13,7 @@ import {CAPTURE_OFFICIAL_BACKGROUND_ART_V1,captureOfficialArtByIdV1,
 
 import {projectCaptureUiThemeV1,readCaptureUiThemeV1,writeCaptureUiThemeV1,applyCaptureUiThemeV1,validateCaptureThemeMediaV1,captureThemeMediaKeyV1,createCaptureThemeMediaViewV1} from './capture-ui-theme-v1.mjs';
 import {renderCaptureUiThemeEditorV1} from './capture-ui-theme-editor-v1.mjs';
+import {renderCaptureViewDefaultV1} from './shell-view-default-v1.mjs';
 
 export const CAPTURE_SHELL_CREATOR_SETTINGS_PREFIX_V1=
  'gensrpg.capture.shell.creator.settings.v1:';
@@ -435,6 +436,7 @@ export function createCaptureShellCreatorV1({
   openArenas.type='button';
   openArenas.addEventListener('click',()=>root.GensCaptureV2?.open?.('arenas'));
   arenas.append(openArenas);container.append(arenas);
+  container.append(renderCaptureViewDefaultV1({doc,storage:root.localStorage,universe,report}));
   const themeUniverse=universe;
   const themeEditor=renderCaptureUiThemeEditorV1({doc,initial:readCaptureUiThemeV1(root.localStorage,themeUniverse),report,
    readMedia:id=>media?.getThemeMedia(themeUniverse,id),

@@ -44,7 +44,7 @@ export function referencedPersonalVisualsV1(...values){
  return [...ids].sort();
 }
 
-export async function exportUniversePackV1({bridge,universeId,personalLibrary,exportWorld,now=()=>new Date().toISOString()}={}){
+export async function exportUniversePackV1({bridge,universeId,personalLibrary,exportWorld,view3d=null,now=()=>new Date().toISOString()}={}){
  if(!bridge||typeof exportWorld!=='function')throw new TypeError('Propriétaires natifs requis pour l’export');
  const project=bridge.projects.requireReady(universeId);
  const combat=bridge.combat.load(universeId);
@@ -77,7 +77,8 @@ export async function exportUniversePackV1({bridge,universeId,personalLibrary,ex
   }
  }
  return JSON.stringify({kind:UNIVERSE_PACK_KIND_V1,version:1,name:project.name,
-  exportedAt:now(),combat:combat.database,rules,worlds,heroes,personalVisuals});
+  exportedAt:now(),combat:combat.database,rules,worlds,heroes,personalVisuals,
+  ...(view3d?{view3d}:{})}); // optional: older packs and default views have none
 }
 
 export function readUniversePackV1(text){
@@ -104,7 +105,7 @@ export function freeUniverseNameV1(name,taken){
  throw new Error('Trop d’univers portent déjà ce nom');
 }
 
-export async function importUniversePackV1({bridge,text,personalLibrary,importWorld,
+export async function importUniversePackV1({bridge,text,personalLibrary,importWorld,saveView3d,
  makeId=()=>crypto.randomUUID(),now=()=>new Date().toISOString()}={}){
  if(!bridge||typeof importWorld!=='function')throw new TypeError('Propriétaires natifs requis pour l’import');
  const pack=readUniversePackV1(text);
@@ -131,6 +132,7 @@ export async function importUniversePackV1({bridge,text,personalLibrary,importWo
  for(const record of heroes)
   await bridge.heroes.importRecord({record,toProjectId:id,confirmed:true,makeId,now:now()});
  if(pack.rules)bridge.rulesFor(id).save(pack.rules);
+ if(pack.view3d)saveView3d?.(id,pack.view3d);
  // The orchestrator verifies the four owners and marks the universe ready;
  // anything missing (e.g. no rules in the pack) gets its normal default.
  return bridge.resume(id);

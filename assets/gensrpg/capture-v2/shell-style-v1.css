@@ -108,6 +108,7 @@
 #gensCaptureV2Root[data-menu="universes"] > .gensCaptureV2MainMenu,
 #gensCaptureV2Root[data-menu="universes"] > .gensCaptureV2Editors{display:none}
 #gensCaptureV2Root[data-menu="main"] > .gensCaptureV2UniversePanel,
+#gensCaptureV2Root[data-menu="creator"] > .gensCaptureV2UniversePanel,
 #gensCaptureV2Root[data-menu="editors"] > .gensCaptureV2UniversePanel{display:none}
 #gensCaptureV2Root .gensCaptureV2UniversePanel{
  width:min(100% - 28px,640px);margin:auto;max-height:calc(100dvh - 120px);

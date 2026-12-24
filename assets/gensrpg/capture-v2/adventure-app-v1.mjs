@@ -2254,6 +2254,7 @@ window.addEventListener('message',event=>{
  $('adventure-play-menu-world').textContent=typeof label==='string'&&label.length<=80
   ?'🌍 '+label:'Aventure';
  syncTutorialSwitch(); // Exploration may have switched it off meanwhile
+ syncViewSwitches(event.data.view);
  $('adventure-open-last-result').hidden=!store.load()?.lastAward;
  syncFullscreenControl();
  if(!$('adventure-play-menu').open)$('adventure-play-menu').showModal();
@@ -2275,6 +2276,29 @@ $('adventure-menu-tutorial').addEventListener('click',guarded(()=>{
  }
  syncTutorialSwitch();
 }));
+// Exploration owns the 2.5D / 3D view and tells which one is shown. These are
+// the player's switches: it follows this device key as soon as it changes.
+const VIEW_KEY='gensrpg.exploration.view3d.v1';
+let shownView=null;
+function syncViewSwitches(view){
+ shownView=view?.engine?{engine:view.engine,vegetation:view.vegetation}:null;
+ const solid=shownView?.engine==='3d',trees=shownView?.vegetation==='3d';
+ const engine=$('adventure-menu-view3d'),vegetation=$('adventure-menu-trees3d');
+ engine.hidden=!shownView;vegetation.hidden=!solid; // trees only differ in 3D
+ engine.setAttribute('aria-pressed',String(solid));
+ engine.textContent=solid?'🧊 Vue : 3D':'🖼 Vue : 2.5D';
+ vegetation.setAttribute('aria-pressed',String(trees));
+ vegetation.textContent='🌳 Arbres : '+(trees?'3D':'images');
+}
+function chooseView(change){
+ const next={...shownView,...change};
+ window.localStorage.setItem(VIEW_KEY,JSON.stringify(next));
+ syncViewSwitches(next);
+}
+$('adventure-menu-view3d').addEventListener('click',guarded(()=>
+ chooseView({engine:shownView?.engine==='3d'?'2.5d':'3d'})));
+$('adventure-menu-trees3d').addEventListener('click',guarded(()=>
+ chooseView({vegetation:shownView?.vegetation==='3d'?'images':'3d'})));
 $('adventure-menu-continue').addEventListener('click',()=>{
  $('adventure-play-menu').close();
 });

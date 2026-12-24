@@ -6,13 +6,16 @@ import {exportUniversePackV1,importUniversePackV1} from './universe-pack-v1.mjs'
 const vendor=new URL('../../../vendor/',import.meta.url);
 // Native owners of the pack's parts, loaded only when a pack is made or read.
 async function loadPackOwnersV1(){
- const [worldPortable,visuals]=await Promise.all([
+ const [worldPortable,visuals,render]=await Promise.all([
   import(new URL('exploration-lab/src/builder/world-arena-portable-export-v1.js',vendor).href),
-  import(new URL('combat-lab/src/assets/personal-creature-visual-library-v1.js',vendor).href)
+  import(new URL('combat-lab/src/assets/personal-creature-visual-library-v1.js',vendor).href),
+  import(new URL('exploration-lab/src/world/exploration-render-settings-v1.js',vendor).href)
  ]);
  return {exportWorld:document=>worldPortable.exportWorldWithArenasV1(document),
   importWorld:json=>worldPortable.importWorldWithArenasV1(json),
-  personalLibrary:visuals.createPersonalVisualLibraryV1()};
+  personalLibrary:visuals.createPersonalVisualLibraryV1(),
+  readView3d:id=>render.readExplorationUniverseRenderV1(globalThis.localStorage,id),
+  saveView3d:(id,value)=>render.writeExplorationUniverseRenderV1(globalThis.localStorage,id,value)};
 }
 const packFileName=name=>(name.normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  .replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'').toLowerCase()||'univers')+'.univers.json';
@@ -88,7 +91,8 @@ export async function createCaptureUniverseHubUiV1({
     try{
      const owners=await packOwners();
      const json=await exportUniversePackV1({bridge:await native(),universeId:project.id,
-      personalLibrary:owners.personalLibrary,exportWorld:owners.exportWorld});
+      personalLibrary:owners.personalLibrary,exportWorld:owners.exportWorld,
+      view3d:owners.readView3d?.(project.id)});
      const fileName=packFileName(project.name);
      const blob=new Blob([json],{type:'application/json'});
      const File_=root.File;
@@ -176,7 +180,7 @@ export async function createCaptureUniverseHubUiV1({
    try{
     const owners=await packOwners();
     const created=await importUniversePackV1({bridge:await native(),text:await file.text(),
-     personalLibrary:owners.personalLibrary,importWorld:owners.importWorld,
+     personalLibrary:owners.personalLibrary,importWorld:owners.importWorld,saveView3d:owners.saveView3d,
      makeId:()=>root.crypto.randomUUID()});
     render();
     inform('Univers '+created.name+' importé. Ouvre-le pour jouer ou l’éditer.');

@@ -504,6 +504,24 @@
    "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Gorice_canalisation_fin_dos.webp",
    "bytes": 338280,
    "sha256": "e5b24aab50753f6b21e778c444e8eaaec979f6ccfa069adaf74dfa75d8474c24"
+  },
+  {
+   "name": "1ac8308e-8bc2-4af9-a1ef-40030f141c7f.webp",
+   "tag": "icones-refaites-v1",
+   "releaseId": 497781752,
+   "assetId": 943064628,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/icones-refaites-v1/1ac8308e-8bc2-4af9-a1ef-40030f141c7f.webp",
+   "bytes": 1104694,
+   "sha256": "8a5ae2edce4c3f5942d477c5394cfd2493804a622c748ec95d89672697eb45d9"
+  },
+  {
+   "name": "7ed7e4e8-7a10-4df0-8a5e-7ae775f113df.webp",
+   "tag": "icones-refaites-v1",
+   "releaseId": 497781752,
+   "assetId": 943064485,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/icones-refaites-v1/7ed7e4e8-7a10-4df0-8a5e-7ae775f113df.webp",
+   "bytes": 1213420,
+   "sha256": "af0dc7d6a7d30a33ac2cf9a0a0780c87454049727d00f2409561d19372b4bd19"
   }
  ],
  "media": [
@@ -2548,24 +2566,6 @@
    "label": "Scarabacier V2 — modèle adversaire"
   },
   {
-   "creature": "scarabacier",
-   "view": "opponent",
-   "archive": "Scarabacier_repos_face.webp",
-   "member": "",
-   "bytes": 1076014,
-   "sha256": "e76da52460b0e7170650b2012e18e00db6e6d8a8a2a8116a65b7ea71f3467e6b",
-   "frames": 24,
-   "sourceSize": [
-    512,
-    512
-   ],
-   "role": "icon",
-   "id": "pack:capture:creature-scarabacier-icon-01",
-   "activate": true,
-   "transport": "still",
-   "label": "Scarabacier V2 — icône"
-  },
-  {
    "creature": "selachombre",
    "view": "player",
    "archive": "Selachombre_repos_dos.webp",
@@ -2600,24 +2600,6 @@
    "activate": true,
    "transport": "still",
    "label": "Sélachombre V2 — modèle adversaire"
-  },
-  {
-   "creature": "selachombre",
-   "view": "opponent",
-   "archive": "Selachombre_repos_face.webp",
-   "member": "",
-   "bytes": 1539920,
-   "sha256": "581dd2f83db30335554e9acf241d0dd5d50dc8700accaf5fc8b29b5b9581cddc",
-   "frames": 24,
-   "sourceSize": [
-    512,
-    512
-   ],
-   "role": "icon",
-   "id": "pack:capture:creature-requin-icon-01",
-   "activate": true,
-   "transport": "still",
-   "label": "Sélachombre V2 — icône"
   },
   {
    "creature": "sylvorne",
@@ -2794,6 +2776,94 @@
    "frameMs": 80,
    "quality": 90,
    "label": "Gorice V2 — fin de canalisation joueur"
+  },
+  {
+   "creature": "selachombre",
+   "view": "medallion",
+   "archive": "1ac8308e-8bc2-4af9-a1ef-40030f141c7f.webp",
+   "member": "",
+   "bytes": 1104694,
+   "sha256": "8a5ae2edce4c3f5942d477c5394cfd2493804a622c748ec95d89672697eb45d9",
+   "frames": 1,
+   "sourceSize": [
+    1344,
+    756
+   ],
+   "seed": [
+    230,
+    378
+   ],
+   "role": "icon",
+   "id": "pack:capture:creature-requin-icon-01",
+   "activate": true,
+   "transport": "medallion",
+   "label": "Sélachombre V2 — icône"
+  },
+  {
+   "creature": "scarabacier",
+   "view": "medallion",
+   "archive": "1ac8308e-8bc2-4af9-a1ef-40030f141c7f.webp",
+   "member": "",
+   "bytes": 1104694,
+   "sha256": "8a5ae2edce4c3f5942d477c5394cfd2493804a622c748ec95d89672697eb45d9",
+   "frames": 1,
+   "sourceSize": [
+    1344,
+    756
+   ],
+   "seed": [
+    672,
+    378
+   ],
+   "role": "icon",
+   "id": "pack:capture:creature-scarabacier-icon-01",
+   "activate": true,
+   "transport": "medallion",
+   "label": "Scarabacier V2 — icône"
+  },
+  {
+   "creature": "pourpre",
+   "view": "medallion",
+   "archive": "1ac8308e-8bc2-4af9-a1ef-40030f141c7f.webp",
+   "member": "",
+   "bytes": 1104694,
+   "sha256": "8a5ae2edce4c3f5942d477c5394cfd2493804a622c748ec95d89672697eb45d9",
+   "frames": 1,
+   "sourceSize": [
+    1344,
+    756
+   ],
+   "seed": [
+    1115,
+    378
+   ],
+   "role": "icon",
+   "id": "pack:capture:creature-pourpre-icon-01",
+   "activate": true,
+   "transport": "medallion",
+   "label": "Créature pourpre — icône"
+  },
+  {
+   "creature": "heriplante",
+   "view": "medallion",
+   "archive": "7ed7e4e8-7a10-4df0-8a5e-7ae775f113df.webp",
+   "member": "",
+   "bytes": 1213420,
+   "sha256": "af0dc7d6a7d30a33ac2cf9a0a0780c87454049727d00f2409561d19372b4bd19",
+   "frames": 1,
+   "sourceSize": [
+    1024,
+    1024
+   ],
+   "seed": [
+    512,
+    512
+   ],
+   "role": "icon",
+   "id": "pack:capture:creature-heriplante-icon-01",
+   "activate": true,
+   "transport": "medallion",
+   "label": "Hériplante — icône"
   }
  ]
 }

@@ -1,6 +1,6 @@
 """Verified candidate for the existing publisher; no runtime activation."""
 import argparse, hashlib, io, json, pathlib, urllib.request, zipfile, copy
-from PIL import Image
+from PIL import Image, ImageChops, ImageDraw, ImageFilter
 def sha(x): return hashlib.sha256(x).hexdigest()
 def verify(raw,item):
     assert len(raw)==item["bytes"] and sha(raw)==item["sha256"], item
@@ -22,6 +22,18 @@ def sheet_frames(im,item):
         assert cell.getchannel("A").getbbox() and cell.getchannel("A").getextrema()[0]<255
         square=Image.new("RGBA",(size,size)); square.paste(cell,((size-w)//2,(size-h)//2)); frames.append(square)
     return frames
+def medallion(im,item):
+    """A round icon on a transparent sheet: keep only the piece holding `seed`
+    (stray pixels are dropped), centre it on a square and size it to 512."""
+    alpha=im.getchannel("A")
+    mask=alpha.point(lambda v:255 if v>16 else 0)
+    seed=tuple(item["seed"]); assert mask.getpixel(seed)==255
+    ImageDraw.floodfill(mask,seed,128)
+    piece=mask.point(lambda v:255 if v==128 else 0)
+    cut=im.copy(); cut.putalpha(ImageChops.multiply(alpha,piece.filter(ImageFilter.MaxFilter(3))))
+    cut=cut.crop(piece.getbbox()); side=max(cut.size)+8
+    square=Image.new("RGBA",(side,side)); square.paste(cut,((side-cut.width)//2,(side-cut.height)//2))
+    return square.resize((512,512),Image.Resampling.LANCZOS)
 GOLEM_ROLES=("model","icon","idle","movement","attack","special-attack","ko")
 NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight")),
     "ephemus":("release-v1",("idle","movement","attack")),
@@ -70,7 +82,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             # "sample" lists the source frames kept, in order, on a uniform timeline.
             if "sample" in item: frames=[frames[n] for n in item["sample"]]
             elif item.get("frameMs"): assert all(abs(t-item["frameMs"])<=1 for t in timed)
-        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","ephemus":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/",**{c:"/release-v1/" for c in ("gemmor","gorice","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune")}}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode in ("strip","ready-strip") else "")+".webp"
+        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","ephemus":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/",**{c:"/release-v1/" for c in ("gemmor","gorice","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune","heriplante","pourpre")}}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode in ("strip","ready-strip") else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()
@@ -101,6 +113,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             resource={"file":rel,"format":"sprite-strip","mime":"image/webp","frameCount":len(frames),"frameMs":item["frameMs"],"playbackMode":item.get("playbackMode") or ("loop" if role in ("movement","flight") else "hold-last" if role=="ko" else "once")}
         else:
             image=frames[0]
+            if mode=="medallion": image=medallion(image,item)
             if mode=="model":
                 image.thumbnail((480,480),Image.Resampling.LANCZOS)
                 square=Image.new("RGBA",(512,512)); square.paste(image,((512-image.width)//2,(512-image.height)//2)); image=square

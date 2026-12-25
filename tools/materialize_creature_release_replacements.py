@@ -25,7 +25,8 @@ def sheet_frames(im,item):
 GOLEM_ROLES=("model","icon","idle","movement","attack","special-attack","ko")
 NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","flight")),
     "ephemus":("release-v1",("idle","movement","attack")),
-    **{c:("release-v1",("movement","attack","ko")) for c in ("gemmor","gorice","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune")},
+    **{c:("release-v1",("movement","attack","ko")) for c in ("gemmor","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune")},
+    "gorice":("release-v1",("movement","attack","ko","channel","channel-end")),
     "gravok":("release-v1",GOLEM_ROLES),"astrolithe":("release-v1",GOLEM_ROLES),"fonderak":("release-v1",GOLEM_ROLES)}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)

@@ -6,8 +6,8 @@
   "officialVisuals": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "global-assets",
-    "sha": "68c15188826fdd3b728fdbbc66089258f94284f5",
-    "certifiedCiRun": 51821738625
+    "sha": "168a4cf6957dc00951d9b7f6ddea332aa06243ce",
+    "certifiedCiRun": 51836589261
   },
   "releaseMediaPacks": [
     {
@@ -45,7 +45,7 @@
     },
     {
       "id": "animations-refaites-v1",
-      "sha256": "ae76ba45a5efbed492d311cb6acd751937d7ee7a3ffe9b7fc8a1cbde680fb673"
+      "sha256": "a99184636fad78bd8a9e4584d7ad4ebcdbd3c626704dd225b4c905e4a1d154f6"
     }
   ]
 }

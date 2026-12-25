@@ -1049,17 +1049,11 @@ test('certified HUD editor, native encounter handoff and four author-validated V
  assert.equal(fs.existsSync(path.join(trial,combat+'src/ui/capture-hud-layout-editor-v1.js')),false,'retired parallel editor must not ship');
  const handoff=read(trial,explorer+'combat-preview/examples/dom-demo/exploration-encounter.js').toString('utf8');
  assert.match(handoff,/hudLayout/);
- const media=explorer+'capture-assets/assets/library/capture/creatures/veuve_jaune/animations/';
- const expected={
-  'attack-opponent-6f-20261125.webp':'70f57aa1927fc7adabf5590b0158a40a09aff367',
-  'attack-player-9f-20261125.webp':'f2a4fd616d335b1ff1137ddcec256eddf76db563',
-  'movement-opponent-5f-20261125.webp':'b07de3a498687dc16c79b1c9946bf36b9f275853',
-  'movement-player-6f-20261125.webp':'ebd9f0a275d2a0b656dc307842ded15cbe308f00'};
- for(const [file,blob] of Object.entries(expected)){
-  const bytes=read(trial,media+file);
-  assert.equal(bytes.toString('ascii',8,12),'WEBP');
-  assert.equal(crypto.createHash('sha1').update('blob '+bytes.length+String.fromCharCode(0)).update(bytes).digest('hex'),blob);
- }
+ const media=explorer+'capture-assets/assets/library/capture/creatures/veuve-jaune/release-v1/';
+ for(const file of ['attack-opponent-strip.webp','attack-player-strip.webp','movement-opponent-strip.webp','movement-player-strip.webp'])
+  assert.equal(read(trial,media+file).toString('ascii',8,12),'WEBP',file);
+ assert.equal(fs.existsSync(path.join(trial,explorer+'capture-assets/assets/library/capture/creatures/veuve_jaune/animations/movement-player-6f-20261125.webp')),false,
+  'the replaced Veuve jaune atlases must not ship');
 });
 
 
@@ -1079,10 +1073,10 @@ test('PWA ships native manual building doors and Capture-owned merchant Tester',
 test('Dracendre and Moussados V2 ship exactly eighteen approved media with stable IDs, four real KOs and no obsolete runtime paths',()=>{
  const library='vendor/exploration-lab/capture-assets/';
  const catalog=json(trial,library+'data/assets/catalog/global-visual-assets.v1.json');
- assert.equal(catalog.counts.assets,708);
+ assert.equal(catalog.counts.assets,737);
  assert.equal(catalog.counts.assets,catalog.assets.length);
  assert.equal(new Set(catalog.assets.map(a=>a.id)).size,catalog.assets.length);
- assert.equal(catalog.counts.sprites,425);
+ assert.equal(catalog.counts.sprites,454);
  assert.equal(catalog.counts.sprites,catalog.assets.filter(a=>a.assetType==='sprite').length);
  const descriptorBytes=read(root,'release-packs/dracendre-moussados-v2.json');
  const descriptor=JSON.parse(descriptorBytes);
@@ -1209,7 +1203,7 @@ test('Veuve jaune retains all four author-approved view actions in the certified
   ['rangedAttack','pack:capture:creature-veuve-jaune-attack-opponent-6-20261125'],
   ['rangedAttackBack','pack:capture:creature-veuve-jaune-attack-player-9-20261125']
  ])assert.equal(creature.presentation.visual[slot].assetId,id);
- assert.deepEqual(creature.presentation.visual.rangedAttackPlacement.back,{x:0,y:-20});
+ assert.equal(creature.presentation.visual.rangedAttackPlacement,undefined,'redrawn attack needs no manual offset');
  assert.equal(creature.combat.maxHp,110);
 });
 

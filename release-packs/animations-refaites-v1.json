@@ -468,6 +468,42 @@
    "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Veuve_jaune_repos_face.webp",
    "bytes": 1311820,
    "sha256": "f693fa8c233cb2a7af88a73b184405fc59e230d0062f716c73525222a8f072eb"
+  },
+  {
+   "name": "Gorice_canalisation_boucle_face.webp",
+   "tag": "animations-refaites-v1",
+   "releaseId": 497536613,
+   "assetId": 941744068,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Gorice_canalisation_boucle_face.webp",
+   "bytes": 745338,
+   "sha256": "b1c3b9c4ed3c2974c8ff12fb16c4a437ce47bbd6b4fa3f543bbe037fdd62528e"
+  },
+  {
+   "name": "Gorice_canalisation_boucle_dos.webp",
+   "tag": "animations-refaites-v1",
+   "releaseId": 497536613,
+   "assetId": 941744024,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Gorice_canalisation_boucle_dos.webp",
+   "bytes": 851248,
+   "sha256": "35b19f8ef3281fdbcb4616ff7ddc455cdea8d252b8950a94ec73946fab074556"
+  },
+  {
+   "name": "Gorice_canalisation_fin_face.webp",
+   "tag": "animations-refaites-v1",
+   "releaseId": 497536613,
+   "assetId": 941744764,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Gorice_canalisation_fin_face.webp",
+   "bytes": 292900,
+   "sha256": "93cf222037e60130bf75d4381479058faebb73182a1481612fd927583908232d"
+  },
+  {
+   "name": "Gorice_canalisation_fin_dos.webp",
+   "tag": "animations-refaites-v1",
+   "releaseId": 497536613,
+   "assetId": 941744705,
+   "url": "https://github.com/slyen4425-cloud/GenSrpg_labo_combat_dynamique/releases/download/animations-refaites-v1/Gorice_canalisation_fin_dos.webp",
+   "bytes": 338280,
+   "sha256": "e5b24aab50753f6b21e778c444e8eaaec979f6ccfa069adaf74dfa75d8474c24"
   }
  ],
  "media": [
@@ -2654,6 +2690,110 @@
    "activate": true,
    "transport": "still",
    "label": "Veuve jaune V2 — modèle adversaire"
+  },
+  {
+   "creature": "gorice",
+   "role": "channel",
+   "view": "opponent",
+   "archive": "Gorice_canalisation_boucle_face.webp",
+   "member": "",
+   "bytes": 745338,
+   "sha256": "b1c3b9c4ed3c2974c8ff12fb16c4a437ce47bbd6b4fa3f543bbe037fdd62528e",
+   "frames": 16,
+   "sourceSize": [
+    512,
+    512
+   ],
+   "activate": true,
+   "frameSize": 512,
+   "id": "pack:capture:creature-gorille-des-glaces-channel-opponent-v1",
+   "transport": "strip",
+   "frameMs": 90,
+   "playbackMode": "loop",
+   "quality": 90,
+   "label": "Gorice V2 — canalisation adversaire"
+  },
+  {
+   "creature": "gorice",
+   "role": "channel",
+   "view": "player",
+   "archive": "Gorice_canalisation_boucle_dos.webp",
+   "member": "",
+   "bytes": 851248,
+   "sha256": "35b19f8ef3281fdbcb4616ff7ddc455cdea8d252b8950a94ec73946fab074556",
+   "frames": 16,
+   "sourceSize": [
+    512,
+    512
+   ],
+   "activate": true,
+   "frameSize": 512,
+   "id": "pack:capture:creature-gorille-des-glaces-channel-player-v1",
+   "transport": "strip",
+   "frameMs": 90,
+   "playbackMode": "loop",
+   "quality": 90,
+   "label": "Gorice V2 — canalisation joueur"
+  },
+  {
+   "creature": "gorice",
+   "role": "channel-end",
+   "view": "opponent",
+   "archive": "Gorice_canalisation_fin_face.webp",
+   "member": "",
+   "bytes": 292900,
+   "sha256": "93cf222037e60130bf75d4381479058faebb73182a1481612fd927583908232d",
+   "frames": 6,
+   "sourceSize": [
+    512,
+    512
+   ],
+   "activate": true,
+   "frameSize": 512,
+   "id": "pack:capture:creature-gorille-des-glaces-channel-end-opponent-v1",
+   "transport": "strip",
+   "sample": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "frameMs": 80,
+   "quality": 90,
+   "label": "Gorice V2 — fin de canalisation adversaire"
+  },
+  {
+   "creature": "gorice",
+   "role": "channel-end",
+   "view": "player",
+   "archive": "Gorice_canalisation_fin_dos.webp",
+   "member": "",
+   "bytes": 338280,
+   "sha256": "e5b24aab50753f6b21e778c444e8eaaec979f6ccfa069adaf74dfa75d8474c24",
+   "frames": 6,
+   "sourceSize": [
+    512,
+    512
+   ],
+   "activate": true,
+   "frameSize": 512,
+   "id": "pack:capture:creature-gorille-des-glaces-channel-end-player-v1",
+   "transport": "strip",
+   "sample": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    5
+   ],
+   "frameMs": 80,
+   "quality": 90,
+   "label": "Gorice V2 — fin de canalisation joueur"
   }
  ]
 }

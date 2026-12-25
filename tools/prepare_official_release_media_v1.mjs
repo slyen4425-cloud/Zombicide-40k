@@ -59,8 +59,8 @@ function prepareVeldraReleaseMedia({catalog,packs=[]}){
  }catch(error){dispose();throw error}
 }
 
-const replacementIds=['dracendre-moussados-v2','voltige-v3','polocendre-v8-512','manteor-v1','golems-v1','ephemus-v1'];
-const replacementPath=(file,id)=>typeof file==='string'&&(id==='ephemus-v1'?file.startsWith('capture/creatures/ephemus/release-v1/'):id==='golems-v1'?/^capture\/creatures\/(gravok|astrolithe|fonderak)\/release-v1\//.test(file):id==='manteor-v1'?file.startsWith('capture/creatures/manteor/release-v1/'):id==='polocendre-v8-512'?file.startsWith('capture/creatures/cheval-de-feu/release-v8/'):id==='voltige-v3'?file.startsWith('capture/creatures/voltige/release-v3/'):/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file));
+const replacementIds=['dracendre-moussados-v2','voltige-v3','polocendre-v8-512','manteor-v1','golems-v1','ephemus-v1','animations-refaites-v1'];
+const replacementPath=(file,id)=>typeof file==='string'&&(id==='animations-refaites-v1'?/^capture\/creatures\/(gemmor|gorice|lumilo|scarabacier|selachombre|sylvorne|veuve-jaune)\/release-v1\//.test(file):id==='ephemus-v1'?file.startsWith('capture/creatures/ephemus/release-v1/'):id==='golems-v1'?/^capture\/creatures\/(gravok|astrolithe|fonderak)\/release-v1\//.test(file):id==='manteor-v1'?file.startsWith('capture/creatures/manteor/release-v1/'):id==='polocendre-v8-512'?file.startsWith('capture/creatures/cheval-de-feu/release-v8/'):id==='voltige-v3'?file.startsWith('capture/creatures/voltige/release-v3/'):/^capture\/creatures\/(braisombre|golem-moussu)\/release-v2\//.test(file));
 function prepareCreatureReplacementMedia({catalog,pin,rows,replacementId}){
  if(!pin){
   if(rows.length)throw Error('Creature Release-backed catalog requires an approved release pin');

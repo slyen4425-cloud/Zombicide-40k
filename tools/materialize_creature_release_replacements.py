@@ -39,6 +39,7 @@ NEW_ANIMATED_CREATURES={"manteor":("release-v1",("idle","movement","attack","fli
     "ephemus":("release-v1",("idle","movement","attack")),
     **{c:("release-v1",("movement","attack","ko")) for c in ("gemmor","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune")},
     "gorice":("release-v1",("movement","attack","ko","channel","channel-end")),
+    **{c:("release-v9",("movement","attack","ko")) for c in ("ailevent","heriplante","maraileron","chat-mystique","cheval-de-feu","venombre","pourpre")},
     "gravok":("release-v1",GOLEM_ROLES),"astrolithe":("release-v1",GOLEM_ROLES),"fonderak":("release-v1",GOLEM_ROLES)}
 def prepare(pin,catalog,out,verify_existing=False):
     out.mkdir(parents=True,exist_ok=False)
@@ -82,7 +83,7 @@ def prepare(pin,catalog,out,verify_existing=False):
             # "sample" lists the source frames kept, in order, on a uniform timeline.
             if "sample" in item: frames=[frames[n] for n in item["sample"]]
             elif item.get("frameMs"): assert all(abs(t-item["frameMs"])<=1 for t in timed)
-        rel="capture/creatures/"+item["creature"]+({"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","ephemus":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/",**{c:"/release-v1/" for c in ("gemmor","gorice","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune","heriplante","pourpre")}}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode in ("strip","ready-strip") else "")+".webp"
+        rel="capture/creatures/"+item["creature"]+(("/"+item["release"]+"/") if "release" in item else {"voltige":"/release-v3/","cheval-de-feu":"/release-v8/","manteor":"/release-v1/","gravok":"/release-v1/","ephemus":"/release-v1/","astrolithe":"/release-v1/","fonderak":"/release-v1/",**{c:"/release-v1/" for c in ("gemmor","gorice","lumilo","scarabacier","selachombre","sylvorne","veuve-jaune","heriplante","pourpre")}}.get(item["creature"],"/release-v2/"))+role+"-"+view+("-strip" if mode in ("strip","ready-strip") else "")+".webp"
         dest=out/"assets/library"/rel
         dest.parent.mkdir(parents=True,exist_ok=True)
         assert not dest.exists()

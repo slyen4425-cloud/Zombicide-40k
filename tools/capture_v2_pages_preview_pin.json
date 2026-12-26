@@ -1,13 +1,13 @@
 {
   "schema": "gensrpg-capture-v2-pages-source-pin-v1",
   "repository": "slyen4425-cloud/Zombicide-40k",
-  "sha": "d9b18db825049859dcdf5f694b2548ba6defdf6a",
+  "sha": "72198453987bb2f1eb06583c4b3809181d513e2b",
   "publicPath": "/preview/capture-v2-pr225/",
   "officialVisuals": {
     "repository": "slyen4425-cloud/GenSrpg_labo_combat_dynamique",
     "ref": "global-assets",
-    "sha": "7504f8298f0c547e4da9bca36993e3e3fe91566e",
-    "certifiedCiRun": 51858164181
+    "sha": "cd7601be12a42793b2c20e6fe046db3bd2bb98a2",
+    "certifiedCiRun": 51909747784
   },
   "releaseMediaPacks": [
     {
@@ -28,10 +28,6 @@
       "sha256": "56805259aad47d5b769c4a6813a2fbccba999af9535f21b65690aaf1952c46a6"
     },
     {
-      "id": "polocendre-v8-512",
-      "sha256": "f681fadb0abd57403ae3d92ae5184da615e9ab08ca0dd95fa672d7a418b20fc6"
-    },
-    {
       "id": "manteor-v1",
       "sha256": "d80abedbf23ae230d1917832277101fb650df7fcdba120a9cc195f2762eb8b5e"
     },
@@ -46,6 +42,10 @@
     {
       "id": "animations-refaites-v1",
       "sha256": "fef13d468d2be9132fb62a333fda19c9d63a70d87bf09008b2231385b104a8c2"
+    },
+    {
+      "id": "animations-refaites-v2",
+      "sha256": "2f63f248254186256a400806a55528a2028cae059c3972a3d385e9d6c819c71c"
     }
   ]
 }

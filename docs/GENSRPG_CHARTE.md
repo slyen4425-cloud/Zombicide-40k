@@ -1,5 +1,36 @@
 # GenSrpG — Charte permanente de développement
 
+## Organisation et règles prioritaires — décision auteur du 26 décembre 2026
+
+GenSrpG / Monster Capture est avant tout un **éditeur de jeu** : tout contenu et toute règle de gameplay créés doivent rester éditables dans l'éditeur, sauvegardables et réutilisables (voir §24). Répondre à l'auteur en français, simplement et directement.
+
+### Dépôts et responsabilités (organisation `slyen4425-cloud`)
+
+- `Zombicide-40k` (Hub) : PWA publique, pins, tests, intégration et publication GitHub Pages.
+- `GenSrpg_labo_combat_dynamique` (Combat) : créatures, compétences, bestiaire, moteur de combat et éditeur. La branche `global-assets` porte le catalogue officiel d'assets.
+- `laboratoire_dynamique_exploration-` (Exploration) : quêtes, monde, cartes et moteur d'exploration.
+- `gensrpg-media` : site des médias de créatures, alimenté depuis les Releases selon les manifestes du Hub.
+- `gensrpg-assets-libres` : page de partage des assets libres de l'auteur ; distincte du catalogue officiel de jeu.
+- `GenSrpg_core` : **en pause, ne pas utiliser**. Les mentions de Core dans cette charte désignent les composants internes déjà présents dans les propriétaires actifs, pas ce dépôt.
+
+### Travail avec plusieurs IA
+
+- Lire d'abord `docs/GENSRPG_CHARTE.md` et la charte du laboratoire concerné.
+- Partir du `main` à jour du dépôt de la tâche (pour le catalogue, de `global-assets` à jour). Examiner les PR ouvertes et les chantiers en cours de Claude avant de commencer ; ne jamais intervenir sur une branche ou un travail en cours d'une autre IA.
+- Toujours une branche dédiée et une PR vers la branche propriétaire. Aucun push direct sur main ni réécriture d'historique.
+- **Fusion uniquement lorsque la CI du SHA exact est verte**, sans exception pour un échec ancien ou prétendument indépendant. Les workflows réellement non applicables doivent être identifiés et justifiés.
+- Obtenir l'accord de l'auteur avant toute modification d'un autre dépôt que celui de la tâche, y compris les pins du Hub et le site médias. Une certification n'autorise pas automatiquement une synchronisation inter-dépôts.
+- Vérifier que les commits sont réellement présents sur la branche distante et que le HEAD de la PR correspond au SHA testé.
+- Indiquer précisément quoi tester dans la PWA, ce qui a été testé et ce qui ne l'a pas été. Ne jamais annoncer une mise en ligne sans vérifier le site réellement servi.
+
+### Checklist — nouvelle créature Monster Capture
+
+Vérifier et mettre à jour, dans les dépôts propriétaires autorisés : `data/capture/showcase/`, les deux catalogues de presets, les compteurs de créatures dans les tests, une référence de réaction, le catalogue `global-assets`, le chemin Release dans `global-visual-library.js` et le jeton `?v=` des modules concernés. Respecter les IDs existants ; les animations idle utilisent le suffixe `-idle-opponent-gif-v1`.
+
+Après un changement Combat, certifier le nouveau SHA exact, puis demander l'accord avant la mise à jour des pins et tests du Hub. Aucun raccord sur une branche non certifiée.
+
+Ces dispositions remplacent toute consigne antérieure incompatible ; les protections techniques et les règles compatibles restent en vigueur.
+
 ## RÈGLE 0 TER — Gestion du raisonnement et des crédits (16 décembre 2026)
 
 **Décision auteur, obligatoire pour tous les fils et chantiers GensRPG.**
@@ -15,20 +46,20 @@
 **Décision auteur, applicable à tous les fils, aux laboratoires Combat/Exploration, à l'Atelier Animation, au propriétaire global-assets, au Hub et au chantier Windows/Android. Coût supplémentaire strictement nul.**
 
 - Pour tout nouvel asset officiel destiné au jeu (sprite, animation, atlas, icône, texture, décor, FX, son ou musique autorisé), le premier dépôt de distribution est un pack GitHub Releases versionné, pas un commit de fichiers binaires dans le Git ordinaire. Le propriétaire métier reste inchangé. Les sources auteur, Blender et audio privé restent des archives de fabrication privées ou locales : ne jamais les rendre publiques sans droits et autorisation. Aucun univers joueur ni sauvegarde dans une Release.
-- Destination canonique de distribution : Releases du Hub `slyen4425-cloud/Zombicide-40k`, avec un tag immuable et un nom de pack stable par version. Le propriétaire du média transmet les octets et le manifeste au coordinateur publisher ; pas de copie Git de secours ni de second dépôt de distribution dupliquant un pack déjà publié (une Release d'un autre dépôt du propriétaire peut être référencée par pin, voir le modèle certifié « pack Release »). Le code Git conserve seulement les références, chemins logiques, provenance, licences, tailles, SHA-256 du pack et de ses fichiers, et contrats de consommation. Pack strictement inférieur à 2 Gio ; préférer des packs plus petits par besoin réel. Ne pas contourner les règles de GitHub.
-- Premier nouveau lot réel : publier dans Releases AVANT raccordement, puis télécharger et vérifier les empreintes, matérialiser dans un staging temporaire non committé, et raccorder aux propriétaires existants (labo, éditeurs, moteur et publisher PWA). Pour la PWA, tester la récupération directe HTTPS/CORS ; si elle échoue, essayer une matérialisation vérifiée à la compilation dans le chemin canonique du site, sans deuxième bibliothèque ni ZIP livré inutilement. Ce transport de compatibilité reste soumis au budget Pages de la règle 0 ; il ne constitue pas un second stockage source. Le mode natif doit utiliser le même manifeste et son stockage local propriétaire. Aucun proxy ou stockage payant.
+- L'auteur dépose les médias dans une Release GitHub publique versionnée, avec un tag immuable et un nom de pack stable par version. Le propriétaire du média transmet les octets et le manifeste au coordinateur publisher ; pas de copie Git de secours ni de republication d'un pack déjà disponible dans une Release de l'auteur. Le code Git conserve seulement les références, chemins logiques, provenance, licences, tailles, SHA-256 du pack et de ses fichiers, et contrats de consommation. Pack strictement inférieur à 2 Gio ; préférer des packs plus petits par besoin réel. Ne pas contourner les règles de GitHub.
+- Publier dans Releases AVANT raccordement. Le Hub épingle chaque pack dans `release-packs/<pack>.json` ; la publication télécharge les fichiers, vérifie les tailles et SHA-256, puis les matérialise dans un staging temporaire non committé. Les médias de créatures sont servis par `gensrpg-media`, jamais par une URL de Release ni depuis la bibliothèque finale du Hub. Le mode natif utilise le même manifeste et son stockage local propriétaire. Aucun proxy ou stockage payant.
 - Aucun asset déclaré livré avant tests réels : rendu dans le labo et la PWA de preview, Android paysage/PC, absence de 404, cache/hors ligne et transitions selon le type de média, conservation des sauvegardes, budget Pages, CI verte du SHA exact et preuve HTTPS après publication. Si le raccord échoue, bloquer la livraison du nouveau contenu et corriger le transport ; ne pas réintroduire silencieusement le binaire dans Git. Conserver les anciens médias déjà en service jusqu'à migration certifiée ; ne pas réécrire l'historique.
-- Le premier pilote lunaire est publié mais ne constitue pas encore une validation du chargement PWA. La nouvelle politique s'applique immédiatement à la préparation des nouveaux dépôts, et la bascule runtime reste conditionnée à la preuve. Les branches anciennes doivent relire cette règle avant tout nouveau dépôt média. Une seule autorité, un lot/branche/preview/CI, pas de nouveau moteur ni de stockage joueur concurrent.
+- Les branches anciennes doivent relire cette règle avant tout nouveau dépôt média. Une seule autorité, un lot/branche/preview/CI, pas de nouveau moteur ni de stockage joueur concurrent.
 
 ### Modèle certifié « pack Release → matérialisation à la compilation » (référence Polocendre V8, 16 décembre 2026)
 
 Décision auteur du 18 décembre 2026 : ce mécanisme, déjà en service pour les idles de Polocendre, est **la méthode standard** pour tout média de créature destiné au jeu (idle, déplacement, attaque, envol, KO). Objectif : zéro binaire dans le Git ordinaire, tout en chargeant le média en jeu.
 
-1. **Dépôt** : les fichiers (WebP animés natifs, ou ZIP si nécessaire) sont publiés dans une Release **publique** d'un dépôt du propriétaire : le Hub `Zombicide-40k` par défaut, mais une Release **déjà publiée par l'auteur dans un autre de ses dépôts (par exemple le labo Combat ou Exploration) est une source valide**, sans la republier ni la copier. Conditions : dépôt public, tag immuable, nom de pack stable, et pin avec `releaseId`, `assetId`, taille et SHA-256 vérifiés. Une Release qui n'est pas épinglée ne fait pas foi. Ne jamais demander à l'auteur de ré-uploader un média déjà en Release. Une session Claude ne peut ni créer ni modifier une Release (HTTP 403) : si une Release doit être créée, c'est l'auteur qui la crée.
+1. **Dépôt** : les fichiers (WebP animés natifs, ou ZIP si nécessaire) sont publiés dans une Release **publique** d'un dépôt du propriétaire : le Hub `Zombicide-40k` par défaut, mais une Release **déjà publiée par l'auteur dans un autre de ses dépôts (par exemple le labo Combat ou Exploration) est une source valide**, sans la republier ni la copier. Conditions : dépôt public, tag immuable, nom de pack stable, et pin avec `releaseId`, `assetId`, taille et SHA-256 vérifiés. Une Release qui n'est pas épinglée ne fait pas foi. Ne jamais demander à l'auteur de ré-uploader un média déjà en Release. L'auteur dépose les médias dans les Releases ; si une Release manque, demander sa création à l'auteur, sans redemander les fichiers déjà publiés.
 2. **Pin** : un descripteur `release-packs/<pack>.json` (schéma `gensrpg-release-media-replacements-v1`) liste `sources` (nom, tag, `releaseId`, `assetId`, URL, taille, SHA-256) et `media` (créature, rôle, vue, ID de catalogue, fichier ou membre de ZIP, taille, SHA-256, nombre d'images, cadence, taille source, `transport` `native`, `strip` ou `sheet` — planche maître PNG en grille, recentrée sans rognage sur un carré puis encodée en WebP animé natif —, `activate`). Seul ce descripteur entre dans Git.
-3. **Matérialisation** : `tools/materialize_creature_release_replacements.py` télécharge chaque source, vérifie taille et SHA-256, décode les images (nombre de frames, alpha réel, cadence) puis écrit le média dans la bibliothèque du site à la compilation (`assets/library/capture/creatures/<créature>/release-vN/…`) et met à jour le catalogue **de l'artefact seulement**. Rien n'est recommité.
+3. **Matérialisation** : `tools/materialize_creature_release_replacements.py` télécharge chaque source, vérifie taille et SHA-256, décode les images (nombre de frames, alpha réel, cadence) puis écrit le média dans le staging de compilation (`assets/library/capture/creatures/<créature>/release-vN/…`) et met à jour le catalogue **de l'artefact seulement**. La publication finale sert les médias de créatures depuis `gensrpg-media` ; ils sont retirés de l'artefact final du Hub selon la règle 0 QUATER. Rien n'est recommité.
 4. **Preuve** : un workflow candidat dédié (`<pack>-candidate.yml`) prouve octets, empreintes, IDs et chemins avant toute activation ; le publisher PWA existant reste l'unique chemin de publication. Le budget de `tools/pages_release_budget.v1.json` s'applique.
-5. **Pourquoi pas de lien direct** : le navigateur refuse la lecture des pixels d'une URL de Release (CORS). Le jeu charge donc le fichier matérialisé sur le site, jamais l'URL de la Release. Les IDs de catalogue restent stables ; un nouveau pack remplace ou ajoute des IDs sans toucher aux anciens.
+5. **Pourquoi pas de lien direct** : le navigateur refuse la lecture des pixels d'une URL de Release (CORS). Le jeu charge donc les médias de créatures matérialisés sur `gensrpg-media`, jamais l'URL de la Release. Les IDs de catalogue restent stables ; un nouveau pack remplace ou ajoute des IDs sans toucher aux anciens.
 6. **Avant la Release** : un média de créature doit avoir été validé par l'auteur (aperçus face et dos, première image conforme au maître approuvé) selon la charte Monster Capture des modèles, animations et icônes.
 
 ## RÈGLE 0 QUATER — Site médias `gensrpg-media` (23 décembre 2026)
@@ -42,6 +73,7 @@ Décision auteur du 18 décembre 2026 : ce mécanisme, déjà en service pour le
 - `tools/media_site.v1.json` active la bascule. `tools/split_media_site.mjs`, dernière étape avant l'envoi, ne retire les médias que si le site médias sert **les mêmes octets** (SHA-256), puis redirige les adresses. Sinon la CI échoue et rien n'est publié.
 
 ### Ajouter un pack ou un média (ordre obligatoire)
+Avant toute étape dans un dépôt autre que celui de la tâche, obtenir l'accord de l'auteur. Vérifier les PR ouvertes ; aucune branche d'un autre chantier n'est modifiée.
 1. Hub, sur une branche : pin `release-packs/<pack>.json` et pins habituels (Combat, catalogue), comme avant.
 2. `gensrpg-media`, sur une branche : `source.json` reçoit le SHA du commit Hub poussé à l'étape 1. PR, CI verte, fusion, puis vérifier que le site médias est republié.
 3. Hub : PR (relancer sa CI si elle a tourné avant l'étape 2), fusion, vérification HTTPS.
@@ -50,8 +82,7 @@ Cela vaut aussi pour tout changement du SHA `global-assets` qui ajoute ou modifi
 
 ### Limite et site plein
 - GitHub limite un site Pages à **1 Go** (et environ 100 Go de trafic par mois). La construction du site médias s'arrête à **900 Mio**.
-- Au 23 décembre 2026 : environ 590 Mio occupés, soit de la place pour environ 10 à 20 créatures animées.
-- Quand il est plein : l'auteur crée un dépôt public `gensrpg-media-2`, active Pages (Source : GitHub Actions) et donne l'accès à Claude. Puis étendre `tools/media_site.v1.json`, `split_media_site.mjs` et `build_media_site.mjs` pour répartir les créatures entre les deux sites (**ce code n'existe pas encore**, un seul site est géré aujourd'hui). Ne jamais relever un budget sans accord de l'auteur.
+- Surveiller la taille réelle. Dès que la limite de construction est atteinte ou que le prochain pack risque de dépasser 1 Go, proposer à l'auteur un nouveau dépôt médias (par exemple `gensrpg-media-2`) sans réduire la qualité des images. Ne créer le dépôt et ne modifier la répartition des médias qu'après accord de l'auteur. L'extension de `tools/media_site.v1.json`, `split_media_site.mjs` et `build_media_site.mjs` doit alors être certifiée. Ne jamais relever un budget sans accord de l'auteur.
 
 
 ## RÈGLE 0 QUINQUIES — Options d’éditeur en volets repliés (23 décembre 2026)
@@ -72,7 +103,7 @@ Cela vaut aussi pour tout changement du SHA `global-assets` qui ajoute ou modifi
 **Règle bloquante pour GenSrpg, Labo Combat et Labo Exploration, chacun sur son dépôt propriétaire.** Aucune règle de ce chapitre n'autorise un dépôt à modifier les sources privées d'un autre.
 
 1. **Une bibliothèque canonique par site** : ne jamais copier la bibliothèque Combat/Capture, sprites, musiques ou atlas en intégralité dans plusieurs previews. Toute prévisualisation ancienne peut conserver un lien compatible, mais pas reconstituer sans justification une seconde bibliothèque lourde. Ne pas placer les ZIP sources dans l'artefact navigateur sans usage réel démontré.
-2. **Preuve de poids avant déploiement** : mesurer les octets réels de l'artefact Pages non compressé, les ressources par sous-arbre et le nombre de copies. Budget initial **900 Mio non compressés**, à adapter uniquement dans une modification explicite de cette charte accompagnée d'un test ; ne jamais seulement augmenter timeout/retries pour masquer un site trop lourd.
+2. **Preuve de poids avant déploiement** : mesurer les octets réels de l'artefact Pages non compressé, les ressources par sous-arbre et le nombre de copies. Budget du site publié **900 Mio non compressés**, à ne jamais relever sans accord explicite de l'auteur, modification de cette charte et test ; ne jamais seulement augmenter timeout/retries pour masquer un site trop lourd.
 3. **Préservation des contrats** : garder les URL des éditeurs, l'unique source de jeu, les importations ESM réelles, les vrais assets, les sauvegardes et les scopes PWA. Les anciennes URL doivent être redirigées explicitement si leur contenu est retiré ; une redirection ne prouve pas que l'ancienne version fonctionne toujours. Tester HTTPS, SHA, Android paysage et PC avant GREEN.
 4. **Source distincte du déploiement** : le `main` du laboratoire est une autorité de code, pas une licence de copier ou supprimer aveuglément `gh-pages` ou l'historique. Les travaux auteur sont réconciliés par contrats et PR ciblées ; ne jamais importer une ancienne branche divergente en bloc.
 5. **Gate permanent** : un unique publisher par site, métriques et contrôle de duplication avant `upload-pages-artifact`, tests navigateur et liens, checkpoint avant/après, CI du SHA exact, preuve HTTPS après publication. **Aucune fusion quand le poids, les imports ou la publication sont rouges.** Aucun original, média auteur, sauvegarde ou branche ne doit être effacé par un nettoyage de build.
@@ -98,7 +129,7 @@ GenSrpG comporte quatre modules principaux :
 
 Un module ne pilote jamais directement le runtime, l’UI, les données privées ou les règles d’un autre module.
 
-Ce qui est réellement commun doit passer par un Core partagé documenté.
+Ce qui est réellement commun doit passer par les composants Core internes existants et documentés des dépôts actifs ; ne pas utiliser le dépôt `GenSrpg_core` en pause.
 
 ## 2. Un système validé ne doit pas être recréé
 
@@ -254,10 +285,12 @@ Interdit : Éditeur -> modification directe du runtime actif.
 
 Avant chaque changement :
 
-- relever le SHA exact de main ;
-- créer une branche dédiée ;
+- relever le SHA exact du main à jour (ou de global-assets pour son catalogue) ;
+- examiner les PR ouvertes et ne pas modifier le travail en cours de Claude ou d'une autre IA ;
+- créer une branche dédiée et une PR ;
 - créer une branche de sauvegarde si un runtime validé est touché ;
-- ne jamais développer directement sur main.
+- ne jamais développer ou pousser directement sur main, ni réécrire l'historique ;
+- demander l'accord de l'auteur avant toute modification d'un autre dépôt.
 
 ## 13. Périmètre déclaré avant codage
 
@@ -339,7 +372,7 @@ Toute structure persistante modifiée doit conserver la compatibilité ou fourni
 10. relance PWA si cache changé ;
 11. test utilisateur ciblé.
 
-Une CI rouge bloque la publication.
+La CI du SHA exact doit être verte avant fusion ; une CI rouge bloque la fusion et la publication. Vérifier la branche distante et le SHA du commit. Après publication, contrôler le site réellement servi en HTTPS et préciser la recette PWA, les tests effectués et ceux restant à faire.
 
 ## 21. Critère de fin d’un chantier
 
@@ -559,7 +592,7 @@ Cette procédure est un mécanisme d'accès contrôlé au gros fichier ; elle ne
 
 ## 27. Publication proportionnée au risque et diagnostic des sentinelles historiques (25 octobre 2026)
 
-Cette règle précise les sections 15, 20 et 21 : une CI rouge **pertinente** bloque toujours la publication ; un échec historique sans lien causal avec le changement doit être diagnostiqué, documenté et traité sans bloquer indéfiniment un correctif indépendant. Aucun contrôle n'est supprimé ou déclaré vert artificiellement.
+Cette règle précise les sections 15, 20 et 21 : **toute CI rouge bloque la fusion et la publication**. Un échec historique doit être diagnostiqué, documenté et résolu avant fusion. Aucun contrôle n'est supprimé ou déclaré vert artificiellement.
 
 ### Trois classes de changement
 
@@ -571,13 +604,13 @@ Cette règle précise les sections 15, 20 et 21 : une CI rouge **pertinente** bl
 
 1. Identifier le premier échec et le reproduire sur le SHA de base **inchangé** avec le même environnement et la même suite.
 2. Classer avec preuve : **régression introduite**, **échec préexistant**, **sentinelle historique couplée aux octets**, ou **infrastructure instable**.
-3. Une régression introduite dans un invariant protégé, un risque de perte de données, ou un test pertinent en échec bloque toujours.
-4. Un échec préexistant démontré peut être isolé par une exception explicite et temporaire : nom du test, SHA de base, logs, propriétaire, ticket de réparation et date de réévaluation. Les tests pertinents doivent rester verts. Ne jamais masquer l'échec ni changer les valeurs attendues sans preuve.
+3. Toute CI rouge, y compris un échec préexistant ou d'infrastructure, bloque la fusion.
+4. Documenter les échecs préexistants (test, SHA de base, logs, propriétaire, ticket de réparation) et corriger la cause dans le périmètre autorisé avant fusion ; demander l'accord avant d'intervenir dans un autre dépôt. Ne jamais masquer l'échec ni changer les valeurs attendues sans preuve.
 5. Pour une sentinelle historique qui compare un blob exact, vérifier si elle teste une propriété fonctionnelle ou uniquement une empreinte obsolète. Conserver la protection du comportement ; mettre à jour le mécanisme de reconstruction historique dans un lot distinct si nécessaire. Ne pas modifier le runtime pour satisfaire une empreinte de test.
 
 ### Publication et rollback
 
-La PR indique sa classe, ses fichiers, ses tests requis et les exceptions justifiées. Les changements C2/C3 ne sont pas fusionnés si les tests pertinents échouent. Garder un point de retour identifiable et valider la version réellement servie après déploiement. Une mise à jour PWA doit être testée sur application déjà installée, avec et sans réseau, sans suppression des sauvegardes.
+La PR indique sa classe, ses fichiers, ses tests requis et les workflows réellement non applicables justifiés. Aucune PR, quelle que soit sa classe, n'est fusionnée si sa CI n'est pas verte. Garder un point de retour identifiable et valider la version réellement servie après déploiement. Une mise à jour PWA doit être testée sur application déjà installée, avec et sans réseau, sans suppression des sauvegardes.
 
 La règle « une branche/un lot » et l'autorité unique restent applicables. Cette procédure ne permet jamais de contourner une vraie régression.
 
@@ -588,13 +621,13 @@ La règle « une branche/un lot » et l'autorité unique restent applicables. Ce
 
 **Trois dépôts, un contrat de liaison versionné :** le Labo Combat publie sur son `main` une version validée (commit SHA immuable ou tag) avec son contrat d'intégration public. Labo Exploration et GenS RPG consomment le même contrat et la même version de référence via des adaptateurs distincts, sans copie concurrente du moteur. Les évolutions du contrat doivent être compatibles ou explicitement versionnées; les capacités optionnelles sont annoncées et testées.
 
-**Chaîne de synchronisation :** (1) chaque lot est développé sur une branche isolée avec checkpoint START, tests RED/GREEN et revue ; (2) les deux branches directrices du Labo Combat sont intégrées dans son `main` uniquement après validation et résolution des conflits à la source ; (3) une nouvelle version officielle est identifiée ; (4) une procédure commune propose la mise à jour à Labo Exploration et GenS RPG, vérifie le protocole, les capacités, les dépendances et les tests d'intégration de chaque consommateur ; (5) chaque consommateur adopte explicitement le SHA validé et conserve son rollback. Aucune mise à jour aveugle ou automatique du runtime depuis la pointe mouvante de `main`.
+**Chaîne de synchronisation :** (1) chaque lot part du main à jour du propriétaire sur une branche isolée avec checkpoint START, tests RED/GREEN et revue des PR ouvertes ; (2) les changements Combat sont intégrés dans son `main` par PR uniquement après CI verte ; (3) certifier le nouveau SHA exact de Combat ; (4) proposer la mise à jour des pins et tests du Hub et, si nécessaire, du consommateur Exploration ; obtenir l'accord de l'auteur avant de modifier chaque autre dépôt ; (5) chaque consommateur adopte le SHA certifié par sa propre PR à CI verte, vérifie les contrats, dépendances et tests d'intégration et conserve son rollback. Aucune mise à jour automatique depuis la pointe mouvante de `main`.
 
 **Synchronisation Exploration ↔ GenS RPG :** Labo Exploration doit également publier des versions stables de son `main`, identifiées par SHA ou tag. GenS RPG récupère les versions validées du moteur d'exploration via un contrat d'exploration versionné, indépendant du contrat Combat, afin d'intégrer les cartes, rencontres, déplacements, intérieurs et leurs futures évolutions. Le lien des rencontres vers le combat emprunte le contrat Combat commun; aucune dépendance circulaire ni autorité multiple. Une mise à jour d'Exploration ne remplace pas les sauvegardes ou règles propriétaires de GenS RPG.
 
 **Matrice de compatibilité :** enregistrer pour chaque version GenS RPG les SHA validés du Labo Combat et du Labo Exploration, les versions de leurs contrats et les tests/preview correspondants. Vérifier la compatibilité croisée lorsqu'une évolution Combat affecte Exploration et Monster Capture. Si l'un des contrôles échoue, conserver la dernière combinaison GREEN sans masquer les erreurs ni modifier artificiellement les sentinelles. Prévoir une preview sur smartphone paysage et le retour arrière avant promotion.
 
-**État au 27 octobre 2026 :** cette section fixe la politique cible; elle ne signifie ni que les deux branches directrices sont déjà fusionnées sur `main`, ni que les mécanismes de synchronisation sont implémentés ou activés. La mise en œuvre reste soumise aux validations et aux PR propres à chaque dépôt.
+Les pins exacts du Hub sont l'autorité de la version intégrée ; cette politique ne constitue pas une preuve de l'état réel d'un déploiement. La mise en œuvre reste soumise aux autorisations, validations et PR propres à chaque dépôt.
 
 ## Prévention des files GitHub Actions bloquées (30 octobre 2026)
 

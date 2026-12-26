@@ -480,7 +480,8 @@ const bridge=stageOfficialCaptureEncounterBridge({
   combatSha:sourcePin.combat.sha,explorationSha:sourcePin.exploration.sha,
   visualsSha:approvedVisuals,releaseMediaPacks:previewPin.releaseMediaPacks??[]
 });
-const worldNpcs=materializeOfficialWorldNpcsV1({worldsDir:path.join(trial,'vendor/exploration-lab/assets/worlds')});
+const worldNpcs=await materializeOfficialWorldNpcsV1({explorationRoot:exploration,
+  worldsDir:path.join(trial,'vendor/exploration-lab/assets/worlds')});
 if(worldNpcs)console.log('Official world NPC sheets from Release:',JSON.stringify(worldNpcs));
 // Audio regression guard: the Capture shell used the lightweight Combat editor
 // transport, which ships ONLY the victory track. The real Exploration bridge

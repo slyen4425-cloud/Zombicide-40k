@@ -19,18 +19,18 @@ function fixture(manifest){
   npcs:{count:1,sha256:npcs.sha256}}));
  return {worldsDir:dir,pinPath,out:path.join(dir,'Monde_alpha.npcs.json')};
 }
-test('official NPC sheets come from the pinned Release bytes only',()=>{
+test('official NPC sheets come from the pinned Release bytes only',async()=>{
  const ok=fixture({npcs});
- assert.equal(materializeOfficialWorldNpcsV1({...ok,fetchBytes:()=>exported}).npcs,1);
+ assert.equal((await materializeOfficialWorldNpcsV1({...ok,fetchBytes:()=>exported})).npcs,1);
  assert.equal(hash(fs.readFileSync(ok.out)),npcs.sha256);
  const bad=fixture({npcs});
- assert.throws(()=>materializeOfficialWorldNpcsV1({...bad,fetchBytes:()=>Buffer.from('{}')}),/bytes changed/);
+ await assert.rejects(materializeOfficialWorldNpcsV1({...bad,fetchBytes:()=>Buffer.from('{}')}),/bytes changed/);
  assert.equal(fs.existsSync(bad.out),false);
- assert.throws(()=>materializeOfficialWorldNpcsV1({...fixture({npcs:{...npcs,sha256:'0'.repeat(64)}}),fetchBytes:()=>exported}),/differs/);
- assert.equal(materializeOfficialWorldNpcsV1({...fixture({}),fetchBytes:()=>assert.fail('no download')}),null);
+ await assert.rejects(materializeOfficialWorldNpcsV1({...fixture({npcs:{...npcs,sha256:'0'.repeat(64)}}),fetchBytes:()=>exported}),/differs/);
+ assert.equal(await materializeOfficialWorldNpcsV1({...fixture({}),fetchBytes:()=>assert.fail('no download')}),null);
 });
 test('the committed pin matches the shape of the publisher',()=>{
  const pin=JSON.parse(fs.readFileSync(new URL('../release-packs/monde-reference-v1.json',import.meta.url),'utf8'));
- assert.equal(pin.npcs.count,7);
+ assert.equal(pin.npcs.count,20);
  assert.match(pin.source.sha256,/^[a-f0-9]{64}$/);
 });

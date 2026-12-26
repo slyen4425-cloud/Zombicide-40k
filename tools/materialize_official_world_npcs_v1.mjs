@@ -1,12 +1,13 @@
 // The NPC sheets of the official world carry their images (11 MB): they stay in
 // the author's Release, never in Git. The publisher downloads that one pinned
-// export and writes the sheets next to the world shipped by Exploration.
+// export and writes the sheets next to the world shipped by Exploration, with
+// those Exploration builds from its own official art (same pinned checkout).
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import crypto from 'node:crypto';
 import {execFileSync} from 'node:child_process';
-import {fileURLToPath} from 'node:url';
+import {fileURLToPath,pathToFileURL} from 'node:url';
 
 const root=path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const sha256=bytes=>crypto.createHash('sha256').update(bytes).digest('hex');
@@ -19,7 +20,7 @@ const download=url=>{
   }finally{fs.rmSync(work,{recursive:true,force:true})}
 };
 
-export function materializeOfficialWorldNpcsV1({worldsDir,fetchBytes=download,
+export async function materializeOfficialWorldNpcsV1({worldsDir,explorationRoot,fetchBytes=download,
   pinPath=path.join(root,'release-packs/monde-reference-v1.json')}){
   const manifest=JSON.parse(fs.readFileSync(path.join(worldsDir,'monde-alpha.release.v1.json'),'utf8'));
   // An Exploration version without official NPCs needs nothing.
@@ -31,7 +32,15 @@ export function materializeOfficialWorldNpcsV1({worldsDir,fetchBytes=download,
   const raw=fetchBytes(pin.source.url);
   if(raw.length!==pin.source.size||sha256(raw)!==pin.source.sha256)
     throw Error('Official world Release bytes changed');
-  const npcs=Buffer.from(JSON.stringify(JSON.parse(raw.toString('utf8')).npcMedia));
+  const sheets=JSON.parse(raw.toString('utf8')).npcMedia;
+  const extraPath=path.join(worldsDir,'monde-alpha.npcs-extra.v1.json');
+  if(fs.existsSync(extraPath)){
+    const {composeOfficialWorldExtraNpcsV1}=await import(pathToFileURL(
+      path.resolve(explorationRoot,'src/storage/official-world-npc-compose-v1.js')).href);
+    sheets.push(...await composeOfficialWorldExtraNpcsV1(JSON.parse(fs.readFileSync(extraPath,'utf8')),
+      rel=>fs.readFileSync(path.join(explorationRoot,rel))));
+  }
+  const npcs=Buffer.from(JSON.stringify(sheets));
   if(sha256(npcs)!==pin.npcs.sha256)throw Error('Official world NPC sheets differ from their pin');
   fs.writeFileSync(path.join(worldsDir,'Monde_alpha.npcs.json'),npcs);
   return {id:pin.id,releaseId:pin.source.releaseId,assetId:pin.source.assetId,

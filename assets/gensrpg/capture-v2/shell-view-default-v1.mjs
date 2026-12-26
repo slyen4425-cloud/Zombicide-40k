@@ -1,8 +1,11 @@
 // « Créateur »: the 2.5D / 3D view a universe opens with. Exploration owns the
 // setting and its rules; its module is only loaded when the panel is unfolded.
 const settingsUrl=new URL('../../../vendor/exploration-lab/src/world/exploration-render-settings-v1.js',import.meta.url);
+// Combat owns the « arènes en relief » setting; off unless the author turns it on.
+const arenaUrl=new URL('../../../vendor/combat-lab/src/contracts/arena-relief-setting-v1.js',import.meta.url);
 const PLAYER_KEY='gensrpg.exploration.view3d.v1';
-export function renderCaptureViewDefaultV1({doc,storage,universe,report,load=()=>import(settingsUrl.href)}){
+export function renderCaptureViewDefaultV1({doc,storage,universe,report,load=()=>import(settingsUrl.href),
+ loadArena=()=>import(arenaUrl.href)}){
  const make=(tag,text)=>{const node=doc.createElement(tag);if(text)node.textContent=text;return node;};
  const choice=(label,options)=>{
   const line=make('label',label),select=make('select');
@@ -38,6 +41,18 @@ export function renderCaptureViewDefaultV1({doc,storage,universe,report,load=()=
    engine.select.addEventListener('change',save);trees.select.addEventListener('change',save);hidden.select.addEventListener('change',save);
    show(settings.readExplorationUniverseRenderV1(storage,universe));
    group.append(engine.line,trees.line,hidden.line);
+   try{ // its own guard: the view choices above stay usable without it
+    const relief=await loadArena();
+    const arena=choice('Arènes de combat en relief',[['','Non'],['yes','Oui']]);
+    arena.select.value=relief.readArenaReliefV1(universe,storage)?'yes':'';
+    arena.select.addEventListener('change',()=>{
+     try{
+      relief.writeArenaReliefV1(universe,arena.select.value==='yes',storage);
+      report('Réglage enregistré pour cet univers.');
+     }catch(error){report('Réglage non enregistré : '+error.message,true);}
+    });
+    group.append(arena.line);
+   }catch(error){report('Réglage des arènes indisponible : '+error.message,true);}
   }catch(error){opened=false;report('Réglage de vue indisponible : '+error.message,true);}
  });
  return group;

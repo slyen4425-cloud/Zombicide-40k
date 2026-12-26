@@ -41,3 +41,19 @@ test('a universe pack keeps the default view, and has no such field without one'
  assert.deepEqual((await pack({engine:'3d',vegetation:'images'})).view3d,{engine:'3d',vegetation:'images'});
  assert.ok(!('view3d' in await pack(null)));
 });
+test('the universe panel also turns relief arenas on, off by default, and a pack keeps it',async()=>{
+ let on=false;
+ const group=renderCaptureViewDefaultV1({doc:fakeDocument(),storage:{removeItem(){}},universe:'unv_a',report(){},
+  load:async()=>({readExplorationUniverseRenderV1:()=>null,writeExplorationUniverseRenderV1:(_,id,value)=>value}),
+  loadArena:async()=>({readArenaReliefV1:()=>on,writeArenaReliefV1:(id,value)=>{assert.equal(id,'unv_a');on=value;}})});
+ group.open=true;await group.fire('toggle');
+ const relief=group.children.at(-1).children[0];
+ assert.equal(relief.value,'');
+ relief.value='yes';relief.fire('change');assert.equal(on,true);
+ relief.value='';relief.fire('change');assert.equal(on,false);
+ const bridge={projects:{requireReady:()=>({name:'A'})},combat:{load:()=>({database:{}})},rulesFor:()=>({load:()=>null}),
+  worldDraft:async()=>null,worlds:{list:async()=>[{id:'w'}],load:async()=>({})},heroes:{list:async()=>[]}};
+ const pack=async arenaRelief=>readUniversePackV1(await exportUniversePackV1({bridge,universeId:'a',exportWorld:async()=>'{}',arenaRelief}));
+ assert.equal((await pack(true)).arenaRelief,true);
+ assert.ok(!('arenaRelief' in await pack(false)));
+});

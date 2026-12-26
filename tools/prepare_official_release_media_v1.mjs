@@ -106,6 +106,7 @@ export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
  try{
   prepared.push(prepareVeldraReleaseMedia({catalog,packs:packs.filter(x=>x.id==='veldra-animations-v2')}));
   for(const replacementId of replacementIds)prepared.push(prepareCreatureReplacementMedia({catalog,replacementId,pin:packs.find(x=>x.id===replacementId),rows:catalog.assets.filter(a=>replacementPath(a.resource?.file,replacementId))}));
+  if(catalog.assets.some(a=>a.id?.startsWith('core:arena-champion-')))prepared.push(prepareTempleBackgrounds(catalog));
   const files=new Map();
   for(const result of prepared)for(const [rel,file] of result.files){
    if(files.has(rel))throw Error('Duplicate release media path '+rel);
@@ -113,4 +114,34 @@ export function prepareOfficialReleaseMediaV1({catalog,packs=[]}){
   }
   return {files,proof:prepared.flatMap(x=>x.proof),dispose(){prepared.forEach(x=>x.dispose())}};
  }catch(error){prepared.forEach(x=>x.dispose());throw error}
+}
+
+function prepareTempleBackgrounds(catalog){
+ const pin=JSON.parse(fs.readFileSync(path.join(root,'release-packs/arenes-temples-v2.json'),'utf8'));
+ assert.equal(pin.media.length,10);
+ const files=new Map();
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'temples-v2-'));
+ const dispose=()=>fs.rmSync(dir,{recursive:true,force:true});
+ try{
+  const zip=path.join(dir,'pack.zip');
+  execFileSync('curl',['--fail','--silent','--show-error','--location','--proto','=https','--retry','3','--max-time','90','-o',zip,pin.url],{timeout:240000});
+  const data=fs.readFileSync(zip);
+  assert.equal(data.length,pin.bytes);
+  assert.equal(hash(data),pin.sha256);
+  for(const entry of pin.media){
+   const rows=catalog.assets.filter(a=>a.id===entry.id);
+   assert.equal(rows.length,1,entry.id);
+   assert.equal(rows[0].resource.file,entry.file);
+   assert.equal(path.posix.basename(entry.file),entry.member);
+   assert.match(entry.member,/^arena_champion_[a-z]+_01\.webp$/);
+   const raw=execFileSync('unzip',['-p',zip,entry.member],{maxBuffer:pin.bytes*2});
+   assert.equal(raw.length,entry.bytes);
+   assert.equal(hash(raw),entry.sha256);
+   const target=path.join(dir,entry.member);
+   fs.writeFileSync(target,raw,{flag:'wx'});
+   files.set(entry.file,target);
+  }
+  assert.equal(files.size,10);
+  return {files,proof:[],dispose};
+ }catch(error){dispose();throw error}
 }

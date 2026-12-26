@@ -1,0 +1,77 @@
+{
+  "url": "https://github.com/slyen4425-cloud/Zombicide-40k/releases/download/gensrpg-arenes-10-temples-v2/Arenes_10_Temples_V2.zip",
+  "bytes": 3190239,
+  "sha256": "194d9e78f90773a329b7c1de69d4613677fe771d5842a4a9da203872002d3783",
+  "media": [
+    {
+      "id": "core:arena-champion-air-01",
+      "file": "core/arenas/champion/air/arena_champion_air_01.webp",
+      "member": "arena_champion_air_01.webp",
+      "bytes": 352094,
+      "sha256": "740a8749ed99cdbb52e3ebe8b43de9cfc17f746fb0b4f61b2d83819a905bd76b"
+    },
+    {
+      "id": "core:arena-champion-arcane-01",
+      "file": "core/arenas/champion/arcane/arena_champion_arcane_01.webp",
+      "member": "arena_champion_arcane_01.webp",
+      "bytes": 307804,
+      "sha256": "a7182f58dbd17b754c0507d3c647d221cc3a3bc40d283a3cb709a9f9f96faf64"
+    },
+    {
+      "id": "core:arena-champion-eau-01",
+      "file": "core/arenas/champion/eau/arena_champion_eau_01.webp",
+      "member": "arena_champion_eau_01.webp",
+      "bytes": 355688,
+      "sha256": "b710ab30cab4e1edd95a8e3367da263ea190165485bab606a73fb36448652088"
+    },
+    {
+      "id": "core:arena-champion-feu-01",
+      "file": "core/arenas/champion/feu/arena_champion_feu_01.webp",
+      "member": "arena_champion_feu_01.webp",
+      "bytes": 223386,
+      "sha256": "236c118f68c39d59a6c65df7f911b27b9803118c0c695a8a6d0ce2e3a58ed75d"
+    },
+    {
+      "id": "core:arena-champion-foudre-01",
+      "file": "core/arenas/champion/foudre/arena_champion_foudre_01.webp",
+      "member": "arena_champion_foudre_01.webp",
+      "bytes": 301100,
+      "sha256": "ef0a76c0d6c00cf38edb27ac72ea61dd7e4f4d8227412cfc3ce3e9d2e9a3372b"
+    },
+    {
+      "id": "core:arena-champion-glace-01",
+      "file": "core/arenas/champion/glace/arena_champion_glace_01.webp",
+      "member": "arena_champion_glace_01.webp",
+      "bytes": 259334,
+      "sha256": "fb890be03ceafc4cfb541a8c930302f06b2da3e6924433b82c39c8b301343467"
+    },
+    {
+      "id": "core:arena-champion-lumiere-01",
+      "file": "core/arenas/champion/lumiere/arena_champion_lumiere_01.webp",
+      "member": "arena_champion_lumiere_01.webp",
+      "bytes": 319830,
+      "sha256": "8b54ef7d0d63610cc9d20342879bfd13e6267206ae3ae208501bb9f58dff2355"
+    },
+    {
+      "id": "core:arena-champion-nature-01",
+      "file": "core/arenas/champion/nature/arena_champion_nature_01.webp",
+      "member": "arena_champion_nature_01.webp",
+      "bytes": 477322,
+      "sha256": "7c45c4f1743d506bebc49f85d73669d514522c5ea32b12f617f7f9efce7e23a7"
+    },
+    {
+      "id": "core:arena-champion-tenebres-01",
+      "file": "core/arenas/champion/tenebres/arena_champion_tenebres_01.webp",
+      "member": "arena_champion_tenebres_01.webp",
+      "bytes": 241782,
+      "sha256": "fb78d5114efb479ae5ba8c4b445c23d9a67f0888b1dfd31888f328f1a4ac9b93"
+    },
+    {
+      "id": "core:arena-champion-terre-01",
+      "file": "core/arenas/champion/terre/arena_champion_terre_01.webp",
+      "member": "arena_champion_terre_01.webp",
+      "bytes": 349528,
+      "sha256": "e97d40ee5b9a34859184d537000e07c6c9af5bfd94d6c4c6106458c3cd77cb60"
+    }
+  ]
+}

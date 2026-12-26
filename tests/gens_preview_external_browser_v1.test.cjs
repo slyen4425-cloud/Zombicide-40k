@@ -21,31 +21,6 @@ const DUNGEON_ID='game_profile_dungeon_demo';
     locale:'fr-FR',
     serviceWorkers:'block'
   });
-  // raw.githack now and then leaves ONE script request unanswered, which keeps
-  // the preview's load gate up for ever. Re-ask for a stalled or 5xx file and
-  // serve each answered file once. Nothing is stubbed: the bytes still come
-  // from raw.githack, and a file that never answers still fails the test.
-  const transported=new Map();
-  async function transport(url,route){
-    for(let attempt=1;attempt<=4;attempt++){
-      try{
-        const response=await route.fetch({timeout:20000});
-        if(response.status()<500)return {status:response.status(),headers:response.headers(),body:await response.body()};
-        console.log('[external-preview] retry '+attempt+' HTTP '+response.status()+' '+url);
-      }catch(error){
-        console.log('[external-preview] retry '+attempt+' '+String(error.message||error).split('\n')[0]+' '+url);
-      }
-    }
-    return null;
-  }
-  await context.route('https://raw.githack.com/**',async route=>{
-    const url=route.request().url();
-    if(!transported.has(url))transported.set(url,transport(url,route));
-    const answer=await transported.get(url);
-    if(answer&&answer.status<400)return route.fulfill(answer).catch(()=>{});
-    transported.delete(url);
-    return (answer?route.fulfill(answer):route.abort('timedout')).catch(()=>{});
-  });
   const page=await context.newPage();
   page.setDefaultTimeout(45000);
   page.setDefaultNavigationTimeout(60000);
@@ -53,11 +28,24 @@ const DUNGEON_ID='game_profile_dungeon_demo';
   // The external HTML preview installs additional scripts AFTER the Shell
   // functions first become available. Those early globals are not an
   // interaction-ready signal: wait for the preview's existing load gate.
+  // raw.githack now and then leaves a script request unanswered, which keeps the
+  // load gate up for ever. Reload that abandoned page (answered files are then in
+  // the browser cache); a preview that never gets ready still fails the test.
   async function waitForPreviewReady(){
-    await page.waitForFunction(()=>(
-      document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
-      !document.getElementById('gensrpgPreviewLoadGate')
-    ),null,{timeout:120000});
+    for(let attempt=1;;attempt++){
+      try{
+        await page.waitForFunction(()=>(
+          document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
+          !document.getElementById('gensrpgPreviewLoadGate')
+        ),null,{timeout:attempt<3?75000:120000});
+        return;
+      }catch(error){
+        if(attempt>=3)throw error;
+        console.log('[external-preview] load gate still up, reload '+attempt);
+        pageErrors.length=0;consoleErrors.length=0;failed.length=0;
+        await page.reload({waitUntil:'domcontentloaded'});
+      }
+    }
   }
 
   const pageErrors=[];

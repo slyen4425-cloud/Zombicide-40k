@@ -28,24 +28,11 @@ const DUNGEON_ID='game_profile_dungeon_demo';
   // The external HTML preview installs additional scripts AFTER the Shell
   // functions first become available. Those early globals are not an
   // interaction-ready signal: wait for the preview's existing load gate.
-  // raw.githack now and then leaves a script request unanswered, which keeps the
-  // load gate up for ever. Reload that abandoned page (answered files are then in
-  // the browser cache); a preview that never gets ready still fails the test.
   async function waitForPreviewReady(){
-    for(let attempt=1;;attempt++){
-      try{
-        await page.waitForFunction(()=>(
-          document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
-          !document.getElementById('gensrpgPreviewLoadGate')
-        ),null,{timeout:attempt<3?75000:120000});
-        return;
-      }catch(error){
-        if(attempt>=3)throw error;
-        console.log('[external-preview] load gate still up, reload '+attempt);
-        pageErrors.length=0;consoleErrors.length=0;failed.length=0;
-        await page.reload({waitUntil:'domcontentloaded'});
-      }
-    }
+    await page.waitForFunction(()=>(
+      document.documentElement?.dataset?.gensrpgPreviewReady==='1' &&
+      !document.getElementById('gensrpgPreviewLoadGate')
+    ),null,{timeout:120000});
   }
 
   const pageErrors=[];
